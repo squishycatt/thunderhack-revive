@@ -67,3 +67,15 @@ The existing `MainMenuScreen` was not connected to the client title screen. Adde
 ## Aura, NoSlow and AutoCrystal review
 
 Compared these module sources with the local 1.21 checkout and checked their current call sites. NoSlow retains its food, shield, projectile and hand filters and applies the Matrix3 input adjustment through the 26.2 input API. Aura's packet interception now targets `ServerboundInteractPacket`, which is the interaction-only packet in 26.2; attacks use the separate `ServerboundAttackPacket`, so Aura does not cancel its own attacks. Remote-player resolver modes remain guarded and skip players until a compatible 26.2 interpolation-history mixin is implemented; the old 1.21 mixin refers to interpolation fields removed in 26.2. AutoCrystal uses the new `ServerboundAttackPacket` for crystal attacks and compiles against the current placement/container APIs. Restored the original IDPredict setting using 26.2 spawn entity IDs and `ServerboundAttackPacket(int)`; the old reflective packet mutation is gone. IDPredict behavior was not verified against a server. Functional combat behavior for Aura, NoSlow and AutoCrystal was not verified in multiplayer.
+
+## 1.7.0-beta.2 for Fabric 26.2
+
+The registry grows from 218 to 221 of the original 230 modules. Chams tints the submitted player and crystal models using the 26.2 renderer. Player textures can be kept or replaced by a flat color. Friends can use their own color. The legacy hand tint, crystal styles, bob control and blend settings are not included.
+
+NoServerRotate preserves the local camera angle after Minecraft applies and acknowledges the teleport. AutoAuth recognizes system prompts with a `/login <password>` or `/register <password> <password>` form, including their short aliases. Configure `THUNDERHACK_AUTH_SERVER` and `THUNDERHACK_AUTH_PASSWORD` in the launcher environment and enable the module. The server address must match the one in the server entry exactly. Registration is opt-in. Credentials are excluded from the mod's settings and logs.
+
+This release intentionally excludes `BowPop`, `ChorusExploit`, `EbatteSratte`, `NoCommentExploit`, `PacketFly`, `Regen`, `Spammer`, `UnHook` and `Velocity`. The remaining legacy source files for UnHook and Velocity and the two accessors used only by Velocity were removed from the current source tree.
+
+The startup menu and credits now use a flat gradient. The first client run exposed a crash when the loading overlay and the menu both requested blur in the same frame. Older settings files now retain defaults for missing keys.
+
+On Java 25 with Fabric Loader 0.20.1, the isolated client test opened the custom menu, entered a disposable single-player world, rendered tinted player and crystal models, preserved camera angles across a teleport and turned off Chams, NoServerRotate, AutoAuth and Trails without a crash. AutoAuth was exercised without credentials. Authentication on a server was not tested.

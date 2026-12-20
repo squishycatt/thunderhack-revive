@@ -84,8 +84,7 @@ public class MainMenuScreen extends Screen {
         float mainWidth = 240f;
         float mainHeight = 140;
 
-        // Render2DEngine.drawMainMenuShader(context.getMatrices(), 0, 0, halfOfWidth * 2f, halfOfHeight * 2);
-        extractBackground(context, mouseX, mouseY, delta);
+        drawMenuBackground(context, (int) (halfOfWidth * 2), (int) (halfOfHeight * 2));
 
         Render2DEngine.drawHudBase(context.pose(), mainX, mainY, mainWidth, mainHeight, 20);
 
@@ -157,6 +156,10 @@ public class MainMenuScreen extends Screen {
             FontRenderers.sf_bold.drawString(context.pose(), addon.getName() + ChatFormatting.WHITE + " |", textX, 13 + offset, Color.GRAY.getRGB());
             offset += 9;
         }
+    }
+
+    static void drawMenuBackground(GuiGraphicsExtractor context, int width, int height) {
+        context.fillGradient(0, 0, width, height, 0xFF151D2C, 0xFF090B13);
     }
 
     private static @NotNull String getPrefix(@NotNull String change) {

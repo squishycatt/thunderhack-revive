@@ -2,6 +2,8 @@
 
 ThunderHack Recode port for Minecraft 26.2 and Fabric. This project is based on the GPL-3.0-licensed ThunderHack Recode source by Pan4ur and contributors, including 06ED. See [LICENSE](LICENSE) for the full license and attribution.
 
+The current beta includes 221 modules. [Download the beta.2 JAR](dist/beta.2/thunderhack-1.7.0-beta.2%2Bmc26.2.jar) or [view the release files and checksums](dist/beta.2/).
+
 ## Build
 
 Requirements: Java 25 and Fabric Loom's Gradle dependencies.

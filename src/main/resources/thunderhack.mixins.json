@@ -20,6 +20,8 @@
     "MixinLight",
     "MixinHands",
     "MixinLiving",
+    "MixinChamsPlayer",
+    "MixinChamsCrystal",
     "MixinGameRenderer",
     "MixinPlayerEntity",
     "accesors.IAreaEffectCloudEntity",

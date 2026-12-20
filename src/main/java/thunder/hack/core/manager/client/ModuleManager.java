@@ -74,6 +74,8 @@ public class ModuleManager implements IManager {
     public static HitParticles hitParticles = new HitParticles();
     public static ElytraRecast elytraRecast = new ElytraRecast();
     public static ChestStealer chestStealer = new ChestStealer();
+    public static AutoAuth autoAuth = new AutoAuth();
+    public static NoServerRotate noServerRotate = new NoServerRotate();
     public static AutoTpAccept autoTpAccept = new AutoTpAccept();
     public static AntiServerRP antiServerRP = new AntiServerRP();
     public static TotemCounter totemCounter = new TotemCounter();
@@ -160,6 +162,7 @@ public class ModuleManager implements IManager {
     public static Scaffold scaffold = new Scaffold();
     public static NoRender noRender = new NoRender();
     public static LogoutSpots logoutSpots = new LogoutSpots();
+    public static Chams chams = new Chams();
     public static PopChams popChams = new PopChams();
     public static Animations animations = new Animations();
     public static NameTags nameTags = new NameTags();

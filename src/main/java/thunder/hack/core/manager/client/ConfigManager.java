@@ -244,6 +244,7 @@ public class ConfigManager implements IManager {
         JsonObject mobject = object.getAsJsonObject(module.getName());
 
         for (Setting setting : module.getSettings()) {
+            if (!mobject.has(setting.getName()) || mobject.get(setting.getName()).isJsonNull()) continue;
             try {
                 if (setting.getValue() instanceof SettingGroup) {
                 } else if (setting.getValue() instanceof Boolean) {
@@ -300,6 +301,7 @@ public class ConfigManager implements IManager {
         JsonObject mobject = object.getAsJsonObject(module.getName());
 
         for (Setting setting : module.getSettings()) {
+            if (!mobject.has(setting.getName()) || mobject.get(setting.getName()).isJsonNull()) continue;
             try {
                 if (setting.getValue() instanceof Bind) {
                     JsonArray array = mobject.getAsJsonArray(setting.getName());

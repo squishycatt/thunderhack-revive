@@ -72,8 +72,7 @@ public class CreditsScreen extends Screen {
         float halfOfHeight = mc.getWindow().getGuiScaledHeight() / 2f;
         float globalOffset = (contributors.size() * 150) / 2f;
 
-        //  Render2DEngine.drawMainMenuShader(context.getMatrices(), 0, 0, halfOfWidth * 2f, halfOfHeight * 2);
-        extractBackground(context, mouseX, mouseY, delta);
+        MainMenuScreen.drawMenuBackground(context, (int) (halfOfWidth * 2), (int) (halfOfHeight * 2));
 
 
         int offset = 0;
