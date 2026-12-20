@@ -1,0 +1,2668 @@
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:4: error: cannot find symbol
+import com.mojang.blaze3d.platform.GlStateManager;
+                                  ^
+  symbol:   class GlStateManager
+  location: package com.mojang.blaze3d.platform
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:7: error: package thunder.hack.utility.render.shaders.satin.api.managed does not exist
+import thunder.hack.utility.render.shaders.satin.api.managed.ManagedShaderEffect;
+                                                            ^
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:8: error: package thunder.hack.utility.render.shaders.satin.api.managed does not exist
+import thunder.hack.utility.render.shaders.satin.api.managed.ShaderEffectManager;
+                                                            ^
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:27: error: cannot find symbol
+    public static ManagedShaderEffect DEFAULT_OUTLINE;
+                  ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:28: error: cannot find symbol
+    public static ManagedShaderEffect SMOKE_OUTLINE;
+                  ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:29: error: cannot find symbol
+    public static ManagedShaderEffect GRADIENT_OUTLINE;
+                  ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:30: error: cannot find symbol
+    public static ManagedShaderEffect SNOW_OUTLINE;
+                  ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:31: error: cannot find symbol
+    public static ManagedShaderEffect FADE_OUTLINE;
+                  ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:33: error: cannot find symbol
+    public static ManagedShaderEffect DEFAULT;
+                  ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:34: error: cannot find symbol
+    public static ManagedShaderEffect SMOKE;
+                  ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:35: error: cannot find symbol
+    public static ManagedShaderEffect GRADIENT;
+                  ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:36: error: cannot find symbol
+    public static ManagedShaderEffect SNOW;
+                  ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:37: error: cannot find symbol
+    public static ManagedShaderEffect FADE;
+                  ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:87: error: cannot find symbol
+    public ManagedShaderEffect getShader(@NotNull Shader mode) {
+           ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:97: error: cannot find symbol
+    public ManagedShaderEffect getShaderOutline(@NotNull Shader mode) {
+           ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:107: error: cannot find symbol
+    public void setupShader(Shader shader, ManagedShaderEffect effect) {
+                                           ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:4: error: cannot find symbol
+import com.mojang.blaze3d.platform.GlStateManager;
+                                  ^
+  symbol:   class GlStateManager
+  location: package com.mojang.blaze3d.platform
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:9: error: cannot find symbol
+import com.mojang.blaze3d.vertex.Tesselator;
+                                ^
+  symbol:   class Tesselator
+  location: package com.mojang.blaze3d.vertex
+src/main/java/thunder/hack/features/modules/render/Animations.java:7: error: cannot find symbol
+import net.minecraft.client.renderer.MultiBufferSource;
+                                    ^
+  symbol:   class MultiBufferSource
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/features/modules/render/PopChams.java:4: error: cannot find symbol
+import com.mojang.blaze3d.platform.GlStateManager;
+                                  ^
+  symbol:   class GlStateManager
+  location: package com.mojang.blaze3d.platform
+src/main/java/thunder/hack/features/modules/render/PopChams.java:9: error: cannot find symbol
+import com.mojang.blaze3d.vertex.Tesselator;
+                                ^
+  symbol:   class Tesselator
+  location: package com.mojang.blaze3d.vertex
+src/main/java/thunder/hack/features/modules/render/NoRender.java:12: error: cannot find symbol
+import net.minecraft.world.entity.projectile.ThrownPotion;
+                                            ^
+  symbol:   class ThrownPotion
+  location: package net.minecraft.world.entity.projectile
+src/main/java/thunder/hack/features/modules/render/NameTags.java:4: error: cannot find symbol
+import com.mojang.blaze3d.platform.GlStateManager;
+                                  ^
+  symbol:   class GlStateManager
+  location: package com.mojang.blaze3d.platform
+src/main/java/thunder/hack/features/modules/render/Chams.java:3: error: cannot find symbol
+import com.mojang.blaze3d.platform.GlStateManager;
+                                  ^
+  symbol:   class GlStateManager
+  location: package com.mojang.blaze3d.platform
+src/main/java/thunder/hack/features/modules/render/Chams.java:8: error: cannot find symbol
+import com.mojang.blaze3d.vertex.Tesselator;
+                                ^
+  symbol:   class Tesselator
+  location: package com.mojang.blaze3d.vertex
+src/main/java/thunder/hack/features/modules/render/XRay.java:10: error: cannot find symbol
+import net.minecraft.world.item.PickaxeItem;
+                               ^
+  symbol:   class PickaxeItem
+  location: package net.minecraft.world.item
+src/main/java/thunder/hack/features/modules/render/NameTags.java:614: error: reference to List is ambiguous
+    private void draw(GuiGraphicsExtractor context, List<ItemStack> itemStacks, int offsetX, int offsetY, float[] colors) {
+                                                    ^
+  both interface java.util.List in java.util and class java.awt.List in java.awt match
+src/main/java/thunder/hack/features/modules/render/PopChams.java:92: error: type PlayerModel does not take parameters
+    private void renderEntity(@NotNull PoseStack matrices, @NotNull LivingEntity entity, @NotNull PlayerModel<Player> modelBase, Identifier texture, int alpha) {
+                                                                                                             ^
+src/main/java/thunder/hack/features/modules/render/PopChams.java:146: error: type PlayerModel does not take parameters
+        private final PlayerModel<Player> modelPlayer;
+                                 ^
+src/main/java/thunder/hack/features/modules/render/Animations.java:225: error: cannot find symbol
+    public void renderFirstPersonItemCustom(AbstractClientPlayer player, float tickDelta, float pitch, InteractionHand hand, float swingProgress, ItemStack item, float equipProgress, PoseStack matrices, MultiBufferSource vertexConsumers, int light) {
+                                                                                                                                                                                                           ^
+  symbol:   class MultiBufferSource
+  location: class Animations
+src/main/java/thunder/hack/features/modules/render/Animations.java:388: error: cannot find symbol
+    public void renderItem(LivingEntity entity, ItemStack stack, ItemDisplayContext renderMode, boolean leftHanded, PoseStack matrices, MultiBufferSource vertexConsumers, int light) {
+                                                                                                                                        ^
+  symbol:   class MultiBufferSource
+  location: class Animations
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:162: error: type PlayerModel does not take parameters
+    private void renderEntity(@NotNull PoseStack matrices, @NotNull LivingEntity entity, @NotNull PlayerModel<Player> modelBase, Identifier texture, int alpha) {
+                                                                                                             ^
+src/main/java/thunder/hack/features/modules/render/Chams.java:15: error: package net.minecraft.client.render does not exist
+import net.minecraft.client.render.*;
+                           ^
+src/main/java/thunder/hack/features/modules/render/BlockESP.java:6: error: package net.minecraft.block does not exist
+import net.minecraft.block.*;
+                    ^
+src/main/java/thunder/hack/features/modules/render/PopChams.java:16: error: package net.minecraft.client.render does not exist
+import net.minecraft.client.render.*;
+                           ^
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:17: error: package net.minecraft.client.render does not exist
+import net.minecraft.client.render.*;
+                           ^
+src/main/java/thunder/hack/features/modules/render/StorageEsp.java:3: error: package net.minecraft.block.entity does not exist
+import net.minecraft.block.entity.*;
+                          ^
+src/main/java/thunder/hack/features/modules/render/Trajectories.java:5: error: package net.minecraft.item does not exist
+import net.minecraft.item.*;
+                    ^
+src/main/java/thunder/hack/events/impl/ClientClickEvent.java:7: error: no interface expected here
+public class ClientClickEvent extends ClickEvent {
+                                      ^
+src/main/java/thunder/hack/events/impl/ClientClickEvent.java:8: error: cannot find symbol
+    public ClientClickEvent(Action action, String value) {
+                            ^
+  symbol:   class Action
+  location: class ClientClickEvent
+src/main/java/thunder/hack/injection/MixinHeldItemRenderer.java:8: error: cannot find symbol
+import net.minecraft.client.renderer.MultiBufferSource;
+                                    ^
+  symbol:   class MultiBufferSource
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinHeldItemRenderer.java:34: error: cannot find symbol
+    private void onRenderItem(AbstractClientPlayer player, float tickDelta, float pitch, InteractionHand hand, float swingProgress, ItemStack item, float equipProgress, PoseStack matrices, MultiBufferSource vertexConsumers, int light, CallbackInfo ci) {
+                                                                                                                                                                                             ^
+  symbol:   class MultiBufferSource
+  location: class MixinHeldItemRenderer
+src/main/java/thunder/hack/injection/MixinHeldItemRenderer.java:41: error: cannot find symbol
+    private void onRenderItemPost(AbstractClientPlayer player, float tickDelta, float pitch, InteractionHand hand, float swingProgress, ItemStack item, float equipProgress, PoseStack matrices, MultiBufferSource vertexConsumers, int light, CallbackInfo ci) {
+                                                                                                                                                                                                 ^
+  symbol:   class MultiBufferSource
+  location: class MixinHeldItemRenderer
+src/main/java/thunder/hack/injection/MixinHeldItemRenderer.java:47: error: cannot find symbol
+    private void onRenderItemHook(AbstractClientPlayer player, float tickDelta, float pitch, InteractionHand hand, float swingProgress, ItemStack item, float equipProgress, PoseStack matrices, MultiBufferSource vertexConsumers, int light, CallbackInfo ci) {
+                                                                                                                                                                                                 ^
+  symbol:   class MultiBufferSource
+  location: class MixinHeldItemRenderer
+src/main/java/thunder/hack/injection/MixinAbstractBlockState.java:3: error: package net.minecraft.block does not exist
+import net.minecraft.block.*;
+                    ^
+src/main/java/thunder/hack/injection/MixinEndCrystalEntityRenderer.java:5: error: cannot find symbol
+import net.minecraft.client.renderer.MultiBufferSource;
+                                    ^
+  symbol:   class MultiBufferSource
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinEndCrystalEntityRenderer.java:32: error: cannot find symbol
+    public void render(EndCrystal endCrystalEntity, float f, float g, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i, CallbackInfo ci) {
+                                                                                             ^
+  symbol:   class MultiBufferSource
+  location: class MixinEndCrystalEntityRenderer
+src/main/java/thunder/hack/injection/MixinArmorFeatureRenderer.java:6: error: cannot find symbol
+import net.minecraft.client.renderer.MultiBufferSource;
+                                    ^
+  symbol:   class MultiBufferSource
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinArmorFeatureRenderer.java:18: error: cannot find symbol
+    private void onRenderArmor(PoseStack matrices, MultiBufferSource vertexConsumers, T livingEntity, EquipmentSlot equipmentSlot, int i, A bipedEntityModel, CallbackInfo ci) {
+                                                   ^
+  symbol:   class MultiBufferSource
+  location: class MixinArmorFeatureRenderer<T,M,A>
+  where T,M,A are type-variables:
+    T extends LivingEntity declared in class MixinArmorFeatureRenderer
+    M extends HumanoidModel<T> declared in class MixinArmorFeatureRenderer
+    A extends HumanoidModel<T> declared in class MixinArmorFeatureRenderer
+src/main/java/thunder/hack/injection/MixinClientPlayerInteractionManager.java:11: error: cannot find symbol
+import net.minecraft.world.inventory.ClickType;
+                                    ^
+  symbol:   class ClickType
+  location: package net.minecraft.world.inventory
+src/main/java/thunder/hack/injection/MixinClientPlayerInteractionManager.java:120: error: cannot find symbol
+    public void clickSlotHook(int syncId, int slotId, int button, ClickType actionType, Player player, CallbackInfo ci) {
+                                                                  ^
+  symbol:   class ClickType
+  location: class MixinClientPlayerInteractionManager
+src/main/java/thunder/hack/injection/MixinClientPlayerInteractionManager.java:3: error: package net.minecraft.block does not exist
+import net.minecraft.block.*;
+                    ^
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:3: error: cannot find symbol
+import com.mojang.blaze3d.platform.GlStateManager;
+                                  ^
+  symbol:   class GlStateManager
+  location: package com.mojang.blaze3d.platform
+src/main/java/thunder/hack/injection/MixinBoatEntityRenderer.java:4: error: cannot find symbol
+import net.minecraft.client.renderer.MultiBufferSource;
+                                    ^
+  symbol:   class MultiBufferSource
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinBoatEntityRenderer.java:17: error: cannot find symbol
+    public void render(Boat boatEntity, float f, float g, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i, CallbackInfo ci) {
+                                                                                 ^
+  symbol:   class MultiBufferSource
+  location: class MixinBoatEntityRenderer
+src/main/java/thunder/hack/injection/MixinCapeFeatureRenderer.java:5: error: cannot find symbol
+import net.minecraft.client.renderer.MultiBufferSource;
+                                    ^
+  symbol:   class MultiBufferSource
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinCapeFeatureRenderer.java:15: error: cannot find symbol
+    private float renderHook(float n, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i, AbstractClientPlayer abstractClientPlayerEntity, float f, float g, float h, float j, float k, float l) {
+                                                             ^
+  symbol:   class MultiBufferSource
+  location: class MixinCapeFeatureRenderer
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:11: error: cannot find symbol
+import net.minecraft.client.renderer.MultiBufferSource;
+                                    ^
+  symbol:   class MultiBufferSource
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:17: error: cannot find symbol
+import net.minecraft.world.inventory.ClickType;
+                                    ^
+  symbol:   class ClickType
+  location: package net.minecraft.world.inventory
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:70: error: cannot find symbol
+    protected abstract void slotClicked(Slot slotIn, int slotId, int mouseButton, ClickType type);
+                                                                                  ^
+  symbol:   class ClickType
+  location: class MixinHandledScreen<T>
+  where T is a type-variable:
+    T extends AbstractContainerMenu declared in class MixinHandledScreen
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:198: error: reference to List is ambiguous
+    private void draw(GuiGraphicsExtractor context, List<ItemStack> itemStacks, int offsetX, int offsetY, int mouseX, int mouseY, float[] colors) {
+                                                    ^
+  both interface java.util.List in java.util and class java.awt.List in java.awt match
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:13: error: package net.minecraft.item does not exist
+import net.minecraft.item.*;
+                    ^
+src/main/java/thunder/hack/injection/MixinCoreShader.java:24: error: package thunder.hack.utility.render.shaders.satin.impl does not exist
+import thunder.hack.utility.render.shaders.satin.impl.SamplerAccess;
+                                                     ^
+src/main/java/thunder/hack/injection/MixinCoreShader.java:28: error: cannot find symbol
+import net.minecraft.client.renderer.ShaderInstance;
+                                    ^
+  symbol:   class ShaderInstance
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinCoreShader.java:31: error: cannot find symbol
+public abstract class MixinCoreShader implements SamplerAccess {
+                                                 ^
+  symbol: class SamplerAccess
+src/main/java/thunder/hack/injection/MixinWorldRenderer.java:5: error: cannot find symbol
+import net.minecraft.client.renderer.LightTexture;
+                                    ^
+  symbol:   class LightTexture
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinWorldRenderer.java:36: error: cannot find symbol
+    private void renderWeatherHook(LightTexture manager, float tickDelta, double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
+                                   ^
+  symbol:   class LightTexture
+  location: class MixinWorldRenderer
+src/main/java/thunder/hack/injection/MixinWorldRenderer.java:3: error: package net.minecraft.client.render does not exist
+import net.minecraft.client.render.*;
+                           ^
+src/main/java/thunder/hack/injection/MixinEntityRenderer.java:5: error: cannot find symbol
+import net.minecraft.client.renderer.MultiBufferSource;
+                                    ^
+  symbol:   class MultiBufferSource
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinEntityRenderer.java:19: error: cannot find symbol
+    private void renderLabelIfPresent(T entity, Component text, PoseStack matrices, MultiBufferSource vertexConsumers, int light, float tickDelta, CallbackInfo info) {
+                                                                                    ^
+  symbol:   class MultiBufferSource
+  location: class MixinEntityRenderer<T>
+  where T is a type-variable:
+    T extends Entity declared in class MixinEntityRenderer
+src/main/java/thunder/hack/injection/accesors/IRenderPhaseMixin.java:3: error: cannot find symbol
+import net.minecraft.client.renderer.RenderStateShard;
+                                    ^
+  symbol:   class RenderStateShard
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/accesors/ShaderProgramAccessor.java:5: error: cannot find symbol
+import com.mojang.blaze3d.shaders.Uniform;
+                                 ^
+  symbol:   class Uniform
+  location: package com.mojang.blaze3d.shaders
+src/main/java/thunder/hack/injection/accesors/ShaderProgramAccessor.java:7: error: cannot find symbol
+import net.minecraft.client.renderer.ShaderInstance;
+                                    ^
+  symbol:   class ShaderInstance
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/accesors/ShaderProgramAccessor.java:12: error: cannot find symbol
+    Map<String, Uniform> getUniformsHook();
+                ^
+  symbol:   class Uniform
+  location: interface ShaderProgramAccessor
+src/main/java/thunder/hack/injection/MixinLivingEntityRenderer.java:25: error: cannot find symbol
+import net.minecraft.client.renderer.MultiBufferSource;
+                                    ^
+  symbol:   class MultiBufferSource
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinLivingEntityRenderer.java:54: error: cannot find symbol
+    public void onRenderPre(T livingEntity, float f, float g, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i, CallbackInfo ci) {
+                                                                                     ^
+  symbol:   class MultiBufferSource
+  location: class MixinLivingEntityRenderer<T,M>
+  where T,M are type-variables:
+    T extends LivingEntity declared in class MixinLivingEntityRenderer
+    M extends EntityModel<T> declared in class MixinLivingEntityRenderer
+src/main/java/thunder/hack/injection/MixinLivingEntityRenderer.java:150: error: cannot find symbol
+    public void onRenderPost(T livingEntity, float f, float g, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i, CallbackInfo ci) {
+                                                                                      ^
+  symbol:   class MultiBufferSource
+  location: class MixinLivingEntityRenderer<T,M>
+  where T,M are type-variables:
+    T extends LivingEntity declared in class MixinLivingEntityRenderer
+    M extends EntityModel<T> declared in class MixinLivingEntityRenderer
+src/main/java/thunder/hack/injection/MixinSignBlockEntityRenderer.java:4: error: cannot find symbol
+import net.minecraft.client.renderer.MultiBufferSource;
+                                    ^
+  symbol:   class MultiBufferSource
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinSignBlockEntityRenderer.java:5: error: cannot find symbol
+import net.minecraft.client.renderer.blockentity.SignRenderer;
+                                                ^
+  symbol:   class SignRenderer
+  location: package net.minecraft.client.renderer.blockentity
+src/main/java/thunder/hack/injection/MixinSignBlockEntityRenderer.java:17: error: cannot find symbol
+    public final void renderTextHook(BlockPos pos, SignText signText, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int lineHeight, int lineWidth, boolean front, CallbackInfo ci) {
+                                                                                          ^
+  symbol:   class MultiBufferSource
+  location: class MixinSignBlockEntityRenderer
+src/main/java/thunder/hack/injection/MixinLightmapTextureManager.java:5: error: cannot find symbol
+import net.minecraft.client.renderer.LightTexture;
+                                    ^
+  symbol:   class LightTexture
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:7: error: package thunder.hack.utility.render.shaders.satin.impl does not exist
+import thunder.hack.utility.render.shaders.satin.impl.ReloadableShaderEffectManager;
+                                                     ^
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:20: error: cannot find symbol
+import net.minecraft.world.item.PickaxeItem;
+                               ^
+  symbol:   class PickaxeItem
+  location: package net.minecraft.world.item
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:21: error: cannot find symbol
+import net.minecraft.world.item.SwordItem;
+                               ^
+  symbol:   class SwordItem
+  location: package net.minecraft.world.item
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:17: error: package net.minecraft.util.math does not exist
+import net.minecraft.util.math.*;
+                         ^
+src/main/java/thunder/hack/injection/MixinTridentItem.java:15: error: cannot find symbol
+import net.minecraft.world.InteractionResultHolder;
+                          ^
+  symbol:   class InteractionResultHolder
+  location: package net.minecraft.world
+src/main/java/thunder/hack/injection/MixinTridentItem.java:37: error: cannot find symbol
+    public void useHook(Level world, Player user, InteractionHand hand, CallbackInfoReturnable<InteractionResultHolder<ItemStack>> cir) {
+                                                                                               ^
+  symbol:   class InteractionResultHolder
+  location: class MixinTridentItem
+src/main/java/thunder/hack/injection/JsonEffectGlShaderMixin.java:5: error: cannot find symbol
+import com.mojang.blaze3d.shaders.Program;
+                                 ^
+  symbol:   class Program
+  location: package com.mojang.blaze3d.shaders
+src/main/java/thunder/hack/injection/JsonEffectGlShaderMixin.java:6: error: cannot find symbol
+import net.minecraft.client.renderer.EffectInstance;
+                                    ^
+  symbol:   class EffectInstance
+  location: package net.minecraft.client.renderer
+src/main/java/thunder/hack/injection/JsonEffectGlShaderMixin.java:11: error: package thunder.hack.utility.render.shaders.satin.impl does not exist
+import thunder.hack.utility.render.shaders.satin.impl.SamplerAccess;
+                                                     ^
+src/main/java/thunder/hack/injection/JsonEffectGlShaderMixin.java:14: error: cannot find symbol
+public abstract class JsonEffectGlShaderMixin implements SamplerAccess {
+                                                         ^
+  symbol: class SamplerAccess
+src/main/java/thunder/hack/injection/JsonEffectGlShaderMixin.java:26: error: package Program does not exist
+    private static Identifier constructProgramIdentifier(String arg, Operation<Identifier> original, ResourceProvider unused, Program.Type shaderType, String id) {
+                                                                                                                                     ^
+src/main/java/thunder/hack/injection/MixinCoreShader.java:30: error: cannot find symbol
+@Mixin(ShaderInstance.class)
+       ^
+  symbol: class ShaderInstance
+src/main/java/thunder/hack/injection/accesors/IRenderPhaseMixin.java:7: error: cannot find symbol
+@Mixin(RenderStateShard.class)
+       ^
+  symbol: class RenderStateShard
+src/main/java/thunder/hack/injection/accesors/ShaderProgramAccessor.java:9: error: cannot find symbol
+@Mixin(ShaderInstance.class)
+       ^
+  symbol: class ShaderInstance
+src/main/java/thunder/hack/injection/MixinSignBlockEntityRenderer.java:14: error: cannot find symbol
+@Mixin(SignRenderer.class)
+       ^
+  symbol: class SignRenderer
+src/main/java/thunder/hack/injection/MixinLightmapTextureManager.java:13: error: cannot find symbol
+@Mixin(LightTexture.class)
+       ^
+  symbol: class LightTexture
+src/main/java/thunder/hack/injection/JsonEffectGlShaderMixin.java:13: error: cannot find symbol
+@Mixin(EffectInstance.class)
+       ^
+  symbol: class EffectInstance
+src/main/java/thunder/hack/core/Core.java:226: error: cannot find symbol
+        float g = -(playerEntity.walkDist + (playerEntity.walkDist - playerEntity.walkDistO) * tickDelta);
+                                ^
+  symbol:   variable walkDist
+  location: variable playerEntity of type Player
+src/main/java/thunder/hack/core/Core.java:226: error: cannot find symbol
+        float g = -(playerEntity.walkDist + (playerEntity.walkDist - playerEntity.walkDistO) * tickDelta);
+                                                         ^
+  symbol:   variable walkDist
+  location: variable playerEntity of type Player
+src/main/java/thunder/hack/core/Core.java:226: error: cannot find symbol
+        float g = -(playerEntity.walkDist + (playerEntity.walkDist - playerEntity.walkDistO) * tickDelta);
+                                                                                 ^
+  symbol:   variable walkDistO
+  location: variable playerEntity of type Player
+src/main/java/thunder/hack/core/Core.java:227: error: cannot find symbol
+        float h = Mth.lerp(tickDelta, playerEntity.oBob, playerEntity.bob);
+                                                  ^
+  symbol:   variable oBob
+  location: variable playerEntity of type Player
+src/main/java/thunder/hack/core/Core.java:227: error: cannot find symbol
+        float h = Mth.lerp(tickDelta, playerEntity.oBob, playerEntity.bob);
+                                                                     ^
+  symbol:   variable bob
+  location: variable playerEntity of type Player
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:45: error: cannot find symbol
+            shaderBuffer = new ThunderHackFramebuffer(mc.getMainRenderTarget().width, mc.getMainRenderTarget().height);
+                                                        ^
+  symbol:   method getMainRenderTarget()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:45: error: cannot find symbol
+            shaderBuffer = new ThunderHackFramebuffer(mc.getMainRenderTarget().width, mc.getMainRenderTarget().height);
+                                                                                        ^
+  symbol:   method getMainRenderTarget()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:57: error: cannot find symbol
+        RenderTarget MCBuffer = Minecraft.getInstance().getMainRenderTarget();
+                                                       ^
+  symbol:   method getMainRenderTarget()
+  location: class Minecraft
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:58: error: cannot find symbol
+        RenderSystem.assertOnRenderThreadOrInit();
+                    ^
+  symbol:   method assertOnRenderThreadOrInit()
+  location: class RenderSystem
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:60: error: method resize in class RenderTarget cannot be applied to given types;
+            shaderBuffer.resize(MCBuffer.width, MCBuffer.height, false);
+                        ^
+  required: int,int
+  found:    int,int,boolean
+  reason: actual and formal argument lists differ in length
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:61: error: cannot find symbol
+        GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, shaderBuffer.frameBufferId);
+                                                                                 ^
+  symbol:   variable frameBufferId
+  location: variable shaderBuffer of type ThunderHackFramebuffer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:61: error: cannot find symbol
+        GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, shaderBuffer.frameBufferId);
+        ^
+  symbol:   variable GlStateManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:62: error: cannot find symbol
+        shaderBuffer.bindWrite(true);
+                    ^
+  symbol:   method bindWrite(boolean)
+  location: variable shaderBuffer of type ThunderHackFramebuffer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:64: error: cannot find symbol
+        shaderBuffer.unbindWrite();
+                    ^
+  symbol:   method unbindWrite()
+  location: variable shaderBuffer of type ThunderHackFramebuffer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:65: error: cannot find symbol
+        GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, MCBuffer.frameBufferId);
+                                                                             ^
+  symbol:   variable frameBufferId
+  location: variable MCBuffer of type RenderTarget
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:65: error: cannot find symbol
+        GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, MCBuffer.frameBufferId);
+        ^
+  symbol:   variable GlStateManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:66: error: cannot find symbol
+        MCBuffer.bindWrite(false);
+                ^
+  symbol:   method bindWrite(boolean)
+  location: variable MCBuffer of type RenderTarget
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:67: error: cannot find symbol
+        ManagedShaderEffect shader = getShader(mode);
+        ^
+  symbol:   class ManagedShaderEffect
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:68: error: cannot find symbol
+        RenderTarget mainBuffer = Minecraft.getInstance().getMainRenderTarget();
+                                                         ^
+  symbol:   method getMainRenderTarget()
+  location: class Minecraft
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:76: error: cannot find symbol
+        shaderBuffer.clear(false);
+                    ^
+  symbol:   method clear(boolean)
+  location: variable shaderBuffer of type ThunderHackFramebuffer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:77: error: cannot find symbol
+        mainBuffer.bindWrite(false);
+                  ^
+  symbol:   method bindWrite(boolean)
+  location: variable mainBuffer of type RenderTarget
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:78: error: cannot find symbol
+        RenderSystem.enableBlend();
+                    ^
+  symbol:   method enableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:79: error: package GlStateManager does not exist
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+                                                     ^
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:79: error: package GlStateManager does not exist
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+                                                                                            ^
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:79: error: package GlStateManager does not exist
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+                                                                                                                                           ^
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:79: error: package GlStateManager does not exist
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+                                                                                                                                                                             ^
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:81: error: cannot find symbol
+        outBuffer.blitToScreen(outBuffer.width, outBuffer.height, false);
+                 ^
+  symbol:   method blitToScreen(int,int,boolean)
+  location: variable outBuffer of type RenderTarget
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:83: error: cannot find symbol
+        RenderSystem.defaultBlendFunc();
+                    ^
+  symbol:   method defaultBlendFunc()
+  location: class RenderSystem
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:84: error: cannot find symbol
+        RenderSystem.disableBlend();
+                    ^
+  symbol:   method disableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:166: error: cannot find symbol
+        DEFAULT = ShaderEffectManager.getInstance().manage(Identifier.fromNamespaceAndPath("thunderhack", "shaders/post/outline.json"));
+                  ^
+  symbol:   variable ShaderEffectManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:167: error: cannot find symbol
+        SMOKE = ShaderEffectManager.getInstance().manage(Identifier.fromNamespaceAndPath("thunderhack", "shaders/post/smoke.json"));
+                ^
+  symbol:   variable ShaderEffectManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:168: error: cannot find symbol
+        GRADIENT = ShaderEffectManager.getInstance().manage(Identifier.fromNamespaceAndPath("thunderhack", "shaders/post/gradient.json"));
+                   ^
+  symbol:   variable ShaderEffectManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:169: error: cannot find symbol
+        SNOW = ShaderEffectManager.getInstance().manage(Identifier.fromNamespaceAndPath("thunderhack", "shaders/post/snow.json"));
+               ^
+  symbol:   variable ShaderEffectManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:170: error: cannot find symbol
+        FADE = ShaderEffectManager.getInstance().manage(Identifier.fromNamespaceAndPath("thunderhack", "shaders/post/fade.json"));
+               ^
+  symbol:   variable ShaderEffectManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:172: error: cannot find symbol
+        FADE_OUTLINE = ShaderEffectManager.getInstance().manage(Identifier.fromNamespaceAndPath("thunderhack", "shaders/post/fade.json"), managedShaderEffect -> {
+                       ^
+  symbol:   variable ShaderEffectManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:176: error: cannot find symbol
+            ((IShaderEffect) effect).addFakeTargetHook("bufIn", mc.levelRenderer.entityTarget());
+                                                                                ^
+  symbol:   method entityTarget()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:177: error: cannot find symbol
+            ((IShaderEffect) effect).addFakeTargetHook("bufOut", mc.levelRenderer.entityTarget());
+                                                                                 ^
+  symbol:   method entityTarget()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:180: error: cannot find symbol
+        DEFAULT_OUTLINE = ShaderEffectManager.getInstance().manage(Identifier.fromNamespaceAndPath("thunderhack", "shaders/post/outline.json"), managedShaderEffect -> {
+                          ^
+  symbol:   variable ShaderEffectManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:184: error: cannot find symbol
+            ((IShaderEffect) effect).addFakeTargetHook("bufIn", mc.levelRenderer.entityTarget());
+                                                                                ^
+  symbol:   method entityTarget()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:185: error: cannot find symbol
+            ((IShaderEffect) effect).addFakeTargetHook("bufOut", mc.levelRenderer.entityTarget());
+                                                                                 ^
+  symbol:   method entityTarget()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:188: error: cannot find symbol
+        SMOKE_OUTLINE = ShaderEffectManager.getInstance().manage(Identifier.fromNamespaceAndPath("thunderhack", "shaders/post/smoke.json"), managedShaderEffect -> {
+                        ^
+  symbol:   variable ShaderEffectManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:192: error: cannot find symbol
+            ((IShaderEffect) effect).addFakeTargetHook("bufIn", mc.levelRenderer.entityTarget());
+                                                                                ^
+  symbol:   method entityTarget()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:193: error: cannot find symbol
+            ((IShaderEffect) effect).addFakeTargetHook("bufOut", mc.levelRenderer.entityTarget());
+                                                                                 ^
+  symbol:   method entityTarget()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:196: error: cannot find symbol
+        GRADIENT_OUTLINE = ShaderEffectManager.getInstance().manage(Identifier.fromNamespaceAndPath("thunderhack", "shaders/post/gradient.json"), managedShaderEffect -> {
+                           ^
+  symbol:   variable ShaderEffectManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:200: error: cannot find symbol
+            ((IShaderEffect) effect).addFakeTargetHook("bufIn", mc.levelRenderer.entityTarget());
+                                                                                ^
+  symbol:   method entityTarget()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:201: error: cannot find symbol
+            ((IShaderEffect) effect).addFakeTargetHook("bufOut", mc.levelRenderer.entityTarget());
+                                                                                 ^
+  symbol:   method entityTarget()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:204: error: cannot find symbol
+        SNOW_OUTLINE = ShaderEffectManager.getInstance().manage(Identifier.fromNamespaceAndPath("thunderhack", "shaders/post/snow.json"), managedShaderEffect -> {
+                       ^
+  symbol:   variable ShaderEffectManager
+  location: class ShaderManager
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:208: error: cannot find symbol
+            ((IShaderEffect) effect).addFakeTargetHook("bufIn", mc.levelRenderer.entityTarget());
+                                                                                ^
+  symbol:   method entityTarget()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:209: error: cannot find symbol
+            ((IShaderEffect) effect).addFakeTargetHook("bufOut", mc.levelRenderer.entityTarget());
+                                                                                 ^
+  symbol:   method entityTarget()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:215: error: constructor RenderTarget in class RenderTarget cannot be applied to given types;
+            super(false);
+            ^
+  required: String,boolean,GpuFormat
+  found:    boolean
+  reason: actual and formal argument lists differ in length
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:216: error: cannot find symbol
+            RenderSystem.assertOnRenderThreadOrInit();
+                        ^
+  symbol:   method assertOnRenderThreadOrInit()
+  location: class RenderSystem
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:217: error: method resize in class RenderTarget cannot be applied to given types;
+            resize(width, height, true);
+            ^
+  required: int,int
+  found:    int,int,boolean
+  reason: actual and formal argument lists differ in length
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:218: error: cannot find symbol
+            setClearColor(0f, 0f, 0f, 0f);
+            ^
+  symbol:   method setClearColor(float,float,float,float)
+  location: class ThunderHackFramebuffer
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:224: error: cannot find symbol
+            shaderBuffer = new ThunderHackFramebuffer(mc.getMainRenderTarget().width, mc.getMainRenderTarget().height);
+                                                        ^
+  symbol:   method getMainRenderTarget()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/core/manager/client/ShaderManager.java:224: error: cannot find symbol
+            shaderBuffer = new ThunderHackFramebuffer(mc.getMainRenderTarget().width, mc.getMainRenderTarget().height);
+                                                                                        ^
+  symbol:   method getMainRenderTarget()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/features/modules/render/PenisESP.java:48: error: incompatible types: Matrix3x2fStack cannot be converted to PoseStack
+            drawPenis(player, event.pose(), size, forward);
+                                        ^
+src/main/java/thunder/hack/features/modules/player/NoServerRotate.java:18: error: incompatible types: ClientboundPlayerPositionPacket cannot be converted to IPlayerPositionLookS2CPacket
+            ((IPlayerPositionLookS2CPacket) pac).setYaw(mc.player.getYRot());
+                                            ^
+src/main/java/thunder/hack/features/modules/player/NoServerRotate.java:19: error: incompatible types: ClientboundPlayerPositionPacket cannot be converted to IPlayerPositionLookS2CPacket
+            ((IPlayerPositionLookS2CPacket) pac).setPitch(mc.player.getXRot());
+                                            ^
+src/main/java/thunder/hack/features/modules/render/BreakHighLight.java:68: error: cannot find symbol
+                Render3DEngine.drawTextIn3D(String.valueOf(object.getName().getString()),pos.getCenter(),0,0.1,0,textColor.getValue().getColorObject());
+                                                                                            ^
+  symbol:   method getCenter()
+  location: variable pos of type BlockPos
+src/main/java/thunder/hack/utility/render/Render3DEngine.java:51: error: cannot find symbol
+                Managers.SHADER.extract(context.levelState());
+                               ^
+  symbol:   method extract(LevelRenderState)
+  location: variable SHADER of type ShaderManager
+src/main/java/thunder/hack/features/modules/render/BlockHighLight.java:39: error: cannot find symbol
+                drawSideOutline(new AABB(bhr.getBlockPos()), Render2DEngine.injectAlpha(color.getValue().getColorObject(),255), lineWidth.getValue(),bhr.getDirection());
+                ^
+  symbol:   method drawSideOutline(AABB,Color,Float,Direction)
+  location: class BlockHighLight
+src/main/java/thunder/hack/features/modules/render/BlockHighLight.java:40: error: cannot find symbol
+                drawFilledSide(stack,new AABB(bhr.getBlockPos()),color.getValue().getColorObject(),bhr.getDirection());
+                ^
+  symbol:   method drawFilledSide(PoseStack,AABB,Color,Direction)
+  location: class BlockHighLight
+src/main/java/thunder/hack/features/modules/render/BlockHighLight.java:43: error: cannot find symbol
+            case FilledSide -> drawFilledSide(stack,new AABB(bhr.getBlockPos()),color.getValue().getColorObject(),bhr.getDirection());
+                               ^
+  symbol:   method drawFilledSide(PoseStack,AABB,Color,Direction)
+  location: class BlockHighLight
+src/main/java/thunder/hack/features/modules/render/BlockHighLight.java:46: error: cannot find symbol
+            case OutlinedSide -> drawSideOutline(new AABB(bhr.getBlockPos()), Render2DEngine.injectAlpha(color.getValue().getColorObject(),255), lineWidth.getValue(),bhr.getDirection());
+                                 ^
+  symbol:   method drawSideOutline(AABB,Color,Float,Direction)
+  location: class BlockHighLight
+src/main/java/thunder/hack/features/modules/render/Trajectories.java:69: error: cannot find symbol
+        if (mc.options.hideGui) return;
+                      ^
+  symbol:   variable hideGui
+  location: variable options of type Options
+src/main/java/thunder/hack/features/modules/render/Trajectories.java:86: error: cannot find symbol
+        if ((offHand.getItem() instanceof CrossbowItem && EnchantmentHelper.getItemEnchantmentLevel(mc.level.registryAccess().registryOrThrow(Enchantments.MULTISHOT.registryKey()).getHolder(Enchantments.MULTISHOT).get(), offHand) != 0) ||
+                                                                                                                             ^
+  symbol:   method registryOrThrow(ResourceKey<Registry<Enchantment>>)
+  location: interface RegistryAccess
+src/main/java/thunder/hack/features/modules/render/Trajectories.java:87: error: cannot find symbol
+                (mainHand.getItem() instanceof CrossbowItem && EnchantmentHelper.getItemEnchantmentLevel(mc.level.registryAccess().registryOrThrow(Enchantments.MULTISHOT.registryKey()).getHolder(Enchantments.MULTISHOT).get(), mainHand) != 0)) {
+                                                                                                                                  ^
+  symbol:   method registryOrThrow(ResourceKey<Registry<Enchantment>>)
+  location: interface RegistryAccess
+src/main/java/thunder/hack/features/modules/render/StorageEsp.java:65: error: cannot find symbol
+        if (mc.options.hideGui) return;
+                      ^
+  symbol:   variable hideGui
+  location: variable options of type Options
+src/main/java/thunder/hack/features/modules/render/StorageEsp.java:126: error: cannot find symbol
+        else if (bEnt instanceof ChestBlockEntity && chest.getValue() && bEnt.getType() != BlockEntityType.TRAPPED_CHEST)
+                                                                                                          ^
+  symbol:   variable TRAPPED_CHEST
+  location: class BlockEntityType
+src/main/java/thunder/hack/features/modules/render/WorldTweaks.java:34: error: cannot find symbol
+        mc.level.setDayTime(oldTime);
+                ^
+  symbol:   method setDayTime(long)
+  location: variable level of type ClientLevel
+src/main/java/thunder/hack/features/modules/render/WorldTweaks.java:40: error: cannot find symbol
+            oldTime = ((ClientboundSetTimePacket) event.getPacket()).getGameTime();
+                                                                    ^
+  symbol:   method getGameTime()
+  location: class ClientboundSetTimePacket
+src/main/java/thunder/hack/features/modules/render/WorldTweaks.java:47: error: cannot find symbol
+        if (ctime.getValue()) mc.level.setDayTime(ctimeVal.getValue() * 1000);
+                                      ^
+  symbol:   method setDayTime(int)
+  location: variable level of type ClientLevel
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:64: error: cannot find symbol
+                        if (!uuid.equals(ple.profile().getId())) continue;
+                                                      ^
+  symbol:   method getId()
+  location: class GameProfile
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:104: error: cannot find symbol
+            playerCache.put(player.getGameProfile().getId(), player);
+                                                   ^
+  symbol:   method getId()
+  location: class GameProfile
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:109: error: cannot find symbol
+        RenderSystem.enableBlend();
+                    ^
+  symbol:   method enableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:110: error: cannot find symbol
+        RenderSystem.disableDepthTest();
+                    ^
+  symbol:   method disableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:111: error: cannot find symbol
+        if (renderMode.is(RenderMode.Box)) RenderSystem.defaultBlendFunc();
+                                                       ^
+  symbol:   method defaultBlendFunc()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:112: error: package GlStateManager does not exist
+        else RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                                                  ^
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:112: error: package GlStateManager does not exist
+        else RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                                                                                         ^
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:119: error: type PlayerModel does not take parameters
+                    PlayerModel<Player> modelPlayer = new PlayerModel<>(new EntityRendererProvider.Context(
+                               ^
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:119: error: cannot infer type arguments for PlayerModel
+                    PlayerModel<Player> modelPlayer = new PlayerModel<>(new EntityRendererProvider.Context(
+                                                                     ^
+  reason: cannot use '<>' with non-generic class PlayerModel
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:121: error: cannot find symbol
+                            mc.getBlockRenderer(), mc.getEntityRenderDispatcher().getItemInHandRenderer(),
+                              ^
+  symbol:   method getBlockRenderer()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:120: error: cannot find symbol
+                            mc.getEntityRenderDispatcher(), mc.getItemRenderer(),
+                                                              ^
+  symbol:   method getItemRenderer()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:125: error: cannot find symbol
+                    renderEntity(s, data, modelPlayer, ((RemotePlayer)data).getSkin().texture(), color.getValue().getAlpha());
+                                                                                     ^
+  symbol:   method texture()
+  location: class PlayerSkin
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:129: error: cannot find symbol
+        RenderSystem.enableDepthTest();
+                    ^
+  symbol:   method enableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:130: error: cannot find symbol
+        RenderSystem.disableBlend();
+                    ^
+  symbol:   method disableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:183: error: cannot find symbol
+            RenderSystem.setShaderTexture(0, texture);
+                        ^
+  symbol:   method setShaderTexture(int,Identifier)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:184: error: invalid method reference
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+                                   ^
+  cannot find symbol
+    symbol:   method getPositionTexShader()
+    location: class GameRenderer
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:185: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                                                                ^
+  symbol:   variable Mode
+  location: class VertexFormat
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:185: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                     ^
+  symbol:   variable Tesselator
+  location: class LogoutSpots
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:187: error: invalid method reference
+            RenderSystem.setShader(GameRenderer::getPositionShader);
+                                   ^
+  cannot find symbol
+    symbol:   method getPositionShader()
+    location: class GameRenderer
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:188: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+                                                                ^
+  symbol:   variable Mode
+  location: class VertexFormat
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:188: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+                     ^
+  symbol:   variable Tesselator
+  location: class LogoutSpots
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:190: error: cannot find symbol
+        RenderSystem.setShaderColor(color.getValue().getGlRed(), color.getValue().getGlGreen(), color.getValue().getGlBlue(), alpha / 255f);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:192: error: cannot find symbol
+        Render2DEngine.endBuilding(buffer);
+                      ^
+  symbol:   method endBuilding(BufferBuilder)
+  location: class Render2DEngine
+src/main/java/thunder/hack/features/modules/render/LogoutSpots.java:193: error: cannot find symbol
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/KillEffect.java:67: error: cannot find symbol
+                LightningBolt lightningEntity = new LightningBolt(EntityType.LIGHTNING_BOLT, mc.level);
+                                                                            ^
+  symbol:   variable LIGHTNING_BOLT
+  location: class EntityType
+src/main/java/thunder/hack/features/modules/render/KillEffect.java:68: error: cannot find symbol
+                lightningEntity.moveTo(entity.getX(), entity.getY(), entity.getZ());
+                               ^
+  symbol:   method moveTo(double,double,double)
+  location: variable lightningEntity of type LightningBolt
+src/main/java/thunder/hack/features/modules/render/Animations.java:392: error: cannot find symbol
+        mc.getItemRenderer().renderStatic(entity, stack, renderMode, leftHanded, matrices, vertexConsumers, entity.level(), light, OverlayTexture.NO_OVERLAY, entity.getId() + renderMode.ordinal());
+          ^
+  symbol:   method getItemRenderer()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/features/modules/combat/AutoTotem.java:109: error: cannot find symbol
+            if (spawn.getType() == EntityTypes.END_CRYSTAL)
+                                   ^
+  symbol:   variable EntityTypes
+  location: class AutoTotem
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:64: error: cannot find symbol
+            if (pac.getId() == mc.player.getId() && (!onlyAura.getValue() || ModuleManager.aura.isEnabled())) {
+                   ^
+  symbol:   method getId()
+  location: variable pac of type ClientboundSetEntityMotionPacket
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:72: error: cannot find symbol
+                            ((ISPacketEntityVelocity) pac).setMotionX(((int) (pac.getXa() * -0.1)));
+                              ^
+  symbol:   class ISPacketEntityVelocity
+  location: class Velocity
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:72: error: cannot find symbol
+                            ((ISPacketEntityVelocity) pac).setMotionX(((int) (pac.getXa() * -0.1)));
+                                                                                 ^
+  symbol:   method getXa()
+  location: variable pac of type ClientboundSetEntityMotionPacket
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:73: error: cannot find symbol
+                            ((ISPacketEntityVelocity) pac).setMotionZ(((int) (pac.getZa() * -0.1)));
+                              ^
+  symbol:   class ISPacketEntityVelocity
+  location: class Velocity
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:73: error: cannot find symbol
+                            ((ISPacketEntityVelocity) pac).setMotionZ(((int) (pac.getZa() * -0.1)));
+                                                                                 ^
+  symbol:   method getZa()
+  location: variable pac of type ClientboundSetEntityMotionPacket
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:77: error: cannot find symbol
+                        double vX = Math.abs(pac.getXa());
+                                                ^
+  symbol:   method getXa()
+  location: variable pac of type ClientboundSetEntityMotionPacket
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:78: error: cannot find symbol
+                        double vZ = Math.abs(pac.getZa());
+                                                ^
+  symbol:   method getZa()
+  location: variable pac of type ClientboundSetEntityMotionPacket
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:80: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionX((int) (motion[0]));
+                          ^
+  symbol:   class ISPacketEntityVelocity
+  location: class Velocity
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:81: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionY(0);
+                          ^
+  symbol:   class ISPacketEntityVelocity
+  location: class Velocity
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:82: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionZ((int) (motion[1]));
+                          ^
+  symbol:   class ISPacketEntityVelocity
+  location: class Velocity
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:85: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionX((int) ((float) pac.getXa() * horizontal.getValue() / 100f));
+                                                                                    ^
+  symbol:   method getXa()
+  location: variable pac of type ClientboundSetEntityMotionPacket
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:85: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionX((int) ((float) pac.getXa() * horizontal.getValue() / 100f));
+                          ^
+  symbol:   class ISPacketEntityVelocity
+  location: class Velocity
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:86: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionY((int) ((float) pac.getYa() * vertical.getValue() / 100f));
+                                                                                    ^
+  symbol:   method getYa()
+  location: variable pac of type ClientboundSetEntityMotionPacket
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:86: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionY((int) ((float) pac.getYa() * vertical.getValue() / 100f));
+                          ^
+  symbol:   class ISPacketEntityVelocity
+  location: class Velocity
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:87: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionZ((int) ((float) pac.getZa() * horizontal.getValue() / 100f));
+                                                                                    ^
+  symbol:   method getZa()
+  location: variable pac of type ClientboundSetEntityMotionPacket
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:87: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionZ((int) ((float) pac.getZa() * horizontal.getValue() / 100f));
+                          ^
+  symbol:   class ISPacketEntityVelocity
+  location: class Velocity
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:95: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionX((int) ((float) pac.getXa() * horizontal.getValue() / 100f));
+                                                                                    ^
+  symbol:   method getXa()
+  location: variable pac of type ClientboundSetEntityMotionPacket
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:95: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionX((int) ((float) pac.getXa() * horizontal.getValue() / 100f));
+                          ^
+  symbol:   class ISPacketEntityVelocity
+  location: class Velocity
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:96: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionZ((int) ((float) pac.getZa() * horizontal.getValue() / 100f));
+                                                                                    ^
+  symbol:   method getZa()
+  location: variable pac of type ClientboundSetEntityMotionPacket
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:96: error: cannot find symbol
+                        ((ISPacketEntityVelocity) pac).setMotionZ((int) ((float) pac.getZa() * horizontal.getValue() / 100f));
+                          ^
+  symbol:   class ISPacketEntityVelocity
+  location: class Velocity
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:114: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionX(0);
+                                           ^
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:115: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionY(0);
+                                           ^
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:116: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionZ(0);
+                                           ^
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:119: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionX(((IExplosionS2CPacket) explosion).getMotionX() * horizontal.getValue() / 100f);
+                                                                                        ^
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:119: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionX(((IExplosionS2CPacket) explosion).getMotionX() * horizontal.getValue() / 100f);
+                                           ^
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:120: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionZ(((IExplosionS2CPacket) explosion).getMotionZ() * horizontal.getValue() / 100f);
+                                                                                        ^
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:120: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionZ(((IExplosionS2CPacket) explosion).getMotionZ() * horizontal.getValue() / 100f);
+                                           ^
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:121: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionY(((IExplosionS2CPacket) explosion).getMotionY() * vertical.getValue() / 100f);
+                                                                                        ^
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:121: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionY(((IExplosionS2CPacket) explosion).getMotionY() * vertical.getValue() / 100f);
+                                           ^
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:124: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionX(0);
+                                           ^
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:125: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionY(0);
+                                           ^
+src/main/java/thunder/hack/features/modules/movement/Velocity.java:126: error: incompatible types: ClientboundExplodePacket cannot be converted to IExplosionS2CPacket
+                    ((IExplosionS2CPacket) explosion).setMotionZ(0);
+                                           ^
+src/main/java/thunder/hack/features/modules/render/Tooltips.java:22: error: cannot find symbol
+        return compoundTag != null && !compoundTag.stream().toList().isEmpty();
+                                                  ^
+  symbol:   method stream()
+  location: variable compoundTag of type ItemContainerContents
+src/main/java/thunder/hack/features/modules/combat/Surround.java:120: error: cannot find symbol
+        if (event.getPacket() instanceof ClientboundAddEntityPacket spawn && spawn.getType() == EntityTypes.END_CRYSTAL) {
+                                                                                                ^
+  symbol:   variable EntityTypes
+  location: class Surround
+src/main/java/thunder/hack/features/modules/render/PopChams.java:62: error: cannot find symbol
+        RenderSystem.enableBlend();
+                    ^
+  symbol:   method enableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/PopChams.java:63: error: cannot find symbol
+        RenderSystem.disableDepthTest();
+                    ^
+  symbol:   method disableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/PopChams.java:64: error: cannot find symbol
+        if (mode.is(Mode.Simple)) RenderSystem.defaultBlendFunc();
+                                              ^
+  symbol:   method defaultBlendFunc()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/PopChams.java:65: error: package GlStateManager does not exist
+        else RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                                                  ^
+src/main/java/thunder/hack/features/modules/render/PopChams.java:65: error: package GlStateManager does not exist
+        else RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                                                                                         ^
+src/main/java/thunder/hack/features/modules/render/PopChams.java:67: error: cannot find symbol
+        RenderSystem.enableDepthTest();
+                    ^
+  symbol:   method enableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/PopChams.java:68: error: cannot find symbol
+        RenderSystem.disableBlend();
+                    ^
+  symbol:   method disableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/PopChams.java:76: error: constructor Player in class Player cannot be applied to given types;
+        Player entity = new Player(mc.level, BlockPos.ZERO, e.getEntity().yBodyRot, new GameProfile(e.getEntity().getUUID(), e.getEntity().getName().getString())) {
+                        ^
+  required: Level,GameProfile
+  found:    ClientLevel,BlockPos,float,GameProfile
+  reason: actual and formal argument lists differ in length
+src/main/java/thunder/hack/features/modules/render/PopChams.java:76: error: <anonymous thunder.hack.features.modules.render.PopChams$1> is not abstract and does not override abstract method gameMode() in Player
+        Player entity = new Player(mc.level, BlockPos.ZERO, e.getEntity().yBodyRot, new GameProfile(e.getEntity().getUUID(), e.getEntity().getName().getString())) {
+                                                                                                                                                                   ^
+src/main/java/thunder/hack/features/modules/render/PopChams.java:89: error: cannot find symbol
+        popList.add(new Person(entity, ((AbstractClientPlayer) e.getEntity()).getSkin().texture()));
+                                                                                       ^
+  symbol:   method texture()
+  location: class PlayerSkin
+src/main/java/thunder/hack/features/modules/render/PopChams.java:122: error: cannot find symbol
+            RenderSystem.setShaderTexture(0, texture);
+                        ^
+  symbol:   method setShaderTexture(int,Identifier)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/PopChams.java:123: error: invalid method reference
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+                                   ^
+  cannot find symbol
+    symbol:   method getPositionTexShader()
+    location: class GameRenderer
+src/main/java/thunder/hack/features/modules/render/PopChams.java:124: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                                                                ^
+  symbol:   variable Mode
+  location: class VertexFormat
+src/main/java/thunder/hack/features/modules/render/PopChams.java:124: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                     ^
+  symbol:   variable Tesselator
+  location: class PopChams
+src/main/java/thunder/hack/features/modules/render/PopChams.java:126: error: invalid method reference
+            RenderSystem.setShader(GameRenderer::getPositionShader);
+                                   ^
+  cannot find symbol
+    symbol:   method getPositionShader()
+    location: class GameRenderer
+src/main/java/thunder/hack/features/modules/render/PopChams.java:127: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+                                                                ^
+  symbol:   variable Mode
+  location: class VertexFormat
+src/main/java/thunder/hack/features/modules/render/PopChams.java:127: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+                     ^
+  symbol:   variable Tesselator
+  location: class PopChams
+src/main/java/thunder/hack/features/modules/render/PopChams.java:130: error: cannot find symbol
+        RenderSystem.setShaderColor(color.getValue().getGlRed(), color.getValue().getGlGreen(), color.getValue().getGlBlue(), alpha / 255f);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/PopChams.java:133: error: cannot find symbol
+        Render2DEngine.endBuilding(buffer);
+                      ^
+  symbol:   method endBuilding(BufferBuilder)
+  location: class Render2DEngine
+src/main/java/thunder/hack/features/modules/render/PopChams.java:134: error: cannot find symbol
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/PopChams.java:152: error: cannot infer type arguments for PlayerModel
+            modelPlayer = new PlayerModel<>(new EntityRendererProvider.Context(mc.getEntityRenderDispatcher(), mc.getItemRenderer(), mc.getBlockRenderer(), mc.getEntityRenderDispatcher().getItemInHandRenderer(), mc.getResourceManager(), mc.getEntityModels(), mc.font).bakeLayer(ModelLayers.PLAYER), false);
+                                         ^
+  reason: cannot use '<>' with non-generic class PlayerModel
+src/main/java/thunder/hack/features/modules/render/PopChams.java:152: error: cannot find symbol
+            modelPlayer = new PlayerModel<>(new EntityRendererProvider.Context(mc.getEntityRenderDispatcher(), mc.getItemRenderer(), mc.getBlockRenderer(), mc.getEntityRenderDispatcher().getItemInHandRenderer(), mc.getResourceManager(), mc.getEntityModels(), mc.font).bakeLayer(ModelLayers.PLAYER), false);
+                                                                                                                                       ^
+  symbol:   method getBlockRenderer()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/features/modules/render/PopChams.java:152: error: cannot find symbol
+            modelPlayer = new PlayerModel<>(new EntityRendererProvider.Context(mc.getEntityRenderDispatcher(), mc.getItemRenderer(), mc.getBlockRenderer(), mc.getEntityRenderDispatcher().getItemInHandRenderer(), mc.getResourceManager(), mc.getEntityModels(), mc.font).bakeLayer(ModelLayers.PLAYER), false);
+                                                                                                                 ^
+  symbol:   method getItemRenderer()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/features/modules/render/PopChams.java:161: error: method kill in class LivingEntity cannot be applied to given types;
+                player.kill();
+                      ^
+  required: ServerLevel
+  found:    no arguments
+  reason: actual and formal argument lists differ in length
+src/main/java/thunder/hack/features/modules/render/NoRender.java:77: error: cannot find symbol
+            if (ent instanceof ThrownPotion) {
+                               ^
+  symbol:   class ThrownPotion
+  location: class NoRender
+src/main/java/thunder/hack/features/modules/render/NoRender.java:124: error: cannot find symbol
+                if (ent instanceof ThrownPotion && potionCouter > 8) toRemove.add(ent.getId());
+                                   ^
+  symbol:   class ThrownPotion
+  location: class NoRender
+src/main/java/thunder/hack/features/modules/render/NameTags.java:104: error: cannot find symbol
+        if (mc.options.hideGui) return;
+                      ^
+  symbol:   variable hideGui
+  location: variable options of type Options
+src/main/java/thunder/hack/features/modules/render/NameTags.java:162: error: cannot find symbol
+                stacks.add(ent.getInventory().armor.get(0));
+                                             ^
+  symbol:   variable armor
+  location: class Inventory
+src/main/java/thunder/hack/features/modules/render/NameTags.java:163: error: cannot find symbol
+                stacks.add(ent.getInventory().armor.get(1));
+                                             ^
+  symbol:   variable armor
+  location: class Inventory
+src/main/java/thunder/hack/features/modules/render/NameTags.java:164: error: cannot find symbol
+                stacks.add(ent.getInventory().armor.get(2));
+                                             ^
+  symbol:   variable armor
+  location: class Inventory
+src/main/java/thunder/hack/features/modules/render/NameTags.java:165: error: cannot find symbol
+                stacks.add(ent.getInventory().armor.get(3));
+                                             ^
+  symbol:   variable armor
+  location: class Inventory
+src/main/java/thunder/hack/features/modules/render/NameTags.java:169: error: cannot find symbol
+                context.pose().pushPose();
+                              ^
+  symbol:   method pushPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:170: error: incompatible types: int cannot be converted to Matrix3x2f
+                context.pose().translate(tagX - 2 + (textWidth + 4) / 2f, (float) (posY - 13f) + 6.5f, 0);
+                                                                                                       ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:171: error: incompatible types: float cannot be converted to Matrix3x2f
+                context.pose().scale(scale, scale, 1f);
+                                                   ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:172: error: incompatible types: int cannot be converted to Matrix3x2f
+                context.pose().translate(-(tagX - 2 + (textWidth + 4) / 2f), -(float) ((posY - 13f) + 6.5f), 0);
+                                                                                                             ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:178: error: cannot find symbol
+                            context.pose().pushPose();
+                                          ^
+  symbol:   method pushPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:179: error: incompatible types: possible lossy conversion from double to float
+                            context.pose().translate(posX - 55 + item_offset, (float) (posY - 33f), 0);
+                                                               ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:180: error: incompatible types: float cannot be converted to Matrix3x2f
+                            context.pose().scale(1.1f, 1.1f, 1.1f);
+                                                             ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:181: error: cannot find symbol
+                            Lighting.setupForFlatItems();
+                                    ^
+  symbol:   method setupForFlatItems()
+  location: class Lighting
+src/main/java/thunder/hack/features/modules/render/NameTags.java:182: error: cannot find symbol
+                            context.renderItem(armorComponent, 0, 0);
+                                   ^
+  symbol:   method renderItem(ItemStack,int,int)
+  location: variable context of type GuiGraphicsExtractor
+src/main/java/thunder/hack/features/modules/render/NameTags.java:183: error: cannot find symbol
+                            context.renderItemDecorations(mc.font, armorComponent, 0, 0);
+                                   ^
+  symbol:   method renderItemDecorations(Font,ItemStack,int,int)
+  location: variable context of type GuiGraphicsExtractor
+src/main/java/thunder/hack/features/modules/render/NameTags.java:184: error: cannot find symbol
+                            context.pose().popPose();
+                                          ^
+  symbol:   method popPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:186: error: cannot find symbol
+                            context.pose().pushPose();
+                                          ^
+  symbol:   method pushPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:187: error: incompatible types: possible lossy conversion from double to float
+                            context.pose().translate(posX - 35 + item_offset, (float) (posY - 20), 0);
+                                                               ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:188: error: incompatible types: float cannot be converted to Matrix3x2f
+                            context.pose().scale(0.7f, 0.7f, 0.7f);
+                                                             ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:201: error: cannot find symbol
+                            context.drawString(mc.font, percent + "%", 0, 0, color.getRGB(), false);
+                                   ^
+  symbol:   method drawString(Font,String,int,int,int,boolean)
+  location: variable context of type GuiGraphicsExtractor
+src/main/java/thunder/hack/features/modules/render/NameTags.java:202: error: cannot find symbol
+                            context.pose().popPose();
+                                          ^
+  symbol:   method popPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:213: error: cannot find symbol
+                                    if (enchants.keySet().contains(mc.level.registryAccess().registryOrThrow(Enchantments.PROTECTION.registryKey()).getHolder(enchantment).get())) {
+                                                                                            ^
+  symbol:   method registryOrThrow(ResourceKey<Registry<Enchantment>>)
+  location: interface RegistryAccess
+src/main/java/thunder/hack/features/modules/render/NameTags.java:215: error: cannot find symbol
+                                        int level = enchants.getLevel(mc.level.registryAccess().registryOrThrow(Enchantments.PROTECTION.registryKey()).getHolder(enchantment).get());
+                                                                                               ^
+  symbol:   method registryOrThrow(ResourceKey<Registry<Enchantment>>)
+  location: interface RegistryAccess
+src/main/java/thunder/hack/features/modules/render/NameTags.java:221: error: cannot find symbol
+                                            context.pose().pushPose();
+                                                          ^
+  symbol:   method pushPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:222: error: incompatible types: possible lossy conversion from double to float
+                                            context.pose().translate((posX - 50f + item_offset), (posY - 45f + enchantmentY), 0);
+                                                                                 ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:223: error: cannot find symbol
+                                            context.drawString(mc.font, encName, 0, 0, -1, false);
+                                                   ^
+  symbol:   method drawString(Font,String,int,int,int,boolean)
+  location: variable context of type GuiGraphicsExtractor
+src/main/java/thunder/hack/features/modules/render/NameTags.java:224: error: cannot find symbol
+                                            context.pose().popPose();
+                                                          ^
+  symbol:   method popPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:246: error: cannot find symbol
+                if (Managers.TELEMETRY.getOnlinePlayers().contains(ent.getGameProfile().getName())) {
+                                                                                       ^
+  symbol:   method getName()
+  location: class GameProfile
+src/main/java/thunder/hack/features/modules/render/NameTags.java:248: error: cannot find symbol
+                    RenderSystem.enableBlend();
+                                ^
+  symbol:   method enableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:249: error: package GlStateManager does not exist
+                    RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                                                         ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:249: error: package GlStateManager does not exist
+                    RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                                                                                                ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:251: error: cannot find symbol
+                    RenderSystem.setShaderColor(lColor.getRed() / 255f, lColor.getGreen() / 255f, lColor.getBlue() / 255f, 1f);
+                                ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:252: error: cannot find symbol
+                    RenderSystem.setShaderTexture(0, TextureStorage.miniLogo);
+                                ^
+  symbol:   method setShaderTexture(int,Identifier)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:254: error: cannot find symbol
+                    RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+                                ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:255: error: cannot find symbol
+                    RenderSystem.disableBlend();
+                                ^
+  symbol:   method disableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:280: error: cannot find symbol
+                    context.pose().pushPose();
+                                  ^
+  symbol:   method pushPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:281: error: incompatible types: int cannot be converted to Matrix3x2f
+                    context.pose().translate(tagX, ((float) posY - 11), 0);
+                                                                        ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:282: error: cannot find symbol
+                    context.drawString(mc.font, final_string, 0, 0, -1, false);
+                           ^
+  symbol:   method drawString(Font,String,int,int,int,boolean)
+  location: variable context of type GuiGraphicsExtractor
+src/main/java/thunder/hack/features/modules/render/NameTags.java:283: error: cannot find symbol
+                    context.pose().popPose();
+                                  ^
+  symbol:   method popPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:290: error: cannot find symbol
+                    context.pose().pushPose();
+                                  ^
+  symbol:   method pushPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:291: error: incompatible types: possible lossy conversion from double to float
+                    context.pose().translate(posX - 44, posY, 0);
+                                                  ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:292: error: incompatible types: float cannot be converted to Matrix3x2f
+                    context.pose().scale(1.1f, 1.1f, 1f);
+                                                     ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:294: error: cannot find symbol
+                    context.pose().popPose();
+                                  ^
+  symbol:   method popPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:304: error: cannot find symbol
+                context.pose().popPose();
+                              ^
+  symbol:   method popPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:328: error: cannot find symbol
+                if (spawner.getSpawner().getSpin() == spawner.getSpawner().getoSpin() && spawner.getSpawner().getSpin() == 0f && (float) spawner.getSpawner().spawnDelay / 20f == 1f)
+                                                                          ^
+  symbol:   method getoSpin()
+  location: class BaseSpawner
+src/main/java/thunder/hack/features/modules/render/NameTags.java:374: error: cannot find symbol
+                if (he.getOwnerUUID() != null) ownerName = he.getOwnerUUID().toString();
+                      ^
+  symbol:   method getOwnerUUID()
+  location: variable he of type Horse
+src/main/java/thunder/hack/features/modules/render/NameTags.java:374: error: cannot find symbol
+                if (he.getOwnerUUID() != null) ownerName = he.getOwnerUUID().toString();
+                                                             ^
+  symbol:   method getOwnerUUID()
+  location: variable he of type Horse
+src/main/java/thunder/hack/features/modules/render/NameTags.java:454: error: cannot find symbol
+            if ((ent.getScoreboard()).getDisplayObjective(DisplaySlot.BELOW_NAME) != null) {
+                    ^
+  symbol:   method getScoreboard()
+  location: variable ent of type Player
+src/main/java/thunder/hack/features/modules/render/NameTags.java:455: error: cannot find symbol
+                scoreBoard = (ent.getScoreboard()).getDisplayObjective(DisplaySlot.BELOW_NAME);
+                                 ^
+  symbol:   method getScoreboard()
+  location: variable ent of type Player
+src/main/java/thunder/hack/features/modules/render/NameTags.java:457: error: cannot find symbol
+                    ReadOnlyScoreInfo readableScoreboardScore = ent.getScoreboard().getPlayerScoreInfo(ent, scoreBoard);
+                                                                   ^
+  symbol:   method getScoreboard()
+  location: variable ent of type Player
+src/main/java/thunder/hack/features/modules/render/NameTags.java:458: error: cannot find symbol
+                    MutableComponent text2 = ReadOnlyScoreInfo.safeFormatValue(readableScoreboardScore, scoreBoard.numberFormatOrDefault(StyledFormat.NO_STYLE));
+                                                              ^
+  symbol:   method safeFormatValue(ReadOnlyScoreInfo,NumberFormat)
+  location: interface ReadOnlyScoreInfo
+src/main/java/thunder/hack/features/modules/render/NameTags.java:494: error: cannot find symbol
+                    context.pose().pushPose();
+                                  ^
+  symbol:   method pushPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:495: error: incompatible types: float cannot be converted to Matrix3x2f
+                    context.pose().translate(0, 0, 0.001f);
+                                                   ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:497: error: cannot find symbol
+                    context.pose().popPose();
+                                  ^
+  symbol:   method popPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:518: error: no suitable method found for blitSprite(Identifier,int,int,int,int)
+        } else context.blitSprite(type.getTexture(half), x, 0, 9, 9);
+                      ^
+    method GuiGraphicsExtractor.blitSprite(RenderPipeline,Identifier,int,int,int,int) is not applicable
+      (actual and formal argument lists differ in length)
+    method GuiGraphicsExtractor.blitSprite(RenderPipeline,Identifier,int,int,int,int,float) is not applicable
+      (actual and formal argument lists differ in length)
+    method GuiGraphicsExtractor.blitSprite(RenderPipeline,Identifier,int,int,int,int,int) is not applicable
+      (actual and formal argument lists differ in length)
+    method GuiGraphicsExtractor.blitSprite(RenderPipeline,Identifier,int,int,int,int,int,int,int,int) is not applicable
+      (actual and formal argument lists differ in length)
+    method GuiGraphicsExtractor.blitSprite(RenderPipeline,Identifier,int,int,int,int,int,int,int,int,int) is not applicable
+      (actual and formal argument lists differ in length)
+    method GuiGraphicsExtractor.blitSprite(RenderPipeline,TextureAtlasSprite,int,int,int,int) is not applicable
+      (actual and formal argument lists differ in length)
+    method GuiGraphicsExtractor.blitSprite(RenderPipeline,TextureAtlasSprite,int,int,int,int,int) is not applicable
+      (actual and formal argument lists differ in length)
+    method GuiGraphicsExtractor.blitSprite(RenderPipeline,TextureAtlasSprite,int,int,int,int,int,int,int,int,int) is not applicable
+      (actual and formal argument lists differ in length)
+src/main/java/thunder/hack/features/modules/render/NameTags.java:566: error: cannot find symbol
+        RenderSystem.enableBlend();
+                    ^
+  symbol:   method enableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:567: error: cannot find symbol
+        RenderSystem.defaultBlendFunc();
+                    ^
+  symbol:   method defaultBlendFunc()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:579: error: cannot find symbol
+            context.pose().pushPose();
+                          ^
+  symbol:   method pushPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:580: error: incompatible types: int cannot be converted to Matrix3x2f
+            context.pose().translate(x, y, 0);
+                                           ^
+src/main/java/thunder/hack/features/modules/render/NameTags.java:581: error: cannot find symbol
+            context.blit(0, 0, 0, 18, 18, mc.getMobEffectTextures().get(statusEffectInstance.getEffect()));
+                                            ^
+  symbol:   method getMobEffectTextures()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/features/modules/render/NameTags.java:584: error: cannot find symbol
+            context.pose().popPose();
+                          ^
+  symbol:   method popPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/NameTags.java:587: error: cannot find symbol
+        RenderSystem.disableBlend();
+                    ^
+  symbol:   method disableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:599: error: cannot find symbol
+                    Color c = new Color(Objects.requireNonNull(ShulkerBoxBlock.getColorFromItem(stack.getItem())).getTextureDiffuseColor());
+                                                                              ^
+  symbol:   method getColorFromItem(Item)
+  location: class ShulkerBoxBlock
+src/main/java/thunder/hack/features/modules/render/NameTags.java:607: error: cannot find symbol
+            draw(context, compoundTag.stream().toList(), offsetX, offsetY, colors);
+                                     ^
+  symbol:   method stream()
+  location: variable compoundTag of type ItemContainerContents
+src/main/java/thunder/hack/features/modules/render/NameTags.java:615: error: cannot find symbol
+        RenderSystem.disableDepthTest();
+                    ^
+  symbol:   method disableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:623: error: cannot find symbol
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:624: error: cannot find symbol
+        Lighting.setupFor3DItems();
+                ^
+  symbol:   method setupFor3DItems()
+  location: class Lighting
+src/main/java/thunder/hack/features/modules/render/NameTags.java:628: error: cannot find symbol
+            context.renderItem(itemStack, offsetX + 8 + i * 18, offsetY + 7 + row * 18);
+                   ^
+  symbol:   method renderItem(ItemStack,int,int)
+  location: variable context of type GuiGraphicsExtractor
+src/main/java/thunder/hack/features/modules/render/NameTags.java:629: error: cannot find symbol
+            context.renderItemDecorations(mc.font, itemStack, offsetX + 8 + i * 18, offsetY + 7 + row * 18);
+                   ^
+  symbol:   method renderItemDecorations(Font,ItemStack,int,int)
+  location: variable context of type GuiGraphicsExtractor
+src/main/java/thunder/hack/features/modules/render/NameTags.java:636: error: cannot find symbol
+        Lighting.setupForFlatItems();
+                ^
+  symbol:   method setupForFlatItems()
+  location: class Lighting
+src/main/java/thunder/hack/features/modules/render/NameTags.java:637: error: cannot find symbol
+        RenderSystem.enableDepthTest();
+                    ^
+  symbol:   method enableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:641: error: cannot find symbol
+        RenderSystem.disableBlend();
+                    ^
+  symbol:   method disableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:642: error: cannot find symbol
+        RenderSystem.setShaderColor(colors[0], colors[1], colors[2], 1F);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:643: error: cannot find symbol
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+                    ^
+  symbol:   method texParameter(int,int,int)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:644: error: cannot find symbol
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+                    ^
+  symbol:   method texParameter(int,int,int)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NameTags.java:646: error: cannot find symbol
+        RenderSystem.enableBlend();
+                    ^
+  symbol:   method enableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/SoundESP.java:54: error: cannot find symbol
+                context.pose().pushPose();
+                              ^
+  symbol:   method pushPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/SoundESP.java:55: error: incompatible types: int cannot be converted to Matrix3x2f
+                context.pose().translate(tagX - 2 + (textWidth + 4) / 2f, (float) (posY - 13f) + 6.5f, 0);
+                                                                                                       ^
+src/main/java/thunder/hack/features/modules/render/SoundESP.java:56: error: incompatible types: float cannot be converted to Matrix3x2f
+                context.pose().scale(scale.getValue(), scale.getValue(), 1f);
+                                                                         ^
+src/main/java/thunder/hack/features/modules/render/SoundESP.java:57: error: incompatible types: int cannot be converted to Matrix3x2f
+                context.pose().translate(-(tagX - 2 + (textWidth + 4) / 2f), -(float) ((posY - 13f) + 6.5f), 0);
+                                                                                                             ^
+src/main/java/thunder/hack/features/modules/render/SoundESP.java:60: error: cannot find symbol
+                context.pose().popPose();
+                              ^
+  symbol:   method popPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/features/modules/render/BlockESP.java:73: error: cannot find symbol
+        int startY = mc.level.getMinBuildHeight() + 1;
+                             ^
+  symbol:   method getMinBuildHeight()
+  location: variable level of type ClientLevel
+src/main/java/thunder/hack/features/modules/render/BlockESP.java:74: error: cannot find symbol
+        int endY = mc.level.getMaxBuildHeight();
+                           ^
+  symbol:   method getMaxBuildHeight()
+  location: variable level of type ClientLevel
+src/main/java/thunder/hack/features/modules/render/BlockESP.java:128: error: cannot find symbol
+                            .add(mc.cameraEntity.getEyePosition());
+                                   ^
+  symbol:   variable cameraEntity
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/features/modules/render/VoidESP.java:33: error: cannot find symbol
+                BlockPos pos = BlockPos.containing(x, mc.level.getMinBuildHeight(), z);
+                                                              ^
+  symbol:   method getMinBuildHeight()
+  location: variable level of type ClientLevel
+src/main/java/thunder/hack/features/modules/render/FreeCam.java:108: error: cannot find symbol
+        mc.player.input.forwardImpulse = 0;
+                       ^
+  symbol:   variable forwardImpulse
+  location: variable input of type ClientInput
+src/main/java/thunder/hack/features/modules/render/FreeCam.java:109: error: cannot find symbol
+        mc.player.input.leftImpulse = 0;
+                       ^
+  symbol:   variable leftImpulse
+  location: variable input of type ClientInput
+src/main/java/thunder/hack/features/modules/render/FreeCam.java:110: error: cannot find symbol
+        mc.player.input.jumping = false;
+                       ^
+  symbol:   variable jumping
+  location: variable input of type ClientInput
+src/main/java/thunder/hack/features/modules/render/FreeCam.java:111: error: cannot find symbol
+        mc.player.input.shiftKeyDown = false;
+                       ^
+  symbol:   variable shiftKeyDown
+  location: variable input of type ClientInput
+src/main/java/thunder/hack/features/modules/render/Chams.java:71: error: cannot find symbol
+        RenderSystem.enableBlend();
+                    ^
+  symbol:   method enableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:73: error: package GlStateManager does not exist
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                                                 ^
+src/main/java/thunder/hack/features/modules/render/Chams.java:73: error: package GlStateManager does not exist
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                                                                                        ^
+src/main/java/thunder/hack/features/modules/render/Chams.java:74: error: cannot find symbol
+        else RenderSystem.defaultBlendFunc();
+                         ^
+  symbol:   method defaultBlendFunc()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:75: error: cannot find symbol
+        RenderSystem.disableCull();
+                    ^
+  symbol:   method disableCull()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:76: error: cannot find symbol
+        RenderSystem.disableDepthTest();
+                    ^
+  symbol:   method disableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:81: error: cannot find symbol
+                RenderSystem.setShaderTexture(0, crystalTexture);
+                            ^
+  symbol:   method setShaderTexture(int,Identifier)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:83: error: cannot find symbol
+                RenderSystem.setShaderTexture(0, TextureStorage.crystalTexture2);
+                            ^
+  symbol:   method setShaderTexture(int,Identifier)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:85: error: invalid method reference
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+                                   ^
+  cannot find symbol
+    symbol:   method getPositionTexShader()
+    location: class GameRenderer
+src/main/java/thunder/hack/features/modules/render/Chams.java:86: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                                                                ^
+  symbol:   variable Mode
+  location: class VertexFormat
+src/main/java/thunder/hack/features/modules/render/Chams.java:86: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                     ^
+  symbol:   variable Tesselator
+  location: class Chams
+src/main/java/thunder/hack/features/modules/render/Chams.java:88: error: invalid method reference
+            RenderSystem.setShader(GameRenderer::getPositionShader);
+                                   ^
+  cannot find symbol
+    symbol:   method getPositionShader()
+    location: class GameRenderer
+src/main/java/thunder/hack/features/modules/render/Chams.java:89: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+                                                                ^
+  symbol:   variable Mode
+  location: class VertexFormat
+src/main/java/thunder/hack/features/modules/render/Chams.java:89: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+                     ^
+  symbol:   variable Tesselator
+  location: class Chams
+src/main/java/thunder/hack/features/modules/render/Chams.java:93: error: method getY in class EndCrystalRenderer cannot be applied to given types;
+        float h = staticCrystal.getValue() ? -1.4f : EndCrystalRenderer.getY(endCrystalEntity, g);
+                                                                       ^
+  required: float
+  found:    EndCrystal,float
+  reason: actual and formal argument lists differ in length
+src/main/java/thunder/hack/features/modules/render/Chams.java:96: error: cannot find symbol
+        RenderSystem.setShaderColor(crystalColor.getValue().getGlRed(), crystalColor.getValue().getGlGreen(), crystalColor.getValue().getGlBlue(), crystalColor.getValue().getGlAlpha());
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:114: error: cannot find symbol
+        Render2DEngine.endBuilding(buffer);
+                      ^
+  symbol:   method endBuilding(BufferBuilder)
+  location: class Render2DEngine
+src/main/java/thunder/hack/features/modules/render/Chams.java:115: error: cannot find symbol
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:116: error: cannot find symbol
+        RenderSystem.disableBlend();
+                    ^
+  symbol:   method disableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:117: error: cannot find symbol
+        RenderSystem.enableDepthTest();
+                    ^
+  symbol:   method enableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:118: error: cannot find symbol
+        RenderSystem.enableCull();
+                    ^
+  symbol:   method enableCull()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:122: error: cannot find symbol
+        RenderSystem.enableBlend();
+                    ^
+  symbol:   method enableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:124: error: package GlStateManager does not exist
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                                                 ^
+src/main/java/thunder/hack/features/modules/render/Chams.java:124: error: package GlStateManager does not exist
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                                                                                        ^
+src/main/java/thunder/hack/features/modules/render/Chams.java:125: error: cannot find symbol
+        else RenderSystem.defaultBlendFunc();
+                         ^
+  symbol:   method defaultBlendFunc()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:126: error: cannot find symbol
+        RenderSystem.enableCull();
+                    ^
+  symbol:   method enableCull()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:127: error: cannot find symbol
+        RenderSystem.disableDepthTest();
+                    ^
+  symbol:   method disableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:131: error: cannot find symbol
+            RenderSystem.setShaderTexture(0, ((AbstractClientPlayer) pe).getSkin().texture());
+                                                                                  ^
+  symbol:   method texture()
+  location: class PlayerSkin
+src/main/java/thunder/hack/features/modules/render/Chams.java:132: error: invalid method reference
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+                                   ^
+  cannot find symbol
+    symbol:   method getPositionTexShader()
+    location: class GameRenderer
+src/main/java/thunder/hack/features/modules/render/Chams.java:133: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                                                                ^
+  symbol:   variable Mode
+  location: class VertexFormat
+src/main/java/thunder/hack/features/modules/render/Chams.java:133: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                     ^
+  symbol:   variable Tesselator
+  location: class Chams
+src/main/java/thunder/hack/features/modules/render/Chams.java:135: error: invalid method reference
+            RenderSystem.setShader(GameRenderer::getPositionShader);
+                                   ^
+  cannot find symbol
+    symbol:   method getPositionShader()
+    location: class GameRenderer
+src/main/java/thunder/hack/features/modules/render/Chams.java:136: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+                                                                ^
+  symbol:   variable Mode
+  location: class VertexFormat
+src/main/java/thunder/hack/features/modules/render/Chams.java:136: error: cannot find symbol
+            buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+                     ^
+  symbol:   variable Tesselator
+  location: class Chams
+src/main/java/thunder/hack/features/modules/render/Chams.java:145: error: cannot find symbol
+            RenderSystem.setShaderColor(friendColor.getValue().getGlRed(), friendColor.getValue().getGlGreen(), friendColor.getValue().getGlBlue(), friendColor.getValue().getGlAlpha());
+                        ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:147: error: cannot find symbol
+            RenderSystem.setShaderColor(playerColor.getValue().getGlRed(), playerColor.getValue().getGlGreen(), playerColor.getValue().getGlBlue(), playerColor.getValue().getGlAlpha());
+                        ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:150: error: cannot find symbol
+        model.attackTime = pe.getAttackAnim(g);
+             ^
+  symbol:   variable attackTime
+  location: variable model of type EntityModel
+src/main/java/thunder/hack/features/modules/render/Chams.java:151: error: cannot find symbol
+        model.riding = pe.isPassenger();
+             ^
+  symbol:   variable riding
+  location: variable model of type EntityModel
+src/main/java/thunder/hack/features/modules/render/Chams.java:152: error: cannot find symbol
+        model.young = false;
+             ^
+  symbol:   variable young
+  location: variable model of type EntityModel
+src/main/java/thunder/hack/features/modules/render/Chams.java:174: error: non-static method isEntityUpsideDown(T) cannot be referenced from a static context
+        if (LivingEntityRenderer.isEntityUpsideDown(pe)) {
+                                ^
+  where T is a type-variable:
+    T extends LivingEntity declared in class LivingEntityRenderer
+src/main/java/thunder/hack/features/modules/render/Chams.java:201: error: cannot find symbol
+        model.prepareMobModel(pe, o, n, g);
+             ^
+  symbol:   method prepareMobModel(Player,float,float,float)
+  location: variable model of type EntityModel
+src/main/java/thunder/hack/features/modules/render/Chams.java:202: error: method setupAnim in class Model<S> cannot be applied to given types;
+        model.setupAnim(pe, o, n, l, k, m);
+             ^
+  required: Object
+  found:    Player,float,float,float,float,float
+  reason: actual and formal argument lists differ in length
+  where S is a type-variable:
+    S extends Object declared in class Model
+src/main/java/thunder/hack/features/modules/render/Chams.java:203: error: incompatible types: Player cannot be converted to LivingEntityRenderState
+        int p = LivingEntityRenderer.getOverlayCoords(pe, 0);
+                                                      ^
+src/main/java/thunder/hack/features/modules/render/Chams.java:204: error: method renderToBuffer in class Model<S> cannot be applied to given types;
+        model.renderToBuffer(matrixStack, buffer, i, p);
+             ^
+  required: PoseStack,VertexConsumer,int,int,int
+  found:    PoseStack,BufferBuilder,int,int
+  reason: actual and formal argument lists differ in length
+  where S is a type-variable:
+    S extends Object declared in class Model
+src/main/java/thunder/hack/features/modules/render/Chams.java:205: error: cannot find symbol
+        Render2DEngine.endBuilding(buffer);
+                      ^
+  symbol:   method endBuilding(BufferBuilder)
+  location: class Render2DEngine
+src/main/java/thunder/hack/features/modules/render/Chams.java:206: error: cannot find symbol
+        RenderSystem.disableBlend();
+                    ^
+  symbol:   method disableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:207: error: cannot find symbol
+        RenderSystem.disableCull();
+                    ^
+  symbol:   method disableCull()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:209: error: cannot find symbol
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:210: error: cannot find symbol
+        RenderSystem.enableDepthTest();
+                    ^
+  symbol:   method enableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/Chams.java:289: error: cannot find symbol
+            RenderSystem.setShaderColor(handItemsColor.getValue().getRed() / 255f, handItemsColor.getValue().getGreen() / 255f, handItemsColor.getValue().getBlue() / 255f, handItemsColor.getValue().getAlpha() / 255f);
+                        ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/features/modules/render/NoBob.java:20: error: cannot find symbol
+        float g = -(mc.player.walkDist + (mc.player.walkDist - mc.player.walkDistO) * tickDelta);
+                             ^
+  symbol:   variable walkDist
+  location: variable player of type LocalPlayer
+src/main/java/thunder/hack/features/modules/render/NoBob.java:20: error: cannot find symbol
+        float g = -(mc.player.walkDist + (mc.player.walkDist - mc.player.walkDistO) * tickDelta);
+                                                   ^
+  symbol:   variable walkDist
+  location: variable player of type LocalPlayer
+src/main/java/thunder/hack/features/modules/render/NoBob.java:20: error: cannot find symbol
+        float g = -(mc.player.walkDist + (mc.player.walkDist - mc.player.walkDistO) * tickDelta);
+                                                                        ^
+  symbol:   variable walkDistO
+  location: variable player of type LocalPlayer
+src/main/java/thunder/hack/features/modules/render/NoBob.java:21: error: cannot find symbol
+        float h = Mth.lerp(tickDelta, mc.player.oBob, mc.player.bob);
+                                               ^
+  symbol:   variable oBob
+  location: variable player of type LocalPlayer
+src/main/java/thunder/hack/features/modules/render/NoBob.java:21: error: cannot find symbol
+        float h = Mth.lerp(tickDelta, mc.player.oBob, mc.player.bob);
+                                                               ^
+  symbol:   variable bob
+  location: variable player of type LocalPlayer
+src/main/java/thunder/hack/features/modules/render/XRay.java:79: error: cannot find symbol
+        mc.levelRenderer.allChanged();
+                        ^
+  symbol:   method allChanged()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/features/modules/render/XRay.java:85: error: cannot find symbol
+        mc.levelRenderer.allChanged();
+                        ^
+  symbol:   method allChanged()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/features/modules/render/XRay.java:100: error: cannot find symbol
+            mc.levelRenderer.allChanged();
+                            ^
+  symbol:   method allChanged()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/features/modules/render/XRay.java:177: error: cannot find symbol
+        if (mc.player.getMainHandItem().getItem() instanceof PickaxeItem) {
+                                                             ^
+  symbol:   class PickaxeItem
+  location: class XRay
+src/main/java/thunder/hack/features/modules/render/ESP.java:93: error: cannot find symbol
+        if(mc.options.hideGui) return;
+                     ^
+  symbol:   variable hideGui
+  location: variable options of type Options
+src/main/java/thunder/hack/features/modules/render/ESP.java:212: error: cannot find symbol
+                    Render3DEngine.drawTextIn3D("BURROW", blockPos.getCenter(), 0, 0.1, 0, burrowTextColor.getValue().getColorObject());
+                                                                  ^
+  symbol:   method getCenter()
+  location: variable blockPos of type BlockPos
+src/main/java/thunder/hack/features/modules/render/ESP.java:241: error: cannot find symbol
+        if(mc.options.hideGui) return;
+                     ^
+  symbol:   variable hideGui
+  location: variable options of type Options
+src/main/java/thunder/hack/utility/ThunderUtility.java:45: error: cannot find symbol
+            if (notSolved.contains(player.getProfile().getName())) {
+                                                      ^
+  symbol:   method getName()
+  location: class GameProfile
+src/main/java/thunder/hack/utility/ThunderUtility.java:46: error: cannot find symbol
+                mb.set(player.getProfile().getName());
+                                          ^
+  symbol:   method getName()
+  location: class GameProfile
+src/main/java/thunder/hack/utility/ThunderUtility.java:54: error: no suitable constructor found for DynamicTexture(NativeImage)
+        return mc.getTextureManager().register("th-" + name + "-" + (int) MathUtility.random(0, 1000), new DynamicTexture(NativeImage.read(new FileInputStream(IMAGES_FOLDER + "/" + name + ".png"))));
+                                                                                                       ^
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,NativeImage) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(String,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+src/main/java/thunder/hack/utility/OptifineCapes.java:24: error: cannot find symbol
+            String uuid = player.getId().toString();
+                                ^
+  symbol:   method getId()
+  location: variable player of type GameProfile
+src/main/java/thunder/hack/utility/OptifineCapes.java:25: error: cannot find symbol
+            DynamicTexture nIBT = getCapeFromURL(String.format("http://s.optifine.net/capes/%s.png", player.getName()));
+                                                                                                           ^
+  symbol:   method getName()
+  location: variable player of type GameProfile
+src/main/java/thunder/hack/utility/OptifineCapes.java:26: error: incompatible types: String cannot be converted to Identifier
+            Identifier capeTexture = Minecraft.getInstance().getTextureManager().register("th-cape-" + uuid, nIBT);
+                                                                                                     ^
+src/main/java/thunder/hack/utility/OptifineCapes.java:49: error: no suitable constructor found for DynamicTexture(NativeImage)
+            return new DynamicTexture(parseCape(cape));
+                   ^
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,NativeImage) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(String,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+src/main/java/thunder/hack/utility/OptifineCapes.java:67: error: cannot find symbol
+                imgNew.setPixelRGBA(x, y, image.getPixelRGBA(x, y));
+                                               ^
+  symbol:   method getPixelRGBA(int,int)
+  location: variable image of type NativeImage
+src/main/java/thunder/hack/utility/math/PredictUtility.java:59: error: constructor Player in class Player cannot be applied to given types;
+        Player copyEntity = new Player(mc.level, original.blockPosition(), original.getYRot(), new GameProfile(UUID.fromString("66123666-1234-5432-6666-667563866600"), "PredictEntity339")) {
+                            ^
+  required: Level,GameProfile
+  found:    ClientLevel,BlockPos,float,GameProfile
+  reason: actual and formal argument lists differ in length
+src/main/java/thunder/hack/utility/math/PredictUtility.java:59: error: <anonymous thunder.hack.utility.math.PredictUtility$1> is not abstract and does not override abstract method gameMode() in Player
+        Player copyEntity = new Player(mc.level, original.blockPosition(), original.getYRot(), new GameProfile(UUID.fromString("66123666-1234-5432-6666-667563866600"), "PredictEntity339")) {
+                                                                                                                                                                                             ^
+src/main/java/thunder/hack/features/cmd/impl/RctCommand.java:31: error: cannot find symbol
+                mc.player.connection.sendUnsignedCommand("hub");
+                                    ^
+  symbol:   method sendUnsignedCommand(String)
+  location: variable connection of type ClientPacketListener
+src/main/java/thunder/hack/features/cmd/impl/RctCommand.java:37: error: cannot find symbol
+                mc.player.connection.sendUnsignedCommand(an);
+                                    ^
+  symbol:   method sendUnsignedCommand(String)
+  location: variable connection of type ClientPacketListener
+src/main/java/thunder/hack/features/cmd/impl/HClipCommand.java:26: error: no suitable constructor found for Pos(double,double,double,boolean)
+                mc.player.connection.send(new ServerboundMovePlayerPacket.Pos(mc.player.getX() + x, mc.player.getY(), mc.player.getZ() + z, false));
+                                          ^
+    constructor Pos.Pos(Vec3,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor Pos.Pos(double,double,double,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+src/main/java/thunder/hack/features/cmd/impl/BlockESPCommand.java:26: error: cannot find symbol
+            mc.levelRenderer.allChanged();
+                            ^
+  symbol:   method allChanged()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/features/cmd/impl/BlockESPCommand.java:41: error: cannot find symbol
+            mc.levelRenderer.allChanged();
+                            ^
+  symbol:   method allChanged()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/features/cmd/impl/BlockESPCommand.java:57: error: cannot find symbol
+            mc.levelRenderer.allChanged();
+                            ^
+  symbol:   method allChanged()
+  location: variable levelRenderer of type LevelRenderer
+src/main/java/thunder/hack/features/cmd/impl/VClipCommand.java:81: error: no suitable constructor found for Pos(double,double,double,boolean)
+                mc.player.connection.send(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false));
+                                          ^
+    constructor Pos.Pos(Vec3,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor Pos.Pos(double,double,double,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+src/main/java/thunder/hack/features/cmd/impl/VClipCommand.java:84: error: no suitable constructor found for Pos(double,double,double,boolean)
+                mc.player.connection.send(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY() + b, mc.player.getZ(), false));
+                                          ^
+    constructor Pos.Pos(Vec3,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor Pos.Pos(double,double,double,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+src/main/java/thunder/hack/features/cmd/impl/VClipCommand.java:86: error: no suitable constructor found for Pos(double,double,double,boolean)
+            mc.player.connection.send(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY() + b, mc.player.getZ(), false));
+                                      ^
+    constructor Pos.Pos(Vec3,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor Pos.Pos(double,double,double,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+src/main/java/thunder/hack/features/cmd/impl/EClipCommand.java:125: error: no suitable constructor found for Pos(double,double,double,boolean)
+        mc.player.connection.send(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false));
+                                  ^
+    constructor Pos.Pos(Vec3,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor Pos.Pos(double,double,double,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+src/main/java/thunder/hack/features/cmd/impl/EClipCommand.java:126: error: no suitable constructor found for Pos(double,double,double,boolean)
+        mc.player.connection.send(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false));
+                                  ^
+    constructor Pos.Pos(Vec3,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor Pos.Pos(double,double,double,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+src/main/java/thunder/hack/features/cmd/impl/EClipCommand.java:128: error: no suitable constructor found for Pos(double,double,double,boolean)
+        mc.player.connection.send(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY() + (double) y, mc.player.getZ(), false));
+                                  ^
+    constructor Pos.Pos(Vec3,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor Pos.Pos(double,double,double,boolean,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+src/main/java/thunder/hack/injection/MixinHeldItemRenderer.java:43: error: cannot find symbol
+            RenderSystem.setShaderColor(1f,1f,1f,1f);
+                        ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinMinecraftClient.java:166: error: cannot find symbol
+                bytebuffer.asIntBuffer().put(nativeImage.getPixelsRGBA());
+                                                        ^
+  symbol:   method getPixelsRGBA()
+  location: variable nativeImage of type NativeImage
+src/main/java/thunder/hack/injection/MixinMinecraftClient.java:177: error: cannot find symbol
+                    GLFW.glfwSetWindowIcon(mc.getWindow().getWindow(), buffer);
+                                                         ^
+  symbol:   method getWindow()
+  location: class Window
+src/main/java/thunder/hack/injection/MixinPlayerListHud.java:25: error: cannot find symbol
+            .thenComparing((entry) -> ((PlayerInfo) entry).getProfile().getName(), String::compareToIgnoreCase);
+                                                                       ^
+  symbol:   method getName()
+  location: class GameProfile
+src/main/java/thunder/hack/injection/MixinArmorFeatureRenderer.java:16: error: type argument T#1 is not within bounds of type-variable T#2
+public class MixinArmorFeatureRenderer<T extends LivingEntity, M extends HumanoidModel<T>, A extends HumanoidModel<T>> {
+                                                                                       ^
+  where T#1,T#2 are type-variables:
+    T#1 extends LivingEntity declared in class MixinArmorFeatureRenderer
+    T#2 extends HumanoidRenderState declared in class HumanoidModel
+src/main/java/thunder/hack/injection/MixinArmorFeatureRenderer.java:16: error: type argument T#1 is not within bounds of type-variable T#2
+public class MixinArmorFeatureRenderer<T extends LivingEntity, M extends HumanoidModel<T>, A extends HumanoidModel<T>> {
+                                                                                                                   ^
+  where T#1,T#2 are type-variables:
+    T#1 extends LivingEntity declared in class MixinArmorFeatureRenderer
+    T#2 extends HumanoidRenderState declared in class HumanoidModel
+src/main/java/thunder/hack/injection/MixinAbstractBlock.java:39: error: cannot find symbol
+        int effect = EnchantmentHelper.getItemEnchantmentLevel(mc.level.registryAccess().registryOrThrow(EFFICIENCY.registryKey()).getHolder(EFFICIENCY).get(), stack);
+                                                                                        ^
+  symbol:   method registryOrThrow(ResourceKey<Registry<Enchantment>>)
+  location: interface RegistryAccess
+src/main/java/thunder/hack/injection/MixinShaderEffect.java:34: error: cannot find symbol
+                if (pass.inTarget == previousFramebuffer) ((IPostProcessShader) pass).setInput(buffer);
+                        ^
+  symbol:   variable inTarget
+  location: variable pass of type PostPass
+src/main/java/thunder/hack/injection/MixinShaderEffect.java:35: error: cannot find symbol
+                if (pass.outTarget == previousFramebuffer) ((IPostProcessShader) pass).setOutput(buffer);
+                        ^
+  symbol:   variable outTarget
+  location: variable pass of type PostPass
+src/main/java/thunder/hack/injection/MixinScreen.java:44: error: incompatible types: ClickEvent cannot be converted to ClientClickEvent
+        if (Objects.requireNonNull(style.getClickEvent()) instanceof ClientClickEvent clientClickEvent && clientClickEvent.getValue().startsWith(Managers.COMMAND.getPrefix()))
+                                  ^
+src/main/java/thunder/hack/injection/MixinScreen.java:44: error: cannot find symbol
+        if (Objects.requireNonNull(style.getClickEvent()) instanceof ClientClickEvent clientClickEvent && clientClickEvent.getValue().startsWith(Managers.COMMAND.getPrefix()))
+                                                                                                                          ^
+  symbol:   method getValue()
+  location: variable clientClickEvent of type ClientClickEvent
+src/main/java/thunder/hack/injection/MixinScreen.java:47: error: cannot find symbol
+                manager.getDispatcher().execute(style.getClickEvent().getValue().substring(Managers.COMMAND.getPrefix().length()), manager.getSource());
+                                                                     ^
+  symbol:   method getValue()
+  location: interface ClickEvent
+src/main/java/thunder/hack/injection/MixinScreen.java:70: error: cannot find symbol
+                        mc.setScreen(null);
+                          ^
+  symbol:   method setScreen(<null>)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinScreen.java:71: error: cannot find symbol
+                    }, () -> mc.setScreen(null));
+                               ^
+  symbol:   method setScreen(<null>)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinScreen.java:72: error: cannot find symbol
+            mc.setScreen(dialogScreen);
+              ^
+  symbol:   method setScreen(DialogScreen)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinScreen.java:105: error: cannot find symbol
+                        mc.setScreen(null);
+                          ^
+  symbol:   method setScreen(<null>)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinScreen.java:108: error: cannot find symbol
+                        mc.setScreen(null);
+                          ^
+  symbol:   method setScreen(<null>)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinScreen.java:110: error: cannot find symbol
+            mc.setScreen(dialogScreen2);
+              ^
+  symbol:   method setScreen(DialogScreen)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:58: error: cannot find symbol
+            if (mc.screen != null)
+                  ^
+  symbol:   variable screen
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:59: error: cannot find symbol
+                mc.screen.render(context, 0, 0, delta);
+                  ^
+  symbol:   variable screen
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:65: error: cannot find symbol
+            if (mc.screen != null && g < 1.0F)
+                  ^
+  symbol:   variable screen
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:66: error: cannot find symbol
+                mc.screen.render(context, mouseX, mouseY, delta);
+                  ^
+  symbol:   variable screen
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:76: error: cannot find symbol
+            GlStateManager._clearColor(m, n, o, 1.0F);
+            ^
+  symbol:   variable GlStateManager
+  location: class MixinSplashOverlay
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:77: error: cannot find symbol
+            GlStateManager._clear(16384, Minecraft.ON_OSX);
+                                                  ^
+  symbol:   variable ON_OSX
+  location: class Minecraft
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:77: error: cannot find symbol
+            GlStateManager._clear(16384, Minecraft.ON_OSX);
+            ^
+  symbol:   variable GlStateManager
+  location: class MixinSplashOverlay
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:84: error: cannot find symbol
+        RenderSystem.enableBlend();
+                    ^
+  symbol:   method enableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:85: error: cannot find symbol
+        RenderSystem.blendFunc(770, 1);
+                    ^
+  symbol:   method blendFunc(int,int)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:87: error: cannot find symbol
+        RenderSystem.setShaderColor(0.1F, 0.1F, 0.1F, h);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:89: error: cannot find symbol
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, h);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:97: error: cannot find symbol
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:98: error: cannot find symbol
+        RenderSystem.defaultBlendFunc();
+                    ^
+  symbol:   method defaultBlendFunc()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:99: error: cannot find symbol
+        RenderSystem.disableBlend();
+                    ^
+  symbol:   method disableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:102: error: cannot find symbol
+            mc.setOverlay(null);
+              ^
+  symbol:   method setOverlay(<null>)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:114: error: cannot find symbol
+            if (mc.screen != null) {
+                  ^
+  symbol:   variable screen
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinSplashOverlay.java:115: error: cannot find symbol
+                mc.screen.init(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+                  ^
+  symbol:   variable screen
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:79: error: cannot find symbol
+                    this.slotClicked(slot, slot.index, 0, ClickType.QUICK_MOVE);
+                                                          ^
+  symbol:   variable ClickType
+  location: class MixinHandledScreen<T>
+  where T is a type-variable:
+    T extends AbstractContainerMenu declared in class MixinHandledScreen
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:87: error: cannot find symbol
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), 340) || InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), 344);
+                                                                           ^
+  symbol:   method getWindow()
+  location: class Window
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:87: error: cannot find symbol
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), 340) || InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), 344);
+                                                                                                                                                             ^
+  symbol:   method getWindow()
+  location: class Window
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:176: error: cannot find symbol
+                    Color c = new Color(Objects.requireNonNull(ShulkerBoxBlock.getColorFromItem(stack.getItem())).getTextureDiffuseColor());
+                                                                              ^
+  symbol:   method getColorFromItem(Item)
+  location: class ShulkerBoxBlock
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:182: error: cannot find symbol
+            draw(context, compoundTag.stream().toList(), offsetX, offsetY, mouseX, mouseY, colors);
+                                     ^
+  symbol:   method stream()
+  location: variable compoundTag of type ItemContainerContents
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:199: error: cannot find symbol
+        RenderSystem.disableDepthTest();
+                    ^
+  symbol:   method disableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:207: error: cannot find symbol
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:208: error: cannot find symbol
+        Lighting.setupFor3DItems();
+                ^
+  symbol:   method setupFor3DItems()
+  location: class Lighting
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:212: error: cannot find symbol
+            context.renderItem(itemStack, offsetX + 8 + i * 18, offsetY + 7 + row * 18);
+                   ^
+  symbol:   method renderItem(ItemStack,int,int)
+  location: variable context of type GuiGraphicsExtractor
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:213: error: cannot find symbol
+            context.renderItemDecorations(mc.font, itemStack, offsetX + 8 + i * 18, offsetY + 7 + row * 18);
+                   ^
+  symbol:   method renderItemDecorations(Font,ItemStack,int,int)
+  location: variable context of type GuiGraphicsExtractor
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:216: error: cannot find symbol
+                postRender = () -> context.renderTooltip(font, getTooltipFromItem(mc, itemStack), itemStack.getTooltipImage(), mouseX, mouseY);
+                                          ^
+  symbol:   method renderTooltip(Font,List<Component>,Optional<TooltipComponent>,int,int)
+  location: variable context of type GuiGraphicsExtractor
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:224: error: cannot find symbol
+        Lighting.setupForFlatItems();
+                ^
+  symbol:   method setupForFlatItems()
+  location: class Lighting
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:225: error: cannot find symbol
+        RenderSystem.enableDepthTest();
+                    ^
+  symbol:   method enableDepthTest()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:229: error: cannot find symbol
+        RenderSystem.disableBlend();
+                    ^
+  symbol:   method disableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:230: error: cannot find symbol
+        RenderSystem.setShaderColor(colors[0], colors[1], colors[2], 1F);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:231: error: cannot find symbol
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+                    ^
+  symbol:   method texParameter(int,int,int)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:232: error: cannot find symbol
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+                    ^
+  symbol:   method texParameter(int,int,int)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:234: error: cannot find symbol
+        RenderSystem.enableBlend();
+                    ^
+  symbol:   method enableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:238: error: cannot find symbol
+        RenderSystem.enableBlend();
+                    ^
+  symbol:   method enableBlend()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:239: error: cannot find symbol
+        context.pose().pushPose();
+                      ^
+  symbol:   method pushPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:240: error: cannot find symbol
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                    ^
+  symbol:   method setShaderColor(float,float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:255: error: incompatible types: int cannot be converted to Matrix3x2f
+            context.pose().translate(x1, y1, z);
+                                             ^
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:256: error: incompatible types: int cannot be converted to Matrix3x2f
+            context.pose().scale((float) scale, (float) scale, 0);
+                                                               ^
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:257: error: package MultiBufferSource does not exist
+            MultiBufferSource.BufferSource consumer = minecraft.renderBuffers().bufferSource();
+                             ^
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:257: error: cannot find symbol
+            MultiBufferSource.BufferSource consumer = minecraft.renderBuffers().bufferSource();
+                                                               ^
+  symbol:   method renderBuffers()
+  location: variable minecraft of type Minecraft
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:258: error: cannot find symbol
+            minecraft.gameRenderer.getMapRenderer().render(context.pose(), consumer, (MapId) stack.get(DataComponents.MAP_ID), mapState, false, 0xF000F0);
+                                  ^
+  symbol:   method getMapRenderer()
+  location: variable gameRenderer of type GameRenderer
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:260: error: cannot find symbol
+        context.pose().popPose();
+                      ^
+  symbol:   method popPose()
+  location: class Matrix3x2fStack
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:275: error: reference to List is ambiguous
+                    List<ItemStack> list = nbt.stream().toList();
+                    ^
+  both interface java.util.List in java.util and class java.awt.List in java.awt match
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:275: error: cannot find symbol
+                    List<ItemStack> list = nbt.stream().toList();
+                                              ^
+  symbol:   method stream()
+  location: variable nbt of type ItemContainerContents
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:280: error: cannot find symbol
+                minecraft.setScreen(new PeekScreen(new ShulkerBoxMenu(0, minecraft.player.getInventory(), new SimpleContainer(ITEMS)), minecraft.player.getInventory(), hoveredSlot.getItem().getHoverName(), ((BlockItem) hoveredSlot.getItem().getItem()).getBlock()));
+                         ^
+  symbol:   method setScreen(PeekScreen)
+  location: variable minecraft of type Minecraft
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:287: error: cannot find symbol
+                    mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, clickableRects.get(rect), 0, ClickType.QUICK_MOVE, mc.player);
+                                                                                                                            ^
+  symbol:   variable ClickType
+  location: class MixinHandledScreen<T>
+  where T is a type-variable:
+    T extends AbstractContainerMenu declared in class MixinHandledScreen
+src/main/java/thunder/hack/injection/MixinHandledScreen.java:289: error: cannot find symbol
+                    mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, clickableRects.get(rect), 0, ClickType.PICKUP, mc.player);
+                                                                                                                            ^
+  symbol:   variable ClickType
+  location: class MixinHandledScreen<T>
+  where T is a type-variable:
+    T extends AbstractContainerMenu declared in class MixinHandledScreen
+src/main/java/thunder/hack/injection/MixinDrawContext.java:32: error: no suitable method found for drawString(PoseStack,String,int,int,int)
+        FontRenderers.sf_medium.drawString(pose, text1.getString(), x,y, color);
+                               ^
+    method FontRenderer.drawString(Matrix3x2fStack,String,double,double,int) is not applicable
+      (argument mismatch; PoseStack cannot be converted to Matrix3x2fStack)
+    method FontRenderer.drawString(Matrix3x2fStack,String,double,double,Color) is not applicable
+      (argument mismatch; PoseStack cannot be converted to Matrix3x2fStack)
+src/main/java/thunder/hack/injection/MixinCoreShader.java:34: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+src/main/java/thunder/hack/injection/MixinCoreShader.java:39: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+src/main/java/thunder/hack/injection/MixinCoreShader.java:43: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+src/main/java/thunder/hack/injection/MixinClientWorld.java:65: error: cannot find symbol
+            ModuleManager.soundESP.add(x, y, z, event.getLocation().toLanguageKey());
+                                                     ^
+  symbol:   method getLocation()
+  location: variable event of type SoundEvent
+src/main/java/thunder/hack/injection/MixinWorldRenderer.java:31: error: method process in class PostChain cannot be applied to given types;
+            instance.process(tickDelta);
+                    ^
+  required: RenderTarget,GraphicsResourceAllocator
+  found:    float
+  reason: actual and formal argument lists differ in length
+src/main/java/thunder/hack/injection/MixinBlockItem.java:20: error: isClientSide has private access in Level
+        if (context.getLevel().isClientSide)
+                              ^
+src/main/java/thunder/hack/injection/MixinWorldChunk.java:23: error: isClientSide has private access in Level
+        if (level.isClientSide) {
+                 ^
+src/main/java/thunder/hack/injection/MixinLivingEntityRenderer.java:40: error: type argument T#1 is not within bounds of type-variable T#2
+public abstract class MixinLivingEntityRenderer<T extends LivingEntity, M extends EntityModel<T>> {
+                                                                                              ^
+  where T#1,T#2 are type-variables:
+    T#1 extends LivingEntity declared in class MixinLivingEntityRenderer
+    T#2 extends EntityRenderState declared in class EntityModel
+src/main/java/thunder/hack/injection/MixinLivingEntityRenderer.java:50: error: type argument T is not within bounds of type-variable S
+    protected List<RenderLayer<T, M>> layers;
+                               ^
+  where T,S are type-variables:
+    T extends LivingEntity declared in class MixinLivingEntityRenderer
+    S extends EntityRenderState declared in class RenderLayer
+src/main/java/thunder/hack/injection/MixinLivingEntityRenderer.java:105: error: non-static method isEntityUpsideDown(T) cannot be referenced from a static context
+                if (LivingEntityRenderer.isEntityUpsideDown(pe)) {
+                                        ^
+  where T is a type-variable:
+    T extends LivingEntity declared in class LivingEntityRenderer
+src/main/java/thunder/hack/injection/MixinLivingEntityRenderer.java:130: error: type argument T is not within bounds of type-variable S
+                for (RenderLayer<T, M> featureRenderer : layers) {
+                                 ^
+  where T,S are type-variables:
+    T extends LivingEntity declared in class MixinLivingEntityRenderer
+    S extends EntityRenderState declared in class RenderLayer
+src/main/java/thunder/hack/injection/MixinTitleScreen.java:37: error: cannot find symbol
+            mc.setScreen(MainMenuScreen.getInstance());
+              ^
+  symbol:   method setScreen(MainMenuScreen)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinTitleScreen.java:48: error: cannot find symbol
+                        mc.setScreen(MainMenuScreen.getInstance());
+                          ^
+  symbol:   method setScreen(MainMenuScreen)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinTitleScreen.java:52: error: cannot find symbol
+                        mc.destroy();
+                          ^
+  symbol:   method destroy()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinTitleScreen.java:63: error: cannot find symbol
+                        mc.setScreen(dialogScreen2);
+                          ^
+  symbol:   method setScreen(DialogScreen)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinTitleScreen.java:67: error: cannot find symbol
+                        mc.setScreen(dialogScreen2);
+                          ^
+  symbol:   method setScreen(DialogScreen)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinTitleScreen.java:70: error: cannot find symbol
+            mc.setScreen(dialogScreen1);
+              ^
+  symbol:   method setScreen(DialogScreen)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinTitleScreen.java:77: error: cannot find symbol
+                        else mc.destroy();
+                               ^
+  symbol:   method destroy()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinTitleScreen.java:74: error: cannot find symbol
+            mc.setScreen(new ConfirmScreen(
+              ^
+  symbol:   method setScreen(ConfirmScreen)
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinPlayerListEntry.java:41: error: cannot find symbol
+            PlayerSkin newTextures = new PlayerSkin(prev.texture(), prev.textureUrl(), customCapeTexture, customCapeTexture, prev.model(), prev.secure());
+                                                                        ^
+  symbol:   method textureUrl()
+  location: variable prev of type PlayerSkin
+src/main/java/thunder/hack/injection/MixinPlayerListEntry.java:41: error: cannot find symbol
+            PlayerSkin newTextures = new PlayerSkin(prev.texture(), prev.textureUrl(), customCapeTexture, customCapeTexture, prev.model(), prev.secure());
+                                                        ^
+  symbol:   method texture()
+  location: variable prev of type PlayerSkin
+src/main/java/thunder/hack/injection/MixinPlayerListEntry.java:60: error: cannot find symbol
+                    if (Objects.equals(profile.getName(), name)) {
+                                              ^
+  symbol:   method getName()
+  location: variable profile of type GameProfile
+src/main/java/thunder/hack/injection/MixinPlayerListEntry.java:69: error: cannot find symbol
+                if (profile.getName().toLowerCase().equals(str.toLowerCase()))
+                           ^
+  symbol:   method getName()
+  location: variable profile of type GameProfile
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:73: error: cannot find symbol
+        Camera camera = mc.gameRenderer.getMainCamera();
+                                       ^
+  symbol:   method getMainCamera()
+  location: variable gameRenderer of type GameRenderer
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:76: error: cannot find symbol
+        matrixStack.mulPose(Axis.XP.rotationDegrees(camera.getXRot()));
+                                                          ^
+  symbol:   method getXRot()
+  location: variable camera of type Camera
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:77: error: cannot find symbol
+        matrixStack.mulPose(Axis.YP.rotationDegrees(camera.getYRot() + 180.0f));
+                                                          ^
+  symbol:   method getYRot()
+  location: variable camera of type Camera
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:78: error: cannot find symbol
+        RenderSystem.applyModelViewMatrix();
+                    ^
+  symbol:   method applyModelViewMatrix()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:80: error: cannot find symbol
+        Render3DEngine.lastProjMat.set(RenderSystem.getProjectionMatrix());
+                      ^
+  symbol:   variable lastProjMat
+  location: class Render3DEngine
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:80: error: cannot find symbol
+        Render3DEngine.lastProjMat.set(RenderSystem.getProjectionMatrix());
+                                                   ^
+  symbol:   method getProjectionMatrix()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:81: error: cannot find symbol
+        Render3DEngine.lastModMat.set(RenderSystem.getModelViewMatrix());
+                      ^
+  symbol:   variable lastModMat
+  location: class Render3DEngine
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:81: error: cannot find symbol
+        Render3DEngine.lastModMat.set(RenderSystem.getModelViewMatrix());
+                                                  ^
+  symbol:   method getModelViewMatrix()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:82: error: cannot find symbol
+        Render3DEngine.lastWorldSpaceMatrix.set(matrixStack.last().pose());
+                      ^
+  symbol:   variable lastWorldSpaceMatrix
+  location: class Render3DEngine
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:86: error: cannot find symbol
+        Render3DEngine.onRender3D(matrixStack); // <- не двигать
+                      ^
+  symbol:   method onRender3D(PoseStack)
+  location: class Render3DEngine
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:89: error: cannot find symbol
+        RenderSystem.applyModelViewMatrix();
+                    ^
+  symbol:   method applyModelViewMatrix()
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:106: error: package ReloadableShaderEffectManager does not exist
+        ReloadableShaderEffectManager.INSTANCE.reload(factory);
+                                     ^
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:123: error: cannot find symbol
+            mc.getProfiler().pop();
+              ^
+  symbol:   method getProfiler()
+  location: variable mc of type Minecraft
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:131: error: cannot find symbol
+        if (ModuleManager.noEntityTrace.isEnabled() && (mc.player.getMainHandItem().getItem() instanceof PickaxeItem || !NoEntityTrace.ponly.getValue())) {
+                                                                                                         ^
+  symbol:   class PickaxeItem
+  location: class MixinGameRenderer
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:132: error: cannot find symbol
+            if (mc.player.getMainHandItem().getItem() instanceof SwordItem && NoEntityTrace.noSword.getValue()) return;
+                                                                 ^
+  symbol:   class SwordItem
+  location: class MixinGameRenderer
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:191: error: no suitable method found for getNearest(double,double,double)
+            Direction direction = Direction.getNearest(vec3d2.x - cameraPos.x, vec3d2.y - cameraPos.y, vec3d2.z - cameraPos.z);
+                                           ^
+    method Direction.getNearest(int,int,int,@org.jspecify.annotations.Nullable Direction) is not applicable
+      (actual and formal argument lists differ in length)
+    method Direction.getNearest(Vec3i,@org.jspecify.annotations.Nullable Direction) is not applicable
+      (actual and formal argument lists differ in length)
+src/main/java/thunder/hack/injection/MixinGameRenderer.java:209: error: cannot find symbol
+            ModuleManager.totemAnimation.renderFloatingItem(tickDelta);
+                                        ^
+  symbol:   method renderFloatingItem(float)
+  location: variable totemAnimation of type TotemAnimation
+src/main/java/thunder/hack/injection/MixinTridentItem.java:41: error: cannot find symbol
+            cir.setReturnValue(InteractionResultHolder.consume(itemStack));
+                               ^
+  symbol:   variable InteractionResultHolder
+  location: class MixinTridentItem
+src/main/java/thunder/hack/injection/MixinBackgroundRenderer.java:20: error: cannot find symbol
+            if (fogType == FogRenderer.FogMode.FOG_TERRAIN) {
+                                              ^
+  symbol:   variable FOG_TERRAIN
+  location: class FogMode
+src/main/java/thunder/hack/injection/MixinBackgroundRenderer.java:21: error: cannot find symbol
+                RenderSystem.setShaderFogStart(viewDistance * 4);
+                            ^
+  symbol:   method setShaderFogStart(float)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinBackgroundRenderer.java:22: error: cannot find symbol
+                RenderSystem.setShaderFogEnd(viewDistance * 4.25f);
+                            ^
+  symbol:   method setShaderFogEnd(float)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinBackgroundRenderer.java:27: error: cannot find symbol
+            RenderSystem.setShaderFogStart(WorldTweaks.fogStart.getValue());
+                        ^
+  symbol:   method setShaderFogStart(Integer)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinBackgroundRenderer.java:28: error: cannot find symbol
+            RenderSystem.setShaderFogEnd(WorldTweaks.fogEnd.getValue());
+                        ^
+  symbol:   method setShaderFogEnd(Integer)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinBackgroundRenderer.java:29: error: cannot find symbol
+            RenderSystem.setShaderFogColor(WorldTweaks.fogColor.getValue().getGlRed(), WorldTweaks.fogColor.getValue().getGlGreen(), WorldTweaks.fogColor.getValue().getGlBlue());
+                        ^
+  symbol:   method setShaderFogColor(float,float,float)
+  location: class RenderSystem
+src/main/java/thunder/hack/injection/MixinParticleManager.java:20: error: cannot find symbol
+        if (nR.elderGuardian.getValue() && p instanceof MobAppearanceParticle)
+                                                        ^
+  symbol:   class MobAppearanceParticle
+  location: class MixinParticleManager
+src/main/java/thunder/hack/injection/MixinOtherClientPlayerEntity.java:55: error: cannot find symbol
+        Vec3 to = new Vec3(lerpX, lerpY, lerpZ);
+                           ^
+  symbol:   variable lerpX
+  location: class MixinOtherClientPlayerEntity
+src/main/java/thunder/hack/injection/MixinOtherClientPlayerEntity.java:55: error: cannot find symbol
+        Vec3 to = new Vec3(lerpX, lerpY, lerpZ);
+                                  ^
+  symbol:   variable lerpY
+  location: class MixinOtherClientPlayerEntity
+src/main/java/thunder/hack/injection/MixinOtherClientPlayerEntity.java:55: error: cannot find symbol
+        Vec3 to = new Vec3(lerpX, lerpY, lerpZ);
+                                         ^
+  symbol:   variable lerpZ
+  location: class MixinOtherClientPlayerEntity
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+550 errors

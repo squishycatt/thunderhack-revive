@@ -1,0 +1,87 @@
+package thunder.hack.features.modules.misc;
+
+import net.minecraft.client.renderer.RenderPipelines;
+import meteordevelopment.orbit.EventHandler;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import thunder.hack.core.Managers;
+import thunder.hack.core.manager.client.ModuleManager;
+import thunder.hack.events.impl.PacketEvent;
+import thunder.hack.gui.font.FontRenderers;
+import thunder.hack.features.modules.Module;
+import thunder.hack.gui.notification.Notification;
+import thunder.hack.setting.Setting;
+import thunder.hack.utility.Timer;
+import thunder.hack.utility.render.TextureStorage;
+
+import java.awt.*;
+import java.text.DecimalFormat;
+
+import static thunder.hack.features.modules.client.ClientSettings.isRu;
+
+public class LagNotifier extends Module {
+    public LagNotifier() {
+        super("LagNotifier", Category.MISC);
+    }
+
+    private final Setting<Boolean> rubberbandNotify = new Setting<>("Rubberband", true);
+    private final Setting<Boolean> serverResponseNotify = new Setting<>("ServerResponse", true);
+    private final Setting<Integer> responseTreshold = new Setting<>("ResponseTreshold", 5, 0, 15, v -> serverResponseNotify.getValue());
+    private final Setting<Boolean> tpsNotify = new Setting<>("TPS", true);
+
+    private Timer notifyTimer = new Timer();
+    private Timer rubberbandTimer = new Timer();
+    private Timer packetTimer = new Timer();
+
+    private boolean isLagging = false;
+
+    @Override
+    public void onEnable() {
+        notifyTimer = new Timer();
+        rubberbandTimer = new Timer();
+        packetTimer = new Timer();
+        isLagging = false;
+
+        super.onEnable();
+    }
+
+    @EventHandler
+    public void onPacketReceive(PacketEvent.Receive e) {
+        if (fullNullCheck()) return;
+
+        if (e.getPacket() instanceof ClientboundPlayerPositionPacket) rubberbandTimer.reset();
+        if (e.getPacket() instanceof ClientboundSetTimePacket) packetTimer.reset();
+    }
+
+    public void onRender2D(GuiGraphicsExtractor context) {
+
+        if (!rubberbandTimer.passedMs(5000) && rubberbandNotify.getValue()) {
+            DecimalFormat decimalFormat = new DecimalFormat("#.#");
+            FontRenderers.modules.drawCenteredString(context.pose(), (isRu() ? "Обнаружен руббербенд! " : "Rubberband detected! ") + decimalFormat.format((5000f - (float) rubberbandTimer.getTimeMs()) / 1000f), (float) mc.getWindow().getGuiScaledWidth() / 2f, (float) mc.getWindow().getGuiScaledHeight() / 3f, new Color(0xFFDF00).getRGB());
+        }
+
+        if (packetTimer.passedMs(responseTreshold.getValue() * 1000L) && serverResponseNotify.getValue()) {
+            DecimalFormat decimalFormat = new DecimalFormat("#.#");
+            FontRenderers.modules.drawCenteredString(context.pose(), (isRu() ? "Сервер перестал отвечать! " : "The server stopped responding! ") + decimalFormat.format((float) packetTimer.getTimeMs() / 1000f), (float) mc.getWindow().getGuiScaledWidth() / 2f, (float) mc.getWindow().getGuiScaledHeight() / 3f, new Color(0xFFDF00).getRGB());
+
+            context.blit(RenderPipelines.GUI_TEXTURED, TextureStorage.lagIcon,
+                    mc.getWindow().getGuiScaledWidth() / 2 - 40, mc.getWindow().getGuiScaledHeight() / 3 - 120,
+                    0f, 0f, 80, 80, 80, 80, 0xFFFFDF00);
+        }
+
+        if (Managers.SERVER.getTPS() < 10 && notifyTimer.passedMs(60000) && tpsNotify.getValue()) {
+            String msg = isRu() ? "ТПС сервера ниже 10!" : "Server TPS is below 10!";
+            if (ModuleManager.tpsSync.isDisabled()) msg += isRu() ? " Рекомендуется включить TPSSync" : "It is recommended to enable TPSSync";
+            Managers.NOTIFICATION.publicity("LagNotifier", msg, 8, Notification.Type.ERROR);
+
+            isLagging = true;
+            notifyTimer.reset();
+        }
+
+        if (Managers.SERVER.getTPS() > 15 && isLagging) {
+            Managers.NOTIFICATION.publicity("LagNotifier", isRu() ? "ТПС сервера стабилизировался!" : "Server TPS has stabilized!", 8, Notification.Type.SUCCESS);
+            isLagging = false;
+        }
+    }
+}

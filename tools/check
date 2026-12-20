@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+if [[ -z "${JAVA_HOME:-}" ]]; then
+    JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+    export JAVA_HOME
+fi
+./gradlew --max-workers=2 writeCompileClasspath "$@"
+dest=$(mktemp -d)
+trap 'rm -rf "$dest"' EXIT
+find src/main/java -name '*.java' > "$dest/sources"
+"$JAVA_HOME/bin/javac" -J-XX:ActiveProcessorCount=2 -J-Xmx650m -proc:none --release 25 -Xmaxerrs 20000 -cp "$(cat build/compile.cp)" -d "$dest" @"$dest/sources"

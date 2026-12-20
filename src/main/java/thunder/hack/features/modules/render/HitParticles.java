@@ -1,0 +1,217 @@
+package thunder.hack.features.modules.render;
+
+import thunder.hack.utility.render.WorldBatch;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import thunder.hack.utility.render.TextureStorage;
+import net.minecraft.world.phys.Vec3;
+import thunder.hack.features.modules.Module;
+import thunder.hack.features.modules.client.HudEditor;
+import thunder.hack.setting.Setting;
+import thunder.hack.setting.impl.ColorSetting;
+import thunder.hack.utility.math.MathUtility;
+import thunder.hack.utility.render.Render2DEngine;
+import thunder.hack.utility.render.Render3DEngine;
+import thunder.hack.utility.render.animation.AnimationUtility;
+
+import java.awt.*;
+import java.util.HashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.AirBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+
+import static thunder.hack.utility.render.Render2DEngine.*;
+
+public class HitParticles extends Module {
+    public HitParticles() {
+        super("HitParticles", Category.RENDER);
+    }
+
+    private final Setting<Mode> mode = new Setting<>("Mode", Mode.Stars);
+    private final Setting<Physics> physics = new Setting<>("Physics", Physics.Fall);
+    private final Setting<ColorSetting> colorrr = new Setting<>("Color", new ColorSetting(0x8800FF00));
+    private final Setting<Boolean> onlySelf = new Setting<>("Self", false);
+    private final Setting<Integer> amount = new Setting<>("Amount", 2, 1, 5);
+    private final Setting<Integer> lifeTime = new Setting<>("LifeTime", 2, 1, 10);
+    private final Setting<Integer> speed = new Setting<>("Speed", 2, 1, 20);
+    private final Setting<Float> starsScale = new Setting<>("Scale", 3f, 1f, 10f, v -> mode.getValue() != Mode.Orbiz);
+    private final Setting<ColorMode> colorMode = new Setting<>("ColorMode", ColorMode.Sync);
+    private final Setting<ColorSetting> colorH = new Setting<>("HealColor", new ColorSetting(3142544), v -> mode.is(Mode.Text));
+    private final Setting<ColorSetting> colorD = new Setting<>("DamageColor", new ColorSetting(15811379), v -> mode.is(Mode.Text));
+
+    private final HashMap<Integer, Float> healthMap = new HashMap<>();
+    private final CopyOnWriteArrayList<Particle> particles = new CopyOnWriteArrayList<>();
+
+    @Override
+    public void onUpdate() {
+        particles.removeIf(Particle::update);
+
+        if (mode.is(Mode.Text)) {
+            for (Entity entity : mc.level.entitiesForRendering()) {
+                if (entity == null || mc.player.distanceToSqr(entity) > 256f || !entity.isAlive() || !(entity instanceof LivingEntity lent))
+                    continue;
+
+                Color c = colorMode.getValue() == ColorMode.Sync ? HudEditor.getColor((int) MathUtility.random(1, 228)) : colorrr.getValue().getColorObject();
+                float health = lent.getHealth() + lent.getAbsorptionAmount();
+                float lastHealth = healthMap.getOrDefault(entity.getId(), health);
+                healthMap.put(entity.getId(), health);
+                if (lastHealth == health)
+                    continue;
+
+                particles.add(new Particle((float) lent.getX(), MathUtility.random((float) (lent.getY() + lent.getBbHeight()), (float) lent.getY()), (float) lent.getZ(), c,
+                        MathUtility.random(0, 180), MathUtility.random(10f, 60f), health - lastHealth));
+            }
+            return;
+        }
+
+        for (Player player : mc.level.players()) {
+            if (onlySelf.getValue() && player != mc.player)
+                continue;
+            if (player.hurtTime > 0) {
+                Color c = colorMode.getValue() == ColorMode.Sync ? HudEditor.getColor((int) MathUtility.random(1, 228)) : colorrr.getValue().getColorObject();
+                for (int i = 0; i < amount.getValue(); i++) {
+                    particles.add(new Particle((float) player.getX(), MathUtility.random((float) (player.getY() + player.getBbHeight()), (float) player.getY()), (float) player.getZ(), c, MathUtility.random(0, 180), MathUtility.random(10f, 60f), 0));
+                }
+            }
+        }
+    }
+
+    public void onRender3D(PoseStack stack) {
+        if (mc.player != null && mc.level != null) {
+            for (Particle particle : particles) {
+                particle.render(stack);
+            }
+        }
+    }
+
+    public class Particle {
+        float x;
+        float y;
+        float z;
+
+        float px;
+        float py;
+        float pz;
+
+        float motionX;
+        float motionY;
+        float motionZ;
+
+        float rotationAngle;
+        float rotationSpeed;
+        float health;
+
+        long time;
+        Color color;
+
+        public Particle(float x, float y, float z, Color color, float rotationAngle, float rotationSpeed, float health) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            px = x;
+            py = y;
+            pz = z;
+            motionX = MathUtility.random(-(float) speed.getValue() / 50f, (float) speed.getValue() / 50f);
+            motionY = MathUtility.random(-(float) speed.getValue() / 50f, (float) speed.getValue() / 50f);
+            motionZ = MathUtility.random(-(float) speed.getValue() / 50f, (float) speed.getValue() / 50f);
+            time = System.currentTimeMillis();
+            this.color = color;
+            this.rotationAngle = rotationAngle;
+            this.rotationSpeed = rotationSpeed;
+            this.health = health;
+        }
+
+        public long getTime() {
+            return time;
+        }
+
+        public boolean update() {
+            double sp = Math.sqrt(motionX * motionX + motionZ * motionZ);
+            px = x;
+            py = y;
+            pz = z;
+
+            x += motionX;
+            y += motionY;
+            z += motionZ;
+
+            if (posBlock(x, y - starsScale.getValue() / 10f, z)) {
+                motionY = -motionY / 1.1f;
+                motionX = motionX / 1.1f;
+                motionZ = motionZ / 1.1f;
+            } else {
+                if (posBlock(x - sp, y, z - sp)
+                        || posBlock(x + sp, y, z + sp)
+                        || posBlock(x + sp, y, z - sp)
+                        || posBlock(x - sp, y, z + sp)
+                        || posBlock(x + sp, y, z)
+                        || posBlock(x - sp, y, z)
+                        || posBlock(x, y, z + sp)
+                        || posBlock(x, y, z - sp)
+                ) {
+                    motionX = -motionX;
+                    motionZ = -motionZ;
+                }
+            }
+
+            if (physics.getValue() == Physics.Fall)
+                motionY -= 0.035f;
+
+            motionX /= 1.005f;
+            motionZ /= 1.005f;
+            motionY /= 1.005f;
+
+            return System.currentTimeMillis() - getTime() > lifeTime.getValue() * 1000;
+        }
+
+        public void render(PoseStack matrixStack) {
+            float size = starsScale.getValue();
+            float scale = mode.is(Mode.Text) ? 0.025f * size : 0.07f;
+
+            final double posX = Render2DEngine.interpolate(px, x, Render3DEngine.getTickDelta()) - mc.gameRenderer.mainCamera().position().x();
+            final double posY = Render2DEngine.interpolate(py, y, Render3DEngine.getTickDelta()) + 0.1 - mc.gameRenderer.mainCamera().position().y();
+            final double posZ = Render2DEngine.interpolate(pz, z, Render3DEngine.getTickDelta()) - mc.gameRenderer.mainCamera().position().z();
+
+            if (mode.is(Mode.Text)) {
+                Vec3 pos = mc.gameRenderer.mainCamera().position().add(posX, posY, posZ);
+                Render3DEngine.drawTextIn3D(String.valueOf(MathUtility.round2(health)), pos, 0, 0, 0,
+                        (health > 0 ? colorH.getValue() : colorD.getValue()).getColorObject());
+                return;
+            }
+            matrixStack.pushPose();
+            matrixStack.translate(posX, posY, posZ);
+            matrixStack.scale(scale, scale, scale);
+            matrixStack.mulPose(mc.gameRenderer.mainCamera().rotation());
+            matrixStack.mulPose(Axis.ZP.rotationDegrees(rotationAngle += (float) (AnimationUtility.deltaTime() * rotationSpeed)));
+            var texture = switch (mode.getValue()) {
+                case Stars -> TextureStorage.star;
+                case Hearts -> TextureStorage.heart;
+                default -> TextureStorage.firefly;
+            };
+            WorldBatch.sprite(matrixStack, texture, mode.is(Mode.Orbiz) ? 0.7f : size / 2f, color.getRGB());
+            matrixStack.popPose();
+        }
+
+        private boolean posBlock(double x, double y, double z) {
+            Block b = mc.level.getBlockState(BlockPos.containing(x, y, z)).getBlock();
+            return (!(b instanceof AirBlock) && b != Blocks.WATER && b != Blocks.LAVA);
+        }
+    }
+
+    public enum Physics {
+        Fall, Fly
+    }
+
+    public enum Mode {
+        Orbiz, Stars, Hearts, Bloom, Text
+    }
+
+    public enum ColorMode {
+        Custom, Sync
+    }
+}

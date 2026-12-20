@@ -1,0 +1,41 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "thunder.hack.injection",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "MixinEntity",
+    "MixinTitleScreen",
+    "MixinClientConnection",
+    "MixinClientPlayNetworkHandler",
+    "MixinClientPlayerEntity",
+    "MixinClientPlayerInteractionManager",
+    "MixinClientWorld",
+    "MixinInGameHud",
+    "MixinKeyboard",
+    "MixinKeyboardInput",
+    "MixinMinecraftClient",
+    "MixinMouse",
+    "MixinCamera",
+    "MixinLight",
+    "MixinHands",
+    "MixinLiving",
+    "MixinGameRenderer",
+    "MixinPlayerEntity",
+    "accesors.IAreaEffectCloudEntity",
+    "accesors.IBeaconBlockEntity",
+    "accesors.IClientPlayerEntity",
+    "accesors.IClientWorldMixin",
+    "accesors.IGuiGraphicsExtractor",
+    "accesors.IInteractionManager",
+    "accesors.ILivingEntity",
+    "accesors.IMinecraftClient",
+    "accesors.IPlayerInteractBlockC2SPacket",
+    "accesors.IPlayerMoveC2SPacket",
+    "accesors.ISignEditScreen",
+    "accesors.IWorldRenderer"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,45 @@
+package thunder.hack.features.hud.impl;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.entity.EquipmentSlot;
+
+import net.minecraft.world.item.ItemStack;
+import thunder.hack.features.hud.HudElement;
+import thunder.hack.setting.Setting;
+import thunder.hack.utility.render.Render2DEngine;
+
+public class ArmorHud extends HudElement {
+    public ArmorHud() {
+        super("ArmorHud", 60, 25);
+    }
+
+    private final Setting<Mode> mode = new Setting<>("Mode", Mode.V2);
+
+    private enum Mode {
+        V1, V2
+    }
+
+    public void onRender2D(GuiGraphicsExtractor context) {
+        super.onRender2D(context);
+        float xItemOffset = getPosX();
+        for (ItemStack itemStack : thunder.hack.utility.player.InventoryUtility.armor(mc.player).reversed()) {
+            if (itemStack.isEmpty()) continue;
+
+            if (mode.is(Mode.V1)) {
+                context.item(itemStack, (int) xItemOffset, (int) getPosY());
+                context.itemDecorations(mc.font,itemStack,  (int) xItemOffset, (int) getPosY());
+            } else {
+                Render2DEngine.setColor(0.4f,0.4f,0.4f,0.35f);
+                context.item(itemStack, (int) xItemOffset, (int) getPosY());
+                Render2DEngine.setColor(1f,1f,1f,1f);
+                float offset = (itemStack == mc.player.getItemBySlot(EquipmentSlot.HEAD)) ? -4 : 0;
+                Render2DEngine.addWindow(context.pose(), (int) xItemOffset, getPosY() + offset + (15 - offset) * ((float) itemStack.getDamageValue() / (float) itemStack.getMaxDamage()), xItemOffset + 15, getPosY() + 15, 1f);
+                context.item(itemStack, (int) xItemOffset, (int) getPosY());
+                Render2DEngine.popWindow();
+            }
+            xItemOffset += 20;
+        }
+
+        setBounds(getPosX(), getPosY(), 60, 25);
+    }
+}

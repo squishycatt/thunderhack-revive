@@ -1,0 +1,80 @@
+package thunder.hack.features.modules.combat;
+
+import meteordevelopment.orbit.EventHandler;
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import org.jetbrains.annotations.NotNull;
+import thunder.hack.events.impl.PacketEvent;
+import thunder.hack.injection.accesors.IClientPlayerEntity;
+import thunder.hack.features.modules.Module;
+import thunder.hack.setting.Setting;
+
+public final class Criticals extends Module {
+    public final Setting<Mode> mode = new Setting<>("Mode", Mode.UpdatedNCP);
+
+    public static boolean cancelCrit;
+
+    public Criticals() {
+        super("Criticals", Category.COMBAT);
+    }
+
+    @EventHandler
+    public void onPacketSend(PacketEvent.@NotNull Send event) {
+        if (event.getPacket() instanceof ServerboundAttackPacket) {
+            Entity ent = getEntity(event.getPacket());
+            if (ent == null || ent instanceof EndCrystal || cancelCrit)
+                return;
+            doCrit();
+        }
+    }
+
+    public void doCrit() {
+        if (isDisabled() || mc.player == null || mc.level == null)
+            return;
+        if ((mc.player.onGround() || mc.player.getAbilities().flying || mode.is(Mode.Grim)) && !mc.player.isInLava() && !mc.player.isUnderWater()) {
+            switch (mode.getValue()) {
+                case OldNCP -> {
+                    critPacket(0.00001058293536, false);
+                    critPacket(0.00000916580235, false);
+                    critPacket(0.00000010371854, false);
+                }
+                case Ncp -> {
+                    critPacket(0.0625D, false);
+                    critPacket(0., false);
+                }
+                case UpdatedNCP -> {
+                    critPacket(0.000000271875, false);
+                    critPacket(0., false);
+                }
+                case Strict -> {
+                    critPacket(0.062600301692775, false);
+                    critPacket(0.07260029960661, false);
+                    critPacket(0., false);
+                    critPacket(0., false);
+                }
+                case Grim -> {
+                    if (!mc.player.onGround())
+                        critPacket(-0.000001, true);
+
+                }
+            }
+        }
+    }
+
+    private void critPacket(double yDelta, boolean full) {
+        if (!full)
+            sendPacket(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY() + yDelta, mc.player.getZ(), false, mc.player.horizontalCollision));
+        else
+            sendPacket(new ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY() + yDelta, mc.player.getZ(), ((IClientPlayerEntity) mc.player).getLastYaw(), ((IClientPlayerEntity) mc.player).getLastPitch(), false, mc.player.horizontalCollision));
+    }
+
+    public static Entity getEntity(@NotNull ServerboundAttackPacket packet) {
+        return mc.level == null ? null : mc.level.getEntity(packet.entityId());
+    }
+
+    public enum Mode {
+        Ncp, Strict, OldNCP, UpdatedNCP, Grim
+    }
+}

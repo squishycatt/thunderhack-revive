@@ -1,0 +1,116 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version '1.17.21'
+	id 'maven-publish'
+}
+
+base.archivesName = project.archives_base_name
+version = project.mod_version
+group = project.maven_group
+
+loom {
+	accessWidenerPath = file("src/main/resources/thunderhack.accesswidener")
+}
+
+repositories {
+	maven {
+		name = "jitpack.io"
+		url = "https://jitpack.io"
+	}
+	maven {
+		name = 'swt-repo'
+		url = "https://maven-eclipse.github.io/maven"
+	}
+	maven {
+		name = "meteor-maven"
+		url = "https://maven.meteordev.org/releases"
+	}
+	maven {
+		name = "meteor-maven-snapshots"
+		url = "https://maven.meteordev.org/snapshots"
+	}
+
+	mavenCentral()
+}
+
+configurations {
+	libImpl
+	modImpl
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+	libImpl("meteordevelopment:orbit:${project.orbit_version}")
+
+	compileOnly files("libs/baritone-api-fabric-1.19.0.jar")
+
+	libImpl("io.netty:netty-handler-proxy:${project.netty_version}") { transitive = false }
+	libImpl("io.netty:netty-codec-socks:${project.netty_version}") { transitive = false }
+
+	configurations.libImpl.dependencies.each {
+		implementation(it)
+	}
+
+	configurations.modImpl.dependencies.each {
+		implementation(it)
+		include(it)
+	}
+}
+
+processResources {
+	inputs.property "version", project.version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from("LICENSE") {
+		rename { "${it}_${project.archives_base_name}"}
+	}
+	from {
+		configurations.libImpl.collect { it.isDirectory() ? it : zipTree(it) }
+	}
+	duplicatesStrategy(DuplicatesStrategy.EXCLUDE)
+
+	manifest {
+		attributes(
+				'Implementation-Title': project.name,
+				'Implementation-Version': project.version,
+				'Built-By': System.getProperty('user.name'),
+		)
+	}
+}
+
+publishing {
+	publications {
+		mavenJava(MavenPublication) {
+			from components.java
+		}
+	}
+
+	repositories {
+	}
+}
+
+// Resolve the exact Loom classpath for the full diagnostics pass in tools/check.
+tasks.register('writeCompileClasspath') {
+    doLast {
+        def target = layout.buildDirectory.file('compile.cp').get().asFile
+        target.parentFile.mkdirs()
+        target.text = sourceSets.main.compileClasspath.asPath
+    }
+}

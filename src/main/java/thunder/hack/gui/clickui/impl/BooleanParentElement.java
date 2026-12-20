@@ -1,0 +1,92 @@
+package thunder.hack.gui.clickui.impl;
+
+import org.lwjgl.glfw.GLFW;
+import thunder.hack.core.Managers;
+import thunder.hack.features.modules.client.HudEditor;
+import thunder.hack.gui.clickui.AbstractElement;
+import thunder.hack.gui.clickui.ClickGUI;
+import thunder.hack.gui.font.FontRenderers;
+import thunder.hack.setting.Setting;
+import thunder.hack.setting.impl.BooleanSettingGroup;
+import thunder.hack.utility.render.Render2DEngine;
+import thunder.hack.utility.render.TextureStorage;
+
+import java.awt.*;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+import static thunder.hack.core.manager.IManager.mc;
+import static thunder.hack.utility.render.animation.AnimationUtility.fast;
+
+import org.joml.Matrix3x2fStack;
+
+public class BooleanParentElement extends AbstractElement {
+    private final Setting<BooleanSettingGroup> parentSetting;
+
+    public BooleanParentElement(Setting setting) {
+        super(setting);
+        this.parentSetting = setting;
+    }
+
+    float animation, arrowAnimation;
+
+    @Override
+    public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        super.render(context, mouseX, mouseY, delta);
+
+        Matrix3x2fStack matrixStack = context.pose();
+
+        float tx = x + width - 11;
+        float ty = y + 7.5f;
+
+        arrowAnimation = fast(arrowAnimation, getParentSetting().getValue().isExtended() ? 0 : 1, 15f);
+
+        matrixStack.pushMatrix();
+        matrixStack.translate(tx, ty);
+        matrixStack.rotate((float) Math.toRadians(-180f * arrowAnimation));
+        matrixStack.translate(-tx, -ty);
+        matrixStack.translate((x + width - 14), (y + 4.5f));
+        Render2DEngine.blit(TextureStorage.guiArrow, 0, 0, 0, 0, 6, 6, 6, 6);
+        matrixStack.translate(-(x + width - 14), -(y + 4.5f));
+        matrixStack.popMatrix();
+
+        FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), x + 6, y + height / 2 - 1f, new Color(-1).getRGB());
+        animation = fast(animation, getParentSetting().getValue().isEnabled() ? 1 : 0, 15f);
+        float paddingX = 7f * animation;
+        Color color = HudEditor.getColor(0);
+        Render2DEngine.drawRound(context.pose(), x + width - 36, y + height / 2 - 4, 15, 8, 1, paddingX > 4 ? color : new Color(0x28FFFFFF, true));
+        Render2DEngine.drawRound(context.pose(), x + width - 35f + paddingX, y + height / 2 - 3, 6, 6, 1, new Color(-1));
+
+        if (7f * animation > 4) {
+            FontRenderers.sf_bold_mini.drawString(context.pose(), "v", x + width - 34f, y + height / 2 - 2f, new Color(-1).getRGB());
+        } else {
+            FontRenderers.sf_bold_mini.drawString(context.pose(), "x", x + width - 27f, y + height / 2 - 2f, new Color(-1).getRGB());
+        }
+
+        if (Render2DEngine.isHovered(mouseX, mouseY, x + width - 36, y + height / 2 - 4, 15, 8)) {
+            Render2DEngine.graphics().requestCursor(com.mojang.blaze3d.platform.cursor.CursorTypes.POINTING_HAND);
+            ClickGUI.anyHovered = true;
+        }
+    }
+
+    @Override
+    public void mouseClicked(int mouseX, int mouseY, int button) {
+        if (hovered) {
+            if (button == 0) {
+                getParentSetting().getValue().setEnabled(!getParentSetting().getValue().isEnabled());
+                Managers.SOUND.playBoolean();
+            } else {
+                getParentSetting().getValue().setExtended(!getParentSetting().getValue().isExtended());
+                if (getParentSetting().getValue().isExtended()) {
+                    Managers.SOUND.playSwipeIn();
+                } else {
+                    Managers.SOUND.playSwipeOut();
+                }
+            }
+        }
+        super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    public Setting<BooleanSettingGroup> getParentSetting() {
+        return parentSetting;
+    }
+}

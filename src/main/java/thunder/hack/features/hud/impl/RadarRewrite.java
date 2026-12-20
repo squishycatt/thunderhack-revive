@@ -1,0 +1,154 @@
+package thunder.hack.features.hud.impl;
+
+import com.google.common.collect.Lists;
+import org.joml.Matrix3x2fStack;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import thunder.hack.core.Managers;
+import thunder.hack.gui.font.FontRenderers;
+import thunder.hack.features.hud.HudElement;
+import thunder.hack.features.modules.client.HudEditor;
+import thunder.hack.setting.Setting;
+import thunder.hack.setting.impl.ColorSetting;
+import thunder.hack.utility.math.MathUtility;
+import thunder.hack.utility.render.Render2DEngine;
+import thunder.hack.utility.render.Render3DEngine;
+
+import java.awt.*;
+import java.util.Objects;
+
+public class RadarRewrite extends HudElement {
+    private final Setting<Boolean> glow = new Setting<>("Glow", false);
+    private final Setting<Float> width = new Setting<>("Height", 2.28f, 0.1f, 5f);
+    private final Setting<Float> down = new Setting<>("Down", 3.63f, 0.1F, 20.0F);
+    private final Setting<Float> tracerWidth = new Setting<>("Width", 0.44F, 0.0F, 8.0F);
+    private final Setting<Integer> xOffset = new Setting<>("TracerRadius", 68, 20, 100);
+    private final Setting<Integer> pitchLock = new Setting<>("PitchLock", 42, 0, 90);
+    private final Setting<triangleModeEn> triangleMode = new Setting<>("TracerCMode", triangleModeEn.Astolfo);
+    private final Setting<Float> CRadius = new Setting<>("CompassRadius", 47F, 0.1F, 70.0F);
+    private final Setting<ColorSetting> ciColor = new Setting<>("Circle", new ColorSetting(new Color(0xFFFFFF)));
+    private final Setting<ColorSetting> colorf = new Setting<>("Friend", new ColorSetting(new Color(0x00E800)));
+    private final Setting<ColorSetting> colors = new Setting<>("Tracer", new ColorSetting(new Color(0xFFFF00)));
+
+    public RadarRewrite() {
+        super("AkrienRadar", 50, 50);
+    }
+
+    public static float getRotations(Entity entity) {
+        if (mc.player == null) return 0;
+        double x = interp(entity.position().x, entity.xo) - interp(mc.player.position().x, mc.player.xo);
+        double z = interp(entity.position().z, entity.zo) - interp(mc.player.position().z, mc.player.zo);
+        return (float) -(Math.atan2(x, z) * (180 / Math.PI));
+    }
+
+    public static double interp(double d, double d2) {
+        return d2 + (d - d2) * (double) Render3DEngine.getTickDelta();
+    }
+
+    public void onRender2D(GuiGraphicsExtractor context) {
+        super.onRender2D(context);
+        if (fullNullCheck()) return;
+
+        float middleW = mc.getWindow().getGuiScaledWidth() * getX();
+        float middleH = mc.getWindow().getGuiScaledHeight() * getY();
+
+        {
+            context.pose().pushMatrix();
+            renderCompass(context.pose(), middleW + CRadius.getValue(), middleH + CRadius.getValue());
+            context.pose().popMatrix();
+
+            int color = 0;
+
+            context.pose().pushMatrix();
+            context.pose().translate(middleW + CRadius.getValue(), middleH + CRadius.getValue());
+            context.pose().scale(1f, (float) Math.cos(Math.toRadians(90f / Math.abs(90f / MathUtility.clamp(mc.player.getXRot(), pitchLock.getValue(), 90f)) - 102)));
+            context.pose().translate(-(middleW + CRadius.getValue()), -(middleH + CRadius.getValue()));
+
+            for (Player e : Lists.newArrayList(mc.level.players())) {
+                if (e != mc.player) {
+                    context.pose().pushMatrix();
+                    float yaw = getRotations(e) - mc.player.getYRot();
+                    context.pose().translate(middleW + CRadius.getValue(), middleH + CRadius.getValue());
+                    context.pose().rotate((float) Math.toRadians(yaw));
+                    context.pose().translate(-(middleW + CRadius.getValue()), -(middleH + CRadius.getValue()));
+
+                    if (Managers.FRIEND.isFriend(e))
+                        color = colorf.getValue().getColor();
+                    else color = switch (triangleMode.getValue()) {
+                        case Custom -> colors.getValue().getColor();
+                        case Astolfo -> Render2DEngine.astolfo(false, 1).getRGB();
+                    };
+
+                    Render2DEngine.drawTracerPointer(context.pose(), middleW + CRadius.getValue(), middleH - xOffset.getValue() + CRadius.getValue(), width.getValue() * 5F, tracerWidth.getValue(), down.getValue(), true, glow.getValue(), color);
+
+                    context.pose().translate(middleW + CRadius.getValue(), middleH + CRadius.getValue());
+                    context.pose().rotate((float) Math.toRadians(-yaw));
+                    context.pose().translate(-(middleW + CRadius.getValue()), -(middleH + CRadius.getValue()));
+                    context.pose().popMatrix();
+                }
+            }
+            context.pose().popMatrix();
+        }
+        setBounds(getPosX(), getPosY(),(int) (CRadius.getValue() * 2), (int) (CRadius.getValue() * 2));
+    }
+
+    public void renderCompass(Matrix3x2fStack matrices, float x, float y) {
+        float pitchFactor = Math.abs(90f / MathUtility.clamp(mc.player.getXRot(), pitchLock.getValue(), 90f));
+        drawEllipsCompas(matrices, -(int) mc.player.getYRot(), x, y, pitchFactor, 1f, -2f, 1f, ciColor.getValue().getColorObject(), false);
+        drawEllipsCompas(matrices, -(int) mc.player.getYRot(), x, y, pitchFactor, 1f, 0f, 3f, Color.WHITE, true);
+    }
+
+    public void drawEllipsCompas(Matrix3x2fStack matrices, int yaw, float x, float y, float x2, float y2, float margin, float width, Color color, boolean Dir) {
+        drawElipse(matrices, x, y, x2, y2, 15 + yaw, 75 + yaw, margin, width, color, Dir ? "W" : "");
+        drawElipse(matrices, x, y, x2, y2, 105 + yaw, 165 + yaw, margin, width, color, Dir ? "N" : "");
+        drawElipse(matrices, x, y, x2, y2, 195 + yaw, 255 + yaw, margin, width, color, Dir ? "E" : "");
+        drawElipse(matrices, x, y, x2, y2, 285 + yaw, 345 + yaw, margin, width, color, Dir ? "S" : "");
+    }
+
+    public void drawElipse(Matrix3x2fStack matrices, float x, float y, float rx, float ry, float start, float end, float margin, float width, Color color, String direction) {
+        float sin;
+        float cos;
+        float endOffset;
+
+        if (start > end) {
+            endOffset = end;
+            end = start;
+            start = endOffset;
+        }
+
+        Render2DEngine.setColor(1f, 1f, 1f, 1f);
+
+        float previousX = 0, previousY = 0;
+
+        float radius = CRadius.getValue() - margin;
+
+        for (float i = start; i <= end; i += 6) {
+            float stage = (i - start) / 360f;
+            if (!Objects.equals(direction, ""))
+                color = HudEditor.getColor((int) (stage * 500f));
+
+            cos = (float) Math.cos(i * Math.PI / 180);
+            sin = (float) Math.sin(i * Math.PI / 180);
+
+            float nextX = x + cos * ((radius - width / 2) / ry);
+            float nextY = y + sin * ((radius - width / 2) / rx);
+            if (i > start) Render2DEngine.drawLine(previousX, previousY, nextX, nextY, width, color.getRGB());
+            previousX = nextX;
+            previousY = nextY;
+        }
+
+
+
+        if (!Objects.equals(direction, ""))
+            FontRenderers.getModulesRenderer().drawString(matrices, direction, (x - 2 + Math.cos((start - 15) * Math.PI / 180) * (radius / ry)), (y - 1 + Math.sin((start - 15) * Math.PI / 180) * (radius / rx)), -1);
+    }
+
+    public enum mode2 {
+        Custom, Astolfo, TwoColor
+    }
+
+    public enum triangleModeEn {
+        Custom, Astolfo
+    }
+}

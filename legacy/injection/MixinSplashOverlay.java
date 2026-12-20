@@ -1,0 +1,123 @@
+package thunder.hack.injection;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import thunder.hack.features.modules.client.ClientSettings;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import thunder.hack.core.manager.client.ModuleManager;
+import thunder.hack.utility.render.Render2DEngine;
+import thunder.hack.utility.render.TextureStorage;
+
+import java.awt.*;
+import java.util.Optional;
+import java.util.function.Consumer;
+import net.minecraft.util.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.LoadingOverlay;
+import net.minecraft.server.packs.resources.ReloadInstance;
+import net.minecraft.util.Mth;
+
+import static thunder.hack.features.modules.Module.mc;
+
+@Mixin(LoadingOverlay.class)
+public abstract class MixinSplashOverlay {
+    @Final @Shadow private boolean fadeIn;
+    @Shadow private float currentProgress;
+    @Shadow private long fadeOutStart = -1L;
+    @Shadow private long fadeInStart = -1L;
+    @Final @Shadow private ReloadInstance reload;
+    @Final @Shadow private Consumer<Optional<Throwable>> onFinish;
+
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        if(!ClientSettings.customLoadingScreen.getValue())
+            return;
+        ci.cancel();
+        renderCustom(context, mouseX, mouseY, delta);
+    }
+
+    public void renderCustom(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        int i = mc.getWindow().getGuiScaledWidth();
+        int j = mc.getWindow().getGuiScaledHeight();
+        long l = Util.getMillis();
+        if (fadeIn && fadeInStart == -1L) {
+            fadeInStart = l;
+        }
+
+        float f = fadeOutStart > -1L ? (float) (l - fadeOutStart) / 1000.0F : -1.0F;
+        float g = fadeInStart > -1L ? (float) (l - fadeInStart) / 500.0F : -1.0F;
+        float h;
+        int k;
+        if (f >= 1.0F) {
+            if (mc.screen != null)
+                mc.screen.render(context, 0, 0, delta);
+
+            k = Mth.ceil((1.0F - Mth.clamp(f - 1.0F, 0.0F, 1.0F)) * 255.0F);
+            context.fill(0, 0, i, j, withAlpha(new Color(0x070015).getRGB(), k));
+            h = 1.0F - Mth.clamp(f - 1.0F, 0.0F, 1.0F);
+        } else if (fadeIn) {
+            if (mc.screen != null && g < 1.0F)
+                mc.screen.render(context, mouseX, mouseY, delta);
+
+            k = Mth.ceil(Mth.clamp((double) g, 0.15, 1.0) * 255.0);
+            context.fill(0, 0, i, j, withAlpha(new Color(0x070015).getRGB(), k));
+            h = Mth.clamp(g, 0.0F, 1.0F);
+        } else {
+            k = new Color(0x070015).getRGB();
+            float m = (float) (k >> 16 & 255) / 255.0F;
+            float n = (float) (k >> 8 & 255) / 255.0F;
+            float o = (float) (k & 255) / 255.0F;
+            GlStateManager._clearColor(m, n, o, 1.0F);
+            GlStateManager._clear(16384, Minecraft.ON_OSX);
+            h = 1.0F;
+        }
+
+        k = (int) ((double) context.guiWidth() * 0.5);
+        int p = (int) ((double) context.guiHeight() * 0.5);
+
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(770, 1);
+
+        RenderSystem.setShaderColor(0.1F, 0.1F, 0.1F, h);
+        context.blit(TextureStorage.thLogo, k - 150, p - 35, 0, 0, 300, 70, 300, 70);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, h);
+        Render2DEngine.addWindow(context.pose(),k - 150, p - 35, k - 150 + (300 * currentProgress), p + 35, 1f);
+        context.blit(TextureStorage.thLogo, k - 150, p - 35, 0, 0, 300, 70, 300, 70);
+        Render2DEngine.popWindow();
+
+        float t = this.reload.getActualProgress();
+        this.currentProgress = Mth.clamp(this.currentProgress * 0.95F + t * 0.050000012F, 0.0F, 1.0F);
+
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+
+        if (f >= 2.0F) {
+            mc.setOverlay(null);
+        }
+
+        if (fadeOutStart == -1L && reload.isDone() && (!fadeIn || g >= 2.0F)) {
+            try {
+                reload.checkExceptions();
+                onFinish.accept(Optional.empty());
+            } catch (Throwable var23) {
+                onFinish.accept(Optional.of(var23));
+            }
+
+            fadeOutStart = Util.getMillis();
+            if (mc.screen != null) {
+                mc.screen.init(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+            }
+        }
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return color & 16777215 | alpha << 24;
+    }
+}
