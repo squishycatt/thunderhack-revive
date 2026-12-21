@@ -17,13 +17,26 @@ import thunder.hack.setting.impl.ColorSetting;
 import static thunder.hack.features.modules.Module.mc;
 
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 @Mixin(ClientLevel.class)
 public class MixinClientWorld {
+    @Inject(method = "setServerVerifiedBlockState", at = @At("RETURN"))
+    private void thunderhack$verifiedBlock(BlockPos pos, BlockState state, int flags, CallbackInfo ci) {
+        ModuleManager.blockESP.invalidateBlock((ClientLevel) (Object) this, pos);
+    }
+
+    @Inject(method = "setBlock", at = @At("RETURN"))
+    private void thunderhack$onBlockChanged(BlockPos pos, BlockState state, int flags, int recursionDepth,
+                                           CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValueZ()) ModuleManager.blockESP.invalidateBlock((ClientLevel) (Object) this, pos);
+    }
+
     @Inject(method = "addEntity", at = @At("HEAD"), cancellable = true)
     public void addEntityHook(Entity entity, CallbackInfo ci) {
         if(Module.fullNullCheck()) return;

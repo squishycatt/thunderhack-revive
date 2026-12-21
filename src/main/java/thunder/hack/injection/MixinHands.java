@@ -37,4 +37,24 @@ abstract class MixinHands {
         pose.mulPose(Axis.YP.rotationDegrees(sign*(main ? m.rotationMainY : m.rotationOffY).getValue()));
         pose.mulPose(Axis.ZP.rotationDegrees(sign*(main ? m.rotationMainZ : m.rotationOffZ).getValue()));
     }
+
+    @Inject(method="swingArm", at=@At("HEAD"), cancellable=true)
+    private void swing(float progress, PoseStack pose, int direction, HumanoidArm arm, CallbackInfo ci) {
+        var filter = ModuleManager.noRender;
+        if (filter.isEnabled() && filter.noSwing.getValue()) {
+            ci.cancel();
+        } else if (ModuleManager.animations.shouldAnimate()) {
+            ModuleManager.animations.renderSwordAnimation(pose, 0f, progress, 0f, arm);
+            ci.cancel();
+        }
+    }
+
+    @org.spongepowered.asm.mixin.injection.ModifyArgs(method="applyEatTransform",
+        at=@At(value="INVOKE", target="Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V", ordinal=1))
+    private void adjustEating(org.spongepowered.asm.mixin.injection.invoke.arg.Args args) {
+        var view = ModuleManager.viewModel;
+        if (!view.isEnabled()) return;
+        args.set(0, (float) args.get(0) * view.eatX.getValue());
+        args.set(1, (float) args.get(1) * view.eatY.getValue());
+    }
 }

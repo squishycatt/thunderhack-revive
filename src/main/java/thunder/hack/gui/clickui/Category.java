@@ -93,7 +93,8 @@ public class Category extends AbstractCategory {
                 button.setWidth(width - 4);
                 button.setHeight(ModuleManager.clickGui.moduleHeight.getValue());
                 float visibleTop = popStack ? getY() + height : 0;
-                float visibleBottom = popStack ? visibleTop + catHeight : net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight();
+                float visibleBottom = popStack ? visibleTop + catHeight
+                        : net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight() / context.pose().m11();
                 if (button instanceof ModuleButton mb)
                     mb.setClipBounds(visibleTop, visibleBottom);
                 float contentBottom = button.getY() + button.getHeight();
@@ -164,6 +165,11 @@ public class Category extends AbstractCategory {
             }
         }
         return false;
+    }
+
+    @Override
+    boolean isCapturingKeys() {
+        return isOpen() && buttons.stream().anyMatch(button -> button instanceof ModuleButton module && module.isCapturingKeys());
     }
 
     @Override

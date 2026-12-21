@@ -33,11 +33,14 @@ public final class Render3DEngine {
     public static final List<FillSideAction> FILLED_SIDE_QUEUE = new ArrayList<>();
     public static final List<OutlineSideAction> OUTLINE_SIDE_QUEUE = new ArrayList<>();
 
-    private record Frame(DrawableGizmoPrimitives normal, DrawableGizmoPrimitives overlay, List<WorldBatch> batches) {
+    private record Frame(DrawableGizmoPrimitives normal, DrawableGizmoPrimitives overlay, List<WorldBatch> batches, List<GhostModel> ghosts) {
         Frame() {
-            this(new DrawableGizmoPrimitives(), new DrawableGizmoPrimitives(), new ArrayList<>());
+            this(new DrawableGizmoPrimitives(), new DrawableGizmoPrimitives(), new ArrayList<>(), new ArrayList<>());
         }
     }
+    public record GhostModel(net.minecraft.client.renderer.entity.state.AvatarRenderState state, double x, double y, double z, int color, boolean textured) {}
+    public static final ThreadLocal<GhostModel> RENDERING_GHOST = new ThreadLocal<>();
+    public static void queueGhost(GhostModel ghost) { if (current != null) current.ghosts.add(ghost); }
     private static final RenderStateDataKey<Frame> FRAME = RenderStateDataKey.create(() -> "ThunderHack world overlays");
     private static Frame current;
     private static float prevCircleStep, circleStep;
@@ -71,6 +74,13 @@ public final class Render3DEngine {
             frame.normal.submit(collector, camera, false);
             frame.overlay.submit(collector, camera, true);
             for (WorldBatch batch : frame.batches) batch.submit(collector, context.poseStack());
+            for (GhostModel ghost : frame.ghosts) {
+                RENDERING_GHOST.set(ghost);
+                try {
+                    var pos = camera.pos;
+                    mc.getEntityRenderDispatcher().submit(ghost.state, camera, ghost.x - pos.x, ghost.y - pos.y, ghost.z - pos.z, context.poseStack(), collector);
+                } finally { RENDERING_GHOST.remove(); }
+            }
         });
     }
 

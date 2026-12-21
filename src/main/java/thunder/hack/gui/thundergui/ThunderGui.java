@@ -55,6 +55,9 @@ public class ThunderGui extends Screen {
 
     public int main_posX = 100;
     public int main_posY = 100;
+    private float viewportScale = 1f;
+    private float viewportX;
+    private float viewportY;
     public Module.Category current_category = Module.Category.COMBAT;
     public Module.Category new_category = Module.Category.COMBAT;
     float category_animation = 1f;
@@ -91,6 +94,10 @@ public class ThunderGui extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    @Override
+    public void extractBlurredBackground(GuiGraphicsExtractor context) {
     }
 
     public static ThunderGui getInstance() {
@@ -170,19 +177,41 @@ public class ThunderGui extends Screen {
     }
 
     private void drawScreen(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        if (Module.fullNullCheck())
-            extractBackground(context, mouseX, mouseY, delta);
+        updateViewport();
         context.pose().pushMatrix();
-        mouse_x = mouseX;
-        mouse_y = mouseY;
-        if (open_animation.getAnimationd() > 0) {
-            renderGui(context, mouseX, mouseY, delta);
+        try {
+            context.pose().translate(viewportX, viewportY).scale(viewportScale);
+            mouse_x = (int) toPanelX(mouseX);
+            mouse_y = (int) toPanelY(mouseY);
+            if (open_animation.getAnimationd() > 0) {
+                renderGui(context, mouse_x, mouse_y, delta);
+            }
+        } finally {
+            context.pose().popMatrix();
         }
         if (open_animation.getAnimationd() <= 0.01 && !open_direction) {
             open_animation = new EaseOutBack();
             mc.gui.setScreen(null);
         }
-        context.pose().popMatrix();
+    }
+
+    private void updateViewport() {
+        int margin = 8;
+        viewportScale = Math.min(1f, Math.min(
+                Math.max(1, width - 2 * margin) / (float) main_width,
+                Math.max(1, height - 2 * margin) / (float) main_height));
+        float left = main_posX * viewportScale;
+        float top = main_posY * viewportScale;
+        viewportX = Math.clamp(left, margin, Math.max(margin, width - margin - main_width * viewportScale)) - left;
+        viewportY = Math.clamp(top, margin, Math.max(margin, height - margin - main_height * viewportScale)) - top;
+    }
+
+    private double toPanelX(double x) {
+        return (x - viewportX) / viewportScale;
+    }
+
+    private double toPanelY(double y) {
+        return (y - viewportY) / viewportScale;
     }
 
     public void renderGui(GuiGraphicsExtractor context, int mouseX, int mouseY, float partialTicks) {
@@ -238,7 +267,9 @@ public class ThunderGui extends Screen {
         context.pose().scale(1, 1);
         context.pose().popMatrix();
 
-        FontRenderers.settings.drawString(context.pose(), "recode v" + ThunderHack.VERSION, main_posX + 91 - (FontRenderers.settings.getStringWidth("recode v" + ThunderHack.VERSION)), main_posY + 30, ThunderHackGui.getColorByTheme(3).getRGB());
+        String versionLabel = "v" + ThunderHack.VERSION;
+        FontRenderers.settings.drawString(context.pose(), versionLabel, main_posX + 91 - FontRenderers.settings.getStringWidth(versionLabel),
+                main_posY + 30, ThunderHackGui.getColorByTheme(3).getRGB());
 
         // Левая плита под категриями
         Render2DEngine.drawRound(context.pose(), main_posX + 5, main_posY + 40, 90, 120, 7f, ThunderHackGui.getColorByTheme(4));
@@ -463,7 +494,7 @@ public class ThunderGui extends Screen {
 
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-        double mouseX = event.x(), mouseY = event.y();
+        double mouseX = toPanelX(event.x()), mouseY = toPanelY(event.y());
         int clickedButton = event.button();
         mouse_state = true;
         if (isHoveringItem(main_posX + 368, main_posY + 17, 20, 6, (float) mouseX, (float) mouseY)) {
@@ -538,7 +569,7 @@ public class ThunderGui extends Screen {
 
     @Override
     public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-        double mouseX = event.x(), mouseY = event.y();
+        double mouseX = toPanelX(event.x()), mouseY = toPanelY(event.y());
         int button = event.button();
         mouse_state = false;
         dragging = false;
@@ -670,7 +701,7 @@ public class ThunderGui extends Screen {
         if (scroll_lock) {
             scroll_lock = false;
         } else {
-            if (isHoveringItem(main_posX + 200, main_posY + 40, main_posX + 395, main_posY - 5 + main_height, (float) mouseX, (float) mouseY))
+            if (isHoveringItem(main_posX + 200, main_posY + 40, 195, main_height - 45, (float) toPanelX(mouseX), (float) toPanelY(mouseY)))
                 scroll += dWheel * ThunderHackGui.scrollSpeed.getValue();
             else {
                 components.forEach(component -> component.scrollElement(dWheel * ThunderHackGui.scrollSpeed.getValue()));

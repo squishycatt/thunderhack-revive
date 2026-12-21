@@ -79,3 +79,42 @@ This release intentionally excludes `BowPop`, `ChorusExploit`, `EbatteSratte`, `
 The startup menu and credits now use a flat gradient. The first client run exposed a crash when the loading overlay and the menu both requested blur in the same frame. Older settings files now retain defaults for missing keys.
 
 On Java 25 with Fabric Loader 0.20.1, the isolated client test opened the custom menu, entered a disposable single-player world, rendered tinted player and crystal models, preserved camera angles across a teleport and turned off Chams, NoServerRotate, AutoAuth and Trails without a crash. AutoAuth was exercised without credentials. Authentication on a server was not tested.
+
+## 1.7.0-beta.3 visual review
+
+- ClickGUI fits the category panels into the current window width. The keyboard bind now also closes it and leaves active fields and bind editors in control of their input. The help fits on one line.
+- ThunderGui scales to the available viewport. The HUD editor and ThunderGui use no background blur. The credits screen shows the project attribution without a remote contributor list.
+- NameTags suppresses the vanilla label when its own player label is shown. JumpCircle and TargetHud read external images only in Custom mode. The packaged PNGs decode successfully.
+- FakePlayer assigns a local entity ID before adding the preview player to the world. WorldTweaks now applies its fog settings in the atmospheric render state.
+- XRay and BlockESP commands no longer reset the entire world renderer. BlockESP uses the shared Minecraft worker pool and ignores results from an old world or a previous activation. XRay's unused WallHack toggle was removed.
+
+The visual checks cover default settings, selected scene fixtures and GUI interactions. They do not measure FPS or validate every setting, special event or multiplayer renderer. Some legacy settings still lack their original render hooks. For example, NoRender's Bossbar and SignText switches are not connected in this port.
+
+The completed Fabric test used Java 25 with Sodium, Sodium Extra, EntityCulling and Lithium. It enabled and disabled 69 render and HUD modules, opened the title, credits and HUD editor, and opened ThunderGui through its module. ClickGUI rendered expanded settings and closed through Escape and its keyboard bind. All six panels fit at 854 × 480. The custom player label, atmospheric fog and TargetESP particles were checked in an isolated single-player scene. The process exited cleanly.
+
+## 1.7.0-beta.4 visual fixes
+
+- BlockESP caches matches per loaded chunk section, skips sections whose palettes contain no matches and limits scanning to 48 palette checks and two full sections per tick. Block updates refresh the affected cache entries. Rendering visits sections with matches.
+- StorageEsp shares one container snapshot across frames and refreshes it every five game ticks. Container searches use the player's actual chunk at negative coordinates.
+- NoRender applies Bossbar, SignText and NoWeather to the 26.2 renderer. NoWeather hides rain and snow visuals.
+- Tooltips opens a read-only shulker preview with a middle click in a container screen. Escape closes the preview and leaves the inventory open.
+- Shaders offers independently configurable outlines and solid or pulsing fill on players and end crystals through the 26.2 entity renderer. Default, Smoke, Gradient, Snow and Fade use a 26.2 fullscreen pipeline with independent hand and entity settings. The hand mask uses the first-person depth buffer. The effect uses bounded edge sampling with a maximum line width of 16 pixels.
+
+The isolated 26.2 client with Sodium, Sodium Extra, EntityCulling and Lithium ran all five modes on a crystal and first-person hand. The test checked cache updates after removing and placing blocks, weather suppression and restoration, shulker slot positions and Escape handling. Screenshots cover the sign, boss bar, effects and inventory. No multiplayer or frame-rate benchmark was performed.
+
+
+## 1.7.0-beta.9 — продолжение переноса
+
+Подключены настройки Media Skin Protect и Nick Protect, в том числе подмена имён в системных сообщениях. Вернуты CustomBob, IgnoreBots в LogoutSpots, уменьшение лодок HideBoat и фильтры NoSlow для песка душ, мёда, ягодного куста и блока слизи. Маскировка системного сообщения преобразует его в обычный текст, поэтому исходное форматирование такого сообщения теряется.
+
+На Java 25 тестовый клиент с Sodium, Sodium Extra, Lithium и EntityCulling открыл временный мир и завершил существующий сценарий без ошибки. Этот сценарий не проверяет все перечисленные переключатели и не проверяет сетевое поведение. Режимы моделей PopChams и LogoutSpots и остальные отсутствующие функции 1.21 ещё требуют переноса.
+
+
+## 1.7.0-beta.10 — модели PopChams и LogoutSpots
+
+В PopChams добавлены модели игроков, режимы Simple и Textured, прозрачность, движение, вращение и внешний слой. LogoutSpots поддерживает Chams, TexturedChams и Box. Игровая сцена с подставным игроком подтвердила появление окрашенной модели PopChams и завершилась без вылета. Эффект использует стандартное смешивание 26.2, поэтому его внешний вид может отличаться от оригинального эффекта. LogoutSpots при выходе игрока с настоящего сервера и все варианты настроек не проверены.
+
+
+## 1.7.0-beta.11 — NoSlow
+
+Подключено управление скольжением на льду и слизи для локального игрока. Поведение не проверено в многопользовательской игре. Остальные неперенесённые функции 1.21 сохраняются как незавершённые.

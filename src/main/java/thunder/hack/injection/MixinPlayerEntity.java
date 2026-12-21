@@ -14,4 +14,23 @@ abstract class MixinPlayerEntity {
     private void stayOnBlock(CallbackInfoReturnable<Boolean> cir) {
         if ((Object)this == Module.mc.player && ModuleManager.safeWalk.isEnabled()) cir.setReturnValue(true);
     }
+    @Inject(method="blockInteractionRange", at=@At("HEAD"), cancellable=true)
+    private void thunderhack$blockRange(CallbackInfoReturnable<Double> result) {
+        var reach = ModuleManager.reach;
+        if ((Object)this == Module.mc.player && reach.isEnabled())
+            result.setReturnValue((double)(reach.Creative.getValue() && Module.mc.player.isCreative() ? reach.creativeBlocksRange : reach.blocksRange).getValue());
+    }
+
+    @Inject(method="entityInteractionRange", at=@At("HEAD"), cancellable=true)
+    private void thunderhack$entityRange(CallbackInfoReturnable<Double> result) {
+        var reach = ModuleManager.reach;
+        if ((Object)this == Module.mc.player && reach.isEnabled())
+            result.setReturnValue((double)(reach.Creative.getValue() && Module.mc.player.isCreative() ? reach.creativeEntityRange : reach.entityRange).getValue());
+    }
+
+    @Inject(method="getDisplayName", at=@At("HEAD"), cancellable=true)
+    private void thunderhack$hideName(CallbackInfoReturnable<net.minecraft.network.chat.Component> result) {
+        if (ModuleManager.media.isEnabled() && thunder.hack.features.modules.client.Media.nickProtect.getValue())
+            result.setReturnValue(net.minecraft.network.chat.Component.literal("Protected"));
+    }
 }

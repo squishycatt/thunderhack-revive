@@ -26,33 +26,38 @@ public class BindCommand extends Command {
 
     @Override
     public void executeBuild(@NotNull LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
-        builder.then(arg("module", ModuleArgumentType.create())
+        builder.executes(context -> {
+            sendMessage(".bind <module> <key|none> · .bind list · .bind clear");
+            return SINGLE_SUCCESS;
+        });
+        builder.then(arg("module", ModuleArgumentType.create()).executes(context -> {
+                    Module module = context.getArgument("module", Module.class);
+                    sendMessage(module.getName() + " → " + module.getBind().getBind());
+                    return SINGLE_SUCCESS;
+                })
                 .then(arg("key", StringArgumentType.word()).executes(context -> {
                     final Module module = context.getArgument("module", Module.class);
                     final String stringKey = context.getArgument("key", String.class);
 
-                    if (stringKey == null) {
-                        sendMessage(module.getName() + " is bound to " + ChatFormatting.GRAY + module.getBind().getBind());
-                        return SINGLE_SUCCESS;
-                    }
-
+                    String normalized = stringKey.toLowerCase(java.util.Locale.ROOT);
+                    boolean mouse = normalized.matches("m[1-9][0-9]*");
                     int key;
                     if (stringKey.equalsIgnoreCase("none") || stringKey.equalsIgnoreCase("null")) {
                         key = -1;
                     } else {
                         try {
-                            key = InputConstants.getKey("key.keyboard." + stringKey.toLowerCase()).getValue();
-                        } catch (NumberFormatException e) {
+                            key = InputConstants.getKey(mouse ? "key.mouse." + normalized.substring(1) : "key.keyboard." + normalized).getValue();
+                        } catch (IllegalArgumentException e) {
                             sendMessage(isRu() ? "Такой кнопки не существует!" : "There is no such button");
                             return SINGLE_SUCCESS;
                         }
                     }
 
-                    if (key == 0) {
+                    if (key == 0 && !mouse) {
                         sendMessage("Unknown key '" + stringKey + "'!");
                         return SINGLE_SUCCESS;
                     }
-                    module.setBind(key, !stringKey.equals("M") && stringKey.contains("M"), false);
+                    module.setBind(key, mouse, false);
 
                     sendMessage("Bind for " + ChatFormatting.GREEN + module.getName() + ChatFormatting.WHITE + " set to " + ChatFormatting.GRAY + stringKey.toUpperCase());
 

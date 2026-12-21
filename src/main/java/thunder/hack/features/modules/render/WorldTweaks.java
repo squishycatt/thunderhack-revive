@@ -2,6 +2,8 @@ package thunder.hack.features.modules.render;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.material.FogType;
 import thunder.hack.features.modules.Module;
 import thunder.hack.setting.Setting;
 import thunder.hack.setting.impl.BooleanSettingGroup;
@@ -28,6 +30,17 @@ public final class WorldTweaks extends Module {
             if (!isEnabled() || fullNullCheck()) return;
             LevelRenderState state = context.levelState();
             if (customSky.getValue()) state.skyRenderState.skyColor = skyColor.getValue().getColor();
+            var camera = state.cameraRenderState;
+            if (!fogModify.getValue().isEnabled() || camera == null || camera.fogData == null) return;
+            if (camera.fogType != FogType.NONE && camera.fogType != FogType.ATMOSPHERIC) return;
+            if (mc.player.hasEffect(MobEffects.BLINDNESS) || mc.player.hasEffect(MobEffects.DARKNESS)) return;
+
+            var fog = camera.fogData;
+            float end = fogEnd.getValue();
+            fog.environmentalStart = Math.min(fogStart.getValue(), end - 1f);
+            fog.environmentalEnd = end;
+            Color color = fogColor.getValue().getColorObject();
+            fog.color.set(color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f, fog.color.w);
         });
     }
 

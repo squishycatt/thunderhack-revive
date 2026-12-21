@@ -1,0 +1,140 @@
+package smoke;
+
+import java.lang.reflect.Field;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import thunder.hack.core.manager.client.ModuleManager;
+import thunder.hack.gui.mainmenu.MainMenuScreen;
+
+public final class FeatureAudit implements FabricClientGameTest {
+    private static void require(boolean passed, String message) {
+        if (!passed) throw new AssertionError(message);
+    }
+
+    private static void mark(String message) {
+        System.out.println("REVIVE_VISUAL_TEST " + message);
+    }
+
+    private static Field field(Class<?> owner, String name) {
+        try {
+            var field = owner.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T read(Field field, Object owner) {
+        try {
+            return (T) field.get(owner);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Override
+    public void runTest(ClientGameTestContext test) {
+        test.waitForScreen(MainMenuScreen.class);
+        try (var world = test.worldBuilder().create()) {
+            test.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null);
+            var server = world.getServer();
+            server.runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
+            test.waitTicks(15);
+            test.runOnClient(mc -> {
+                ModuleManager.animations.enable();
+                ModuleManager.extraTab.enable();
+                ModuleManager.aspectRatio.ratio.setValue(1.4f);
+                ModuleManager.aspectRatio.enable();
+                ModuleManager.soundESP.enable();
+                ModuleManager.noRender.enable();
+                ModuleManager.noRender.explosions.setValue(true);
+                require(mc.particleEngine.createParticle(net.minecraft.core.particles.ParticleTypes.EXPLOSION,0,0,0,0,0,0)==null,"explosion filter");
+            });
+            for (var mode : thunder.hack.features.modules.render.Animations.Mode.values()) {
+                test.runOnClient(mc -> {
+                    ModuleManager.animations.mode.setValue(mode);
+                    mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    for (var arm : net.minecraft.world.entity.HumanoidArm.values()) {
+                        var pose = new com.mojang.blaze3d.vertex.PoseStack();
+                        ModuleManager.animations.renderSwordAnimation(pose,0f,.45f,0f,arm);
+                        require(pose.last().pose().isFinite(),"invalid transform "+mode);
+                    }
+                });
+                test.waitTicks(4);
+            }
+            mark("16 animation modes and explosion filter passed");
+            test.takeScreenshot("hands");
+            test.runOnClient(mc -> {
+                ModuleManager.animations.disable();
+                ModuleManager.extraTab.disable();
+                ModuleManager.aspectRatio.disable();
+                ModuleManager.soundESP.disable();
+                ModuleManager.noRender.disable();
+            });
+            test.waitTicks(8);
+            var screen = test.computeOnClient(mc -> {
+                ModuleManager.tooltips.enable();
+                var id = new net.minecraft.world.level.saveddata.maps.MapId(147);
+                var data = net.minecraft.world.level.saveddata.maps.MapItemSavedData.createFresh(0,0,(byte)0,false,false,mc.level.dimension());
+                for(int y=0;y<128;y++) for(int x=0;x<128;x++) data.setColor(x,y,(byte)(x>y?18:50));
+                mc.level.overrideMapData(id,data);
+                var stack = new ItemStack(Items.FILLED_MAP);
+                stack.set(DataComponents.MAP_ID,id);
+                mc.player.getInventory().setItem(0, stack);
+                var inventory = new InventoryScreen(mc.player);
+                mc.gui.setScreen(inventory);
+                return inventory;
+            });
+            test.waitTicks(4);
+            test.runOnClient(mc -> {
+                var slot = screen.getMenu().getSlot(36);
+                int x = (Integer) read(field(AbstractContainerScreen.class, "leftPos"), screen) + slot.x + 8;
+                int y = (Integer) read(field(AbstractContainerScreen.class, "topPos"), screen) + slot.y + 8;
+                try {
+                    field(net.minecraft.client.MouseHandler.class,"xpos").setDouble(mc.mouseHandler,x/net.minecraft.client.MouseHandler.getScaledXPos(mc.getWindow(),1.0));
+                    field(net.minecraft.client.MouseHandler.class,"ypos").setDouble(mc.mouseHandler,y/net.minecraft.client.MouseHandler.getScaledYPos(mc.getWindow(),1.0));
+                } catch (Exception e) { throw new RuntimeException(e); }
+            });
+            test.waitTicks(6);
+            test.takeScreenshot("map");
+            test.runOnClient(mc -> { mc.gui.setScreen(null); ModuleManager.tooltips.disable(); });
+            server.runCommand("fill -5 120 -5 5 120 8 minecraft:stone");
+            server.runCommand("tp @a 0.5 121 0.5 0 7");
+            server.runCommand("summon minecraft:end_crystal 0.5 121 5.5");
+            test.runOnClient(mc -> {
+                ModuleManager.chams.crystals.setValue(true);
+                ModuleManager.chams.enable();
+                ModuleManager.noBob.enable();
+                ModuleManager.portalInventory.enable();
+            });
+            for (var mode : thunder.hack.features.modules.render.Chams.CMode.values()) {
+                test.runOnClient(mc -> ModuleManager.chams.crystalMode.setValue(mode));
+                test.waitTicks(8);
+                test.takeScreenshot("crystal"+mode);
+            }
+            test.runOnClient(mc -> {
+                ModuleManager.chams.disable();
+                ModuleManager.noBob.disable();
+                ModuleManager.portalInventory.disable();
+            });
+        }
+        test.runOnClient(mc -> {
+            var menu = MainMenuScreen.getInstance();
+            menu.confirm = true;
+            try {
+                mc.gui.setScreen(new TitleScreen());
+            } finally {
+                menu.confirm = true;
+            }
+        });
+        test.waitForScreen(TitleScreen.class); mark("PASSED");
+    }
+}

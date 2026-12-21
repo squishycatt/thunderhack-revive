@@ -16,7 +16,6 @@ import thunder.hack.utility.render.Render2DEngine;
 import thunder.hack.utility.render.TextureStorage;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -36,26 +35,40 @@ public class JumpCircle extends Module {
     private final List<Circle> circles = new ArrayList<>();
     private final List<Player> cache = new CopyOnWriteArrayList<>();
     private Identifier custom;
+    private boolean customAttempted;
 
     @Override
     public void onEnable() {
-        try {
-            custom = ThunderUtility.getCustomImg("circle");
-        } catch (Exception e) {
-            sendMessage(e.getMessage());
-        }
+        custom = null;
+        customAttempted = false;
+    }
+
+    @Override
+    public void onDisable() {
+        circles.clear();
+        cache.clear();
+    }
+
+    @Override
+    public void onLogout() {
+        onDisable();
     }
 
     @Override
     public void onUpdate() {
-        if (mode.is(Mode.Custom) && custom == null) {
+        if (mode.is(Mode.Custom) && !customAttempted) {
+            customAttempted = true;
+            custom = null;
             try {
                 custom = ThunderUtility.getCustomImg("circle");
             } catch (Exception e) {
-                sendMessage(".minecraft -> ThunderHackRecode -> misc -> images -> circle.png");
+                sendMessage("Could not load a custom circle. Using the default texture.");
             }
+        } else if (mode.not(Mode.Custom)) {
+            customAttempted = false;
         }
 
+        cache.removeIf(Player::isRemoved);
         for (Player pl : mc.level.players())
             if (!cache.contains(pl) && pl.onGround() && (mc.player == pl || !onlySelf.getValue()))
                 cache.add(pl);

@@ -1,0 +1,18 @@
+gradle.projectsEvaluated {
+    def smoke = new File(System.getenv('REVIVE_SMOKE_DIR'))
+    rootProject.tasks.named('runClient', JavaExec) {
+        workingDir new File(smoke, 'run')
+        doFirst {
+            def runArgs = args.toList()
+            def index = runArgs.indexOf('--gameDir')
+            if (index >= 0) {
+                runArgs[index + 1] = new File(smoke, 'run').absolutePath
+            } else {
+                runArgs.addAll(['--gameDir', new File(smoke, 'run').absolutePath])
+            }
+            setArgs(runArgs)
+        }
+        jvmArgs '-Dfabric.client.gametest', "-Dfabric.addMods=${new File(smoke, 'smoke.jar')}"
+        setEnvironment(environment.findAll { key, value -> !key.startsWith('THUNDERHACK_AUTH_') })
+    }
+}

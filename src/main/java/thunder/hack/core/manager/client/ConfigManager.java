@@ -12,7 +12,13 @@ import thunder.hack.setting.Setting;
 import thunder.hack.setting.impl.*;
 
 import java.io.*;
-import java.net.URL;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -46,6 +52,7 @@ public class ConfigManager implements IManager {
     }
 
     public static @NotNull String getConfigDate(String name) {
+        if (!validName(name)) return "none";
         File file = new File(CONFIGS_FOLDER, name + ".th");
         if (!file.exists())
             return "none";
@@ -54,6 +61,7 @@ public class ConfigManager implements IManager {
     }
 
     public void load(String name, String category) {
+        if (!validName(name)) return;
         File file = new File(CONFIGS_FOLDER, name + ".th");
         if (!file.exists()) {
             Command.sendMessage(isRu() ? "Конфига " + name + " не существует!" : "Config " + name + " does not exist!");
@@ -69,6 +77,7 @@ public class ConfigManager implements IManager {
     }
 
     public void loadBinds(String name) {
+        if (!validName(name)) return;
         File file = new File(CONFIGS_FOLDER, name + ".th");
         if (!file.exists()) {
             Command.sendMessage(isRu() ? "Конфига " + name + " не существует!" : "Config " + name + " does not exist!");
@@ -101,6 +110,7 @@ public class ConfigManager implements IManager {
     }
 
     public void load(String name) {
+        if (!validName(name)) return;
         File file = new File(CONFIGS_FOLDER, name + ".th");
         if (!file.exists()) {
             Command.sendMessage(isRu() ? "Конфига " + name + " не существует!" : "Config " + name + " does not exist!");
@@ -116,22 +126,79 @@ public class ConfigManager implements IManager {
         Managers.MODULE.onLoad("none");
     }
 
-    public void loadCloud(String name) {
-        Command.sendMessage(isRu() ? "Загружаю.." : "Downloading..");
-        try (BufferedInputStream in = new BufferedInputStream(new URL("https://raw.githubusercontent.com/Pan4ur/THRecodeUtil/main/configs/" + name + ".th").openStream());
-             FileOutputStream fileOutputStream = new FileOutputStream(new File(CONFIGS_FOLDER, name + ".th"))) {
-            byte[] dataBuffer = new byte[1024];
-            int bytesRead;
-            while ((bytesRead = in.read(dataBuffer, 0, 1024)) != -1)
-                fileOutputStream.write(dataBuffer, 0, bytesRead);
-            Command.sendMessage(isRu() ? "Загрузил!" : "Downloaded!");
-            load(name);
-        } catch (Exception e) {
-            Command.sendMessage(isRu() ? "Произошла ошибка при загрузке! Может название неправильное?" : "There was an error downloading! Maybe the name is wrong?");
+    private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final int MAX_DOWNLOAD = 4 * 1024 * 1024;
+    private final AtomicBoolean downloading = new AtomicBoolean();
+
+    private static boolean validName(String name) {
+        return name != null && !name.isBlank() && !name.contains("/") && !name.contains("\\")
+                && name.chars().noneMatch(Character::isISOControl);
+    }
+
+    private static void replaceFile(File target, String contents) throws IOException {
+        Path path = target.toPath().toAbsolutePath();
+        Path temp = Files.createTempFile(path.getParent(), ".revive-", ".tmp");
+        try {
+            Files.writeString(temp, contents, StandardCharsets.UTF_8);
+            try {
+                Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
         }
     }
 
+    public void loadCloud(String name) {
+        if (!validName(name) || !downloading.compareAndSet(false, true)) {
+            Command.sendMessage(isRu() ? "Проверь имя или дождись загрузки" : "Check the name or wait for the current download");
+            return;
+        }
+        Command.sendMessage(isRu() ? "Загружаю.." : "Downloading..");
+        Managers.ASYNC.run(() -> {
+            try {
+                String encoded = URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
+                var connection = URI.create("https://raw.githubusercontent.com/Pan4ur/THRecodeUtil/main/configs/" + encoded + ".th").toURL().openConnection();
+                connection.setConnectTimeout(5000);
+                connection.setReadTimeout(10000);
+                byte[] bytes;
+                try (var input = connection.getInputStream()) {
+                    bytes = input.readNBytes(MAX_DOWNLOAD + 1);
+                }
+                if (bytes.length > MAX_DOWNLOAD) throw new IOException("Config exceeds 4 MiB");
+                String contents = new String(bytes, StandardCharsets.UTF_8);
+                var modules = JsonParser.parseString(contents).getAsJsonArray().get(0).getAsJsonObject().getAsJsonArray("Modules");
+                if (modules == null || modules.isEmpty()) throw new IOException("Missing modules");
+                for (var module : modules) {
+                    if (!module.isJsonObject()) throw new IOException("Invalid module");
+                }
+                mc.execute(() -> {
+                    try {
+                        File target = new File(CONFIGS_FOLDER, name + ".th");
+                        replaceFile(target, contents);
+                        if (!target.equals(currentConfig) && currentConfig != null) save(currentConfig);
+                        Managers.MODULE.onUnload("none");
+                        try {
+                            load(target);
+                        } finally {
+                            Managers.MODULE.onLoad("none");
+                        }
+                    } catch (IOException error) {
+                        Command.sendMessage(isRu() ? "Ошибка записи конфига" : "Could not write config");
+                    } finally {
+                        downloading.set(false);
+                    }
+                });
+            } catch (Exception error) {
+                downloading.set(false);
+                mc.execute(() -> Command.sendMessage(isRu() ? "Ошибка загрузки конфига" : "Could not download config"));
+            }
+        });
+    }
+
     public void loadModuleOnly(String name, Module module) {
+        if (!validName(name)) return;
         File file = new File(CONFIGS_FOLDER, name + ".th");
         if (!file.exists()) {
             Command.sendMessage(isRu() ? "Конфига " + name + " не существует!" : "Config " + name + " does not exist!");
@@ -157,8 +224,7 @@ public class ConfigManager implements IManager {
         if (!config.exists())
             save(config);
 
-        try {
-            FileReader reader = new FileReader(config, StandardCharsets.UTF_8);
+        try (FileReader reader = new FileReader(config, StandardCharsets.UTF_8)) {
             JsonObject modulesObject = JsonParser.parseReader(reader).getAsJsonArray().get(0).getAsJsonObject();
             JsonArray modules = modulesObject.getAsJsonArray("Modules");
 
@@ -200,31 +266,29 @@ public class ConfigManager implements IManager {
     }
 
     public void save(String name) {
-        File file = new File(CONFIGS_FOLDER, name + ".th");
-        if (file.exists()) {
-            Command.sendMessage(isRu() ? "Перезаписываем " + name + "..." : "Overwriting " + name + "...");
-            file.delete();
+        if (!validName(name)) return;
+        if (writeConfig(new File(CONFIGS_FOLDER, name + ".th"))) {
+            Command.sendMessage(isRu() ? "Конфиг " + name + " сохранен!" : "Config " + name + " saved!");
         } else {
-            Command.sendMessage(isRu() ? "Конфиг " + name + " успешно сохранен!" : "Config " + name + " successfully saved!");
+            Command.sendMessage(isRu() ? "Ошибка записи конфига" : "Could not write config");
         }
-        save(file);
     }
 
     public void save(@NotNull File config) {
-        try {
-            if (!config.exists())
-                config.createNewFile();
-            JsonArray array = new JsonArray();
+        writeConfig(config);
+    }
 
+    private boolean writeConfig(File config) {
+        try {
+            JsonArray array = new JsonArray();
             JsonObject modulesObj = new JsonObject();
             modulesObj.add("Modules", getModuleArray());
             array.add(modulesObj);
-
-            FileWriter writer = new FileWriter(config, StandardCharsets.UTF_8);
-            new GsonBuilder().setPrettyPrinting().create().toJson(array, writer);
-            writer.close();
-        } catch (IOException e) {
-            LogUtils.getLogger().warn(e.getMessage());
+            replaceFile(config, JSON.toJson(array));
+            return true;
+        } catch (IOException | JsonIOException error) {
+            LogUtils.getLogger().warn("Could not save config", error);
+            return false;
         }
     }
 
@@ -242,6 +306,12 @@ public class ConfigManager implements IManager {
             return;
 
         JsonObject mobject = object.getAsJsonObject(module.getName());
+        // Before beta.6, Health was a visibility switch, not the display mode.
+        if (module instanceof thunder.hack.features.modules.render.NameTags
+                && mobject.get("Health") instanceof JsonPrimitive legacy && legacy.isBoolean()) {
+            if (!mobject.has("HP")) mobject.add("HP", legacy);
+            mobject.remove("Health");
+        }
 
         for (Setting setting : module.getSettings()) {
             if (!mobject.has(setting.getName()) || mobject.get(setting.getName()).isJsonNull()) continue;
@@ -381,6 +451,7 @@ public class ConfigManager implements IManager {
     }
 
     public void delete(String name) {
+        if (!validName(name)) return;
         File file = new File(CONFIGS_FOLDER, name + ".th");
         if (!file.exists()) {
             return;
@@ -404,36 +475,30 @@ public class ConfigManager implements IManager {
     public List<String> getCloudConfigs() {
         List<String> list = new ArrayList<>();
         try {
-            URL url = new URL("https://raw.githubusercontent.com/Pan4ur/THRecodeUtil/main/cloudConfigs.txt");
-            BufferedReader in = new BufferedReader(new InputStreamReader(url.openStream()));
-            String inputLine;
-            while ((inputLine = in.readLine()) != null)
-                list.add(inputLine.trim());
+            var connection = URI.create("https://raw.githubusercontent.com/Pan4ur/THRecodeUtil/main/cloudConfigs.txt").toURL().openConnection();
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(10000);
+            try (var input = connection.getInputStream()) {
+                String text = new String(input.readNBytes(65536), StandardCharsets.UTF_8);
+                text.lines().limit(256).map(String::trim).filter(line -> line.length() <= 256)
+                        .filter(line -> line.split(";").length >= 3).forEach(list::add);
+            }
         } catch (Exception ignored) {
         }
         return list;
     }
 
     public void saveCurrentConfig() {
-        File file = new File(CONFIG_FOLDER_NAME + "/misc/currentcfg.txt");
+        if (currentConfig == null) return;
         try {
-            if (file.exists()) {
-                FileWriter writer = new FileWriter(file);
-                writer.write(currentConfig.getName().replace(".th", ""));
-                writer.close();
-            } else {
-                file.createNewFile();
-                FileWriter writer = new FileWriter(file);
-                writer.write(currentConfig.getName().replace(".th", ""));
-                writer.close();
-            }
-        } catch (Exception e) {
-            LogUtils.getLogger().warn(e.getMessage());
+            replaceFile(new File(MISC_FOLDER, "currentcfg.txt"), currentConfig.getName().replaceFirst("[.]th$", ""));
+        } catch (IOException error) {
+            LogUtils.getLogger().warn("Could not save active config name", error);
         }
     }
 
     public File getCurrentConfig() {
-        File file = new File(CONFIG_FOLDER_NAME + "/misc/currentcfg.txt");
+        File file = new File(MISC_FOLDER, "currentcfg.txt");
         String name = "config";
         try {
             if (file.exists()) {
@@ -445,6 +510,7 @@ public class ConfigManager implements IManager {
         } catch (Exception e) {
             LogUtils.getLogger().warn(e.getMessage());
         }
+        if (!validName(name)) name = "config";
         currentConfig = new File(CONFIGS_FOLDER, name + ".th");
         return currentConfig;
     }

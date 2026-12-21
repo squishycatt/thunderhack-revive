@@ -56,6 +56,7 @@ public class TargetHud extends HudElement {
     private final Setting<Boolean> absorp = new Setting<>("Absorption", true);
 
     private static Identifier custom;
+    private boolean customAttempted;
 
     public EaseOutBack animation = new EaseOutBack();
     public static EaseOutCirc healthAnimation = new EaseOutCirc();
@@ -76,11 +77,8 @@ public class TargetHud extends HudElement {
 
     @Override
     public void onEnable() {
-        try {
-            custom = ThunderUtility.getCustomImg("thud");
-        } catch (Exception e) {
-            sendMessage(".minecraft -> ThunderHackRecode -> misc -> images -> thud.png");
-        }
+        custom = null;
+        customAttempted = false;
     }
 
     public String getDurationString(MobEffectInstance pe) {
@@ -91,6 +89,17 @@ public class TargetHud extends HudElement {
 
     @Override
     public void onUpdate() {
+        if (imageMode.is(ImageModeEn.Custom) && !customAttempted) {
+            customAttempted = true;
+            custom = null;
+            try {
+                custom = ThunderUtility.getCustomImg("thud");
+            } catch (Exception e) {
+                sendMessage("Could not load the custom TargetHud image.");
+            }
+        } else if (imageMode.not(ImageModeEn.Custom)) {
+            customAttempted = false;
+        }
         animation.update(direction);
         healthAnimation.update();
         headAnimation.update();

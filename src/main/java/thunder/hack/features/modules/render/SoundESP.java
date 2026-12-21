@@ -1,6 +1,6 @@
 package thunder.hack.features.modules.render;
 
-import com.google.common.collect.Lists;
+
 import org.joml.Vector4d;
 import thunder.hack.features.modules.Module;
 import thunder.hack.gui.font.FontRenderers;
@@ -22,14 +22,18 @@ public class SoundESP extends Module {
     private final Setting<Float> scale = new Setting<>("Scale", 1f, 0.1f, 10f);
     private final Setting<ColorSetting> fillColorA = new Setting<>("Color", new ColorSetting(0x80000000));
 
-    private List<Sound> sounds = new ArrayList<>();
+    private final List<Sound> sounds = new ArrayList<>();
 
     public void add(double x, double y, double z, String name) {
+        if (sounds.size() >= 128) sounds.remove(0);
         sounds.add(new Sound(x, y, z, name.replace("minecraft.block.", "").replace("minecraft.entity", "").replace(".", " ")));
     }
 
+    @Override
+    public void onDisable() { sounds.clear(); }
+
     public void onRender2D(GuiGraphicsExtractor context) {
-        for (Sound s : Lists.newArrayList(sounds)) {
+        for (Sound s : sounds) {
             Vec3 vector = new Vec3(s.x, s.y, s.z);
             Vector4d position = null;
             vector = Render3DEngine.worldSpaceToScreenSpace(vector);

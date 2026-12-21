@@ -16,7 +16,7 @@ import java.util.List;
 
 public class TelemetryManager implements IManager {
     private final Timer pingTimer = new Timer();
-    private List<String> onlinePlayers = new ArrayList<>();
+    private volatile List<String> onlinePlayers = new ArrayList<>();
     private List<String> allPlayers = new ArrayList<>();
 
     public void onUpdate() {
@@ -55,6 +55,10 @@ public class TelemetryManager implements IManager {
         } catch (Throwable ignored) {
         }
         return names;
+    }
+
+    public boolean isOnline(String name) {
+        return onlinePlayers.contains(name);
     }
 
     public List<String> getOnlinePlayers() {

@@ -353,6 +353,13 @@ public class ModuleButton extends AbstractButton {
         elements.forEach(AbstractElement::onClose);
     }
 
+    boolean isCapturingKeys() {
+        return binding || isOpen() && elements.stream().anyMatch(element ->
+                element instanceof StringElement text && text.listening
+                        || element instanceof SliderElement slider && slider.isListening()
+                        || element instanceof BindElement bind && bind.isListening);
+    }
+
     public List<AbstractElement> getElements() {
         return elements;
     }

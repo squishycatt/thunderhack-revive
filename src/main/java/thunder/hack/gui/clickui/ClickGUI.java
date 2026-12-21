@@ -9,6 +9,7 @@ import thunder.hack.features.hud.HudElement;
 import thunder.hack.features.modules.Module;
 import thunder.hack.features.modules.client.ClickGui;
 import thunder.hack.features.modules.client.HudEditor;
+import thunder.hack.gui.clickui.impl.SearchBar;
 import thunder.hack.gui.font.FontRenderers;
 import thunder.hack.utility.render.Render2DEngine;
 import thunder.hack.utility.render.animation.AnimationUtility;
@@ -28,6 +29,9 @@ public class ClickGUI extends Screen {
     public static boolean anyHovered;
 
     private boolean firstOpen;
+    private float panelScale = 1f;
+    private int layoutScreenWidth = -1;
+    private int layoutPanelWidth = -1;
     private float scrollY, closeAnimation, prevYaw, prevPitch, closeDirectionX, closeDirectionY;
     public static boolean close = false, imageDirection;
 
@@ -67,39 +71,38 @@ public class ClickGUI extends Screen {
         closeAnimation = 0;
         closeDirectionX = closeDirectionY = 0;
         if (firstOpen) {
-            float offset = 0;
-            int windowHeight = 18;
-
-            int halfWidth = mc.getWindow().getGuiScaledWidth() / 2;
-            int halfWidthCats = (int) ((((float) Module.Category.values().size() - 1) / 2f) * (ModuleManager.clickGui.moduleWidth.getValue() + 4f));
-
             for (final Module.Category category : Managers.MODULE.getCategories()) {
                 if (category == Module.Category.HUD) continue;
-                Category window = new Category(category, Managers.MODULE.getModulesByCategory(category), (halfWidth - halfWidthCats) + offset, 20, 100, windowHeight);
+                Category window = new Category(category, Managers.MODULE.getModulesByCategory(category), 0, 20, 100, 18);
                 window.setOpen(true);
                 windows.add(window);
-                offset += ModuleManager.clickGui.moduleWidth.getValue() + 2;
-                if (offset > mc.getWindow().getGuiScaledWidth())
-                    offset = 0;
             }
             firstOpen = false;
-        } else {
-            if (windows.getFirst().getX() < 0 || windows.getFirst().getY() < 0) {
-                float offset = 0;
-
-                int halfWidth = mc.getWindow().getGuiScaledWidth() / 2;
-                int halfWidthCats = (int) (3 * (ModuleManager.clickGui.moduleWidth.getValue() + 4f));
-
-                for (AbstractCategory w : windows) {
-                    w.setX((halfWidth - halfWidthCats) + offset);
-                    w.setY(20);
-                    offset += ModuleManager.clickGui.moduleWidth.getValue() + 2;
-                    if (offset > mc.getWindow().getGuiScaledWidth())
-                        offset = 0;
-                }
-            }
         }
+        updatePanelLayout();
         windows.forEach(AbstractCategory::init);
+    }
+
+    private void updatePanelLayout() {
+        int screenWidth = mc.getWindow().getGuiScaledWidth();
+        int panelWidth = ModuleManager.clickGui.moduleWidth.getValue();
+        if (screenWidth == layoutScreenWidth && panelWidth == layoutPanelWidth) return;
+        if (windows.isEmpty()) return;
+
+        layoutScreenWidth = screenWidth;
+        layoutPanelWidth = panelWidth;
+        int gap = 2;
+        int rowWidth = panelWidth * windows.size() + gap * (windows.size() - 1);
+        panelScale = Math.min(1f, Math.max(1, screenWidth - 12) / (float) rowWidth);
+        float x = (screenWidth / panelScale - rowWidth) / 2f;
+        for (AbstractCategory window : windows) {
+            window.setX(x);
+            x += panelWidth + gap;
+        }
+    }
+
+    private int panelCoordinate(double coordinate) {
+        return (int) Math.floor(coordinate / panelScale);
     }
 
     @Override
@@ -157,6 +160,9 @@ public class ClickGUI extends Screen {
     private void drawScreen(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
 
         anyHovered = false;
+        if (!close) updatePanelLayout();
+        int panelMouseX = panelCoordinate(mouseX);
+        int panelMouseY = panelCoordinate(mouseY);
 
         ClickGui.Image image = ModuleManager.clickGui.image.getValue();
 
@@ -201,10 +207,16 @@ public class ClickGUI extends Screen {
             }
         } else for (AbstractCategory window : windows)
             if (scrollY != 0)
-                window.setModuleOffset(scrollY, mouseX, mouseY);
+                window.setModuleOffset(scrollY, panelMouseX, panelMouseY);
 
         scrollY = 0;
-        windows.forEach(w -> w.render(context, mouseX, mouseY, delta));
+        context.pose().pushMatrix();
+        try {
+            context.pose().scale(panelScale);
+            windows.forEach(w -> w.render(context, panelMouseX, panelMouseY, delta));
+        } finally {
+            context.pose().popMatrix();
+        }
 
         if (!Objects.equals(currentDescription, "") && ModuleManager.clickGui.descriptions.getValue()) {
             Render2DEngine.drawFlatHudBase(context.pose(), mouseX + 7, mouseY + 5, FontRenderers.sf_medium.getStringWidth(currentDescription) + 6, 11, 1f);
@@ -212,26 +224,14 @@ public class ClickGUI extends Screen {
             currentDescription = "";
         }
 
-        if (ModuleManager.clickGui.tips.getValue() && !close)
-            FontRenderers.sf_medium.drawString(context.pose(),
-                    isRu() ? "Щелкните левой кнопкой мыши, чтобы включить модуль." +
-                            "\nЩелкните правой кнопкой мыши, чтобы открыть настройки модуля." +
-                            "\nЩелкните колёсиком мыши, чтобы привязать модуль" +
-                            "\nCtrl + F, чтобы начать поиск" +
-                            "\nПерекиньте конфиг в окошко майна, чтобы загрузить его" +
-                            "\nShift + Left Mouse Click, чтобы изменить отображение модуля в Array list" +
-                            "\nЩелкните колёсиком мыши по слайдеру, чтобы ввести значение с клавиатуры." +
-                            "\nDelete + Left Mouse Click по модулю, чтобы сбросить его настройки"
-                            :
-                            "Left Mouse Click to enable module" +
-                                    "\nRight Mouse Click to open module settings" +
-                                    "\nMiddle Mouse Click to bind module" +
-                                    "\nCtrl + F to start searching" +
-                                    "\nDrag n Drop config there to load" +
-                                    "\nShift + Left Mouse Click to change module visibility in Array list" +
-                                    "\nMiddle Mouse Click on slider to enter value from keyboard" +
-                                    "\nDelete + Left Mouse Click on module to reset",
-                    5, mc.getWindow().getGuiScaledHeight() - 80, HudEditor.getColor(0).getRGB());
+        if (ModuleManager.clickGui.tips.getValue() && !close) {
+            String hint = isRu() ? "ЛКМ: модуль   ПКМ: настройки   СКМ: бинд   Ctrl+F: поиск"
+                    : "LMB: Toggle   RMB: Settings   MMB: Bind   Ctrl+F: Search";
+            int y = mc.getWindow().getGuiScaledHeight() - 13;
+            float w = FontRenderers.sf_medium_mini.getStringWidth(hint) + 10;
+            Render2DEngine.drawFlatHudBase(context.pose(), 4, y, w, 10, 1f);
+            FontRenderers.sf_medium_mini.drawString(context.pose(), hint, 9, y + 3, 0xFFE0E0E0);
+        }
 
         if (!HudElement.anyHovered && !ClickGUI.anyHovered)
             Render2DEngine.graphics().requestCursor(com.mojang.blaze3d.platform.cursor.CursorTypes.ARROW);
@@ -249,7 +249,7 @@ public class ClickGUI extends Screen {
         double mouseX = event.x(), mouseY = event.y();
         int button = event.button();
         windows.forEach(w -> {
-            w.mouseClicked((int) mouseX, (int) mouseY, button);
+            w.mouseClicked(panelCoordinate(mouseX), panelCoordinate(mouseY), button);
             windows.forEach(w1 -> {
                 if (w.dragging && w != w1) w1.dragging = false;
             });
@@ -262,7 +262,7 @@ public class ClickGUI extends Screen {
         double mouseX = event.x(), mouseY = event.y();
         int button = event.button();
         //   if (!setup && ConfigManager.firstLaunch) return false;
-        windows.forEach(w -> w.mouseReleased((int) mouseX, (int) mouseY, button));
+        windows.forEach(w -> w.mouseReleased(panelCoordinate(mouseX), panelCoordinate(mouseY), button));
         return super.mouseReleased(event);
     }
 
@@ -276,14 +276,17 @@ public class ClickGUI extends Screen {
 
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        int keyCode = event.key(), scanCode = event.scancode(), modifiers = event.modifiers();
+        int keyCode = event.key();
+        var bind = ModuleManager.clickGui.getBind();
+        boolean closeByBind = !bind.isMouse() && keyCode == bind.getKey() && event.modifiers() == 0
+                && !SearchBar.listening && windows.stream().noneMatch(AbstractCategory::isCapturingKeys);
         windows.forEach(w -> w.keyTyped(keyCode));
 
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE || closeByBind) {
             if (mc.player == null || !ModuleManager.clickGui.closeAnimation.getValue()) {
                 imageDirection = false;
                 imageAnimation.reset();
-                super.keyPressed(event);
+                onClose();
                 return true;
             }
 

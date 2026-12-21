@@ -145,4 +145,10 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayer {
         }
     }
 
+
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method="handlePortalTransitionEffect",
+            at=@At(value="INVOKE", target="Lnet/minecraft/client/gui/screens/Screen;isAllowedInPortal()Z"))
+    private boolean allowPortalScreen(boolean original) {
+        return original || ModuleManager.portalInventory.isEnabled();
+    }
 }

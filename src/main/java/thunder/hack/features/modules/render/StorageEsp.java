@@ -1,5 +1,6 @@
 package thunder.hack.features.modules.render;
 
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -9,7 +10,6 @@ import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
@@ -60,40 +60,69 @@ public class StorageEsp extends Module {
     private final Setting<ColorSetting> dispenserColor = new Setting<>("DispenserColor", new ColorSetting(0x8800FF00));
     private final Setting<ColorSetting> barrelColor = new Setting<>("BarrelColor", new ColorSetting(0x8800FF00));
     private final Setting<ColorSetting> minecartColor = new Setting<>("MinecartColor", new ColorSetting(0x8800FF00));
+    private ClientLevel snapshotWorld;
+    private List<BlockEntity> snapshot = List.of();
+    private int snapshotTick;
+
+    @Override
+    public void onEnable() {
+        refreshSnapshot();
+    }
+
+    @Override
+    public void onUpdate() {
+        if (!fullNullCheck() && (snapshotWorld != mc.level || mc.player.tickCount < snapshotTick
+                || mc.player.tickCount - snapshotTick >= 5)) {
+            refreshSnapshot();
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        snapshotWorld = null;
+        snapshot = List.of();
+    }
+
+    @Override
+    public void onLogout() {
+        onDisable();
+    }
+
+    public static List<BlockEntity> renderSnapshot() {
+        var storage = thunder.hack.core.manager.client.ModuleManager.storageEsp;
+        if (fullNullCheck()) return List.of();
+        storage.onUpdate();
+        return storage.snapshot;
+    }
+
+    private void refreshSnapshot() {
+        if (fullNullCheck()) return;
+        snapshotWorld = mc.level;
+        snapshotTick = mc.player.tickCount;
+        snapshot = getBlockEntities();
+    }
 
     public void onRender3D(PoseStack stack) {
-        if (mc.gui.hud.isHidden()) return;
-        for (BlockEntity blockEntity : getBlockEntities()) {
+        if (mc.gui.hud.isHidden() || snapshotWorld != mc.level || (!fill.getValue() && !outline.getValue())) return;
+        for (BlockEntity blockEntity : snapshot) {
+            if (blockEntity.isRemoved()) continue;
             Color color = getColor(blockEntity);
 
             if (color == null) continue;
 
-            AABB chestbox = new AABB(
+            AABB box = blockEntity instanceof ChestBlockEntity || blockEntity instanceof EnderChestBlockEntity ? new AABB(
                     blockEntity.getBlockPos().getX() + 0.06,
                     blockEntity.getBlockPos().getY(),
                     blockEntity.getBlockPos().getZ() + 0.06,
                     (blockEntity.getBlockPos().getX() + 0.94),
                     (blockEntity.getBlockPos().getY() - 0.125 + 1),
                     (blockEntity.getBlockPos().getZ() + 0.94)
-            );
-
-            if (fill.getValue()) {
-                if (blockEntity instanceof ChestBlockEntity) {
-                    Render3DEngine.drawFilledBox(stack, chestbox, color);
-                } else if (blockEntity instanceof EnderChestBlockEntity) {
-                    Render3DEngine.drawFilledBox(stack, chestbox, color);
-                } else Render3DEngine.drawFilledBox(stack, new AABB(blockEntity.getBlockPos()), color);
-            }
-            if (outline.getValue()) {
-                if (blockEntity instanceof ChestBlockEntity) {
-                    Render3DEngine.drawBoxOutline(chestbox, Render2DEngine.injectAlpha(color, 255), 1f);
-                } else if (blockEntity instanceof EnderChestBlockEntity) {
-                    Render3DEngine.drawBoxOutline(chestbox, Render2DEngine.injectAlpha(color, 255), 1f);
-                } else
-                    Render3DEngine.drawBoxOutline(new AABB(blockEntity.getBlockPos()), Render2DEngine.injectAlpha(color, 255), 1f);
-            }
+            ) : new AABB(blockEntity.getBlockPos());
+            if (fill.getValue()) Render3DEngine.drawFilledBox(stack, box, color);
+            if (outline.getValue()) Render3DEngine.drawBoxOutline(box, Render2DEngine.injectAlpha(color, 255), 1f);
         }
 
+        if (!frame.getValue() && !cart.getValue()) return;
         for (Entity ent : Managers.ASYNC.getAsyncEntities()) {
             if (ent instanceof ItemFrame iframe && frame.getValue()) {
                 Color frameColor1 = frameColor.getValue().getColorObject();
@@ -151,10 +180,12 @@ public class StorageEsp extends Module {
 
     public static List<LevelChunk> getLoadedChunks() {
         List<LevelChunk> chunks = new ArrayList<>();
+        if (fullNullCheck()) return chunks;
         int viewDist = mc.options.renderDistance().get();
+        var center = mc.player.chunkPosition();
         for (int x = -viewDist; x <= viewDist; x++) {
             for (int z = -viewDist; z <= viewDist; z++) {
-                LevelChunk chunk = mc.level.getChunkSource().getChunkNow((int) mc.player.getX() / 16 + x, (int) mc.player.getZ() / 16 + z);
+                LevelChunk chunk = mc.level.getChunkSource().getChunkNow(center.x() + x, center.z() + z);
 
                 if (chunk != null) chunks.add(chunk);
             }

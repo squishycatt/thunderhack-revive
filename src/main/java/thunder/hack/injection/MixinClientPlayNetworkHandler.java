@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import thunder.hack.ThunderHack;
+import thunder.hack.features.cmd.Command;
 import thunder.hack.core.Managers;
 import thunder.hack.core.manager.client.ModuleManager;
 import thunder.hack.features.modules.Module;
@@ -40,16 +40,30 @@ public class MixinClientPlayNetworkHandler {
     @Inject(method = "sendChat", at = @At("HEAD"), cancellable = true)
     private void sendChatMessageHook(@NotNull String message, CallbackInfo ci) {
 
-        if(Module.fullNullCheck()) return;
-        if (message.startsWith(Managers.COMMAND.getPrefix())) {
-            try {
-                Managers.COMMAND.getDispatcher().execute(
-                        message.substring(Managers.COMMAND.getPrefix().length()),
-                        Managers.COMMAND.getSource()
-                );
-            } catch (CommandSyntaxException ignored) {}
-
-            ci.cancel();
+        int length = Managers.COMMAND.prefixLength(message);
+        if (length == 0) return;
+        ci.cancel();
+        if (Module.fullNullCheck()) return;
+        String input = message.substring(length).strip();
+        try {
+            Managers.COMMAND.getDispatcher().execute(input.isEmpty() ? "help" : input, Managers.COMMAND.getSource());
+        } catch (CommandSyntaxException error) {
+            Command.sendMessage(error.getRawMessage().getString() + " · .help");
+        } catch (RuntimeException error) {
+            Command.sendMessage("Command failed · .help");
+            com.mojang.logging.LogUtils.getLogger().warn("ThunderHack command failed", error);
         }
+    }
+
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method="handleSystemChat", at=@At("HEAD"), argsOnly=true)
+    private net.minecraft.network.protocol.game.ClientboundSystemChatPacket thunderhack$hideChatNames(net.minecraft.network.protocol.game.ClientboundSystemChatPacket packet) {
+        if (!ModuleManager.media.isEnabled() || !thunder.hack.features.modules.client.Media.nickProtect.getValue() || Minecraft.getInstance().getConnection() == null) return packet;
+        String original = packet.content().getString();
+        String filtered = original;
+        for (var player : Minecraft.getInstance().getConnection().getOnlinePlayers()) {
+            String name = player.getProfile().name();
+            if (name != null && !name.isEmpty()) filtered = filtered.replace(name, "Protected");
+        }
+        return filtered.equals(original) ? packet : new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(net.minecraft.network.chat.Component.literal(filtered), packet.overlay());
     }
 }

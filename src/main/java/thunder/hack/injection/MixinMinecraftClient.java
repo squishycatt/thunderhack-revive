@@ -96,4 +96,16 @@ public abstract class MixinMinecraftClient {
             ci.cancel();
         }
     }
+
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method="pick", at=@org.spongepowered.asm.mixin.injection.At(value="INVOKE", target="Lnet/minecraft/client/player/LocalPlayer;raycastHitResult(FLnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/HitResult;"))
+    private net.minecraft.world.phys.HitResult thunderhack$ignoreEntities(net.minecraft.world.phys.HitResult original, float tickDelta) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var module = thunder.hack.core.manager.client.ModuleManager.noEntityTrace;
+        if (mc.player == null || !module.isEnabled()) return original;
+        var item = mc.player.getMainHandItem();
+        if (thunder.hack.features.modules.player.NoEntityTrace.ponly.getValue() && !item.is(net.minecraft.tags.ItemTags.PICKAXES)) return original;
+        if (thunder.hack.features.modules.player.NoEntityTrace.noSword.getValue() && item.is(net.minecraft.tags.ItemTags.SWORDS)) return original;
+        var camera = mc.getCameraEntity();
+        return camera == null ? original : camera.pick(mc.player.blockInteractionRange(), tickDelta, false);
+    }
 }

@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import thunder.hack.core.manager.client.ModuleManager;
 import thunder.hack.features.modules.Module;
+import thunder.hack.features.modules.render.Shaders;
 
 @Mixin(EndCrystalRenderer.class)
 abstract class MixinChamsCrystal {
@@ -24,10 +25,15 @@ abstract class MixinChamsCrystal {
                                             ModelFeatureRenderer.CrumblingOverlay crumbling, Operation<Void> original) {
         var chams = ModuleManager.chams;
         if (!Module.fullNullCheck() && chams.isEnabled() && chams.crystals.getValue()) {
+            texture = switch (chams.crystalMode.getValue()) {
+                case One -> Shaders.FLAT_TEXTURE;
+                case Two -> thunder.hack.utility.render.TextureStorage.crystalTexture2;
+                case Three -> texture;
+            };
             collector.submitModel(model, state, poses, RenderTypes.entityTranslucent(texture),
                     light, overlay, chams.crystalTint(), null, outline, crumbling);
-        } else {
-            original.call(collector, model, state, poses, texture, light, overlay, outline, crumbling);
+            return;
         }
+        original.call(collector, model, state, poses, texture, light, overlay, outline, crumbling);
     }
 }

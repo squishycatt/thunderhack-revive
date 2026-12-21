@@ -29,10 +29,11 @@ public class ModuleArgumentType implements ArgumentType<Module> {
 
     @Override
     public Module parse(StringReader reader) throws CommandSyntaxException {
-        Module module = Managers.MODULE.get(reader.readString());
+        String input = reader.readString();
+        Module module = Managers.MODULE.get(input);
         if (module == null) throw new DynamicCommandExceptionType(
                 name -> Component.literal(isRu() ? "Модуля " + name.toString() + " не существует(" : "Module " + name.toString() + " does not exist :(")
-        ).create(reader.readString());
+        ).create(input);
 
         return module;
     }

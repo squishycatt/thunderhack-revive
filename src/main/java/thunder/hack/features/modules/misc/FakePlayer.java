@@ -51,6 +51,9 @@ public class FakePlayer extends Module {
     @Override
     public void onEnable() {
         fakePlayer = new RemotePlayer(mc.level, new GameProfile(UUID.fromString("66123666-6666-6666-6666-666666666600"), name.getValue()));
+        int localId = -1;
+        while (mc.level.getEntity(localId) != null) localId--;
+        fakePlayer.setId(localId);
         fakePlayer.copyPosition(mc.player);
 
         if (copyInventory.getValue()) {

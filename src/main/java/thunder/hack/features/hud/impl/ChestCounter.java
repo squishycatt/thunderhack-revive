@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
 
-import static thunder.hack.features.modules.render.StorageEsp.getBlockEntities;
+import static thunder.hack.features.modules.render.StorageEsp.renderSnapshot;
 
 public class ChestCounter extends HudElement {
     public ChestCounter() {
@@ -47,9 +47,9 @@ public class ChestCounter extends HudElement {
         int singleCount = 0;
         int doubleCount = 0;
 
-        for (BlockEntity be : getBlockEntities()) {
-            if (be instanceof ChestBlockEntity chest) {
-                ChestType chestType = mc.level.getBlockState(chest.getBlockPos()).getValue(ChestBlock.TYPE);
+        for (BlockEntity be : renderSnapshot()) {
+            if (!be.isRemoved() && be instanceof ChestBlockEntity chest && chest.getBlockState().hasProperty(ChestBlock.TYPE)) {
+                ChestType chestType = chest.getBlockState().getValue(ChestBlock.TYPE);
                 if (chestType == ChestType.SINGLE) {
                     singleCount++;
                 } else doubleCount++;

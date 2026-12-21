@@ -60,6 +60,10 @@ public class AbstractCategory {
         return true;
     }
 
+    boolean isCapturingKeys() {
+        return false;
+    }
+
     public void charTyped(char key, int modifier) {
     }
 

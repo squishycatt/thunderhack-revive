@@ -65,7 +65,7 @@ public final class Core {
 
         if (ModuleManager.clickGui.getBind().getKey() == -1) {
             Command.sendMessage(ChatFormatting.RED + (isRu() ? "Привязка клавиш Clickgui по умолчанию -> P" : "Default clickgui keybind --> P"));
-            Command.sendMessage(ChatFormatting.RED + (isRu() ? "Вы можете получить готовую конфигурацию, выполнив следующую команду -> @cfg cloudlist." : "You can obtain a pre-built configuration by executing the following command -> @cfg cloudlist."));
+            Command.sendMessage(ChatFormatting.RED + (isRu() ? "Вы можете получить готовую конфигурацию, выполнив следующую команду -> .cfg cloudlist." : "You can obtain a pre-built configuration by executing the following command -> .cfg cloudlist."));
             ModuleManager.clickGui.setBind(InputConstants.getKey("key.keyboard.p").getValue(), false, false);
         }
 

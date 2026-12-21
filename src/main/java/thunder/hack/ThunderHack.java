@@ -23,7 +23,7 @@ public class ThunderHack implements ClientModInitializer {
     public static final ModMetadata MOD_META;
 
     public static final String MOD_ID = "thunderhack";
-    public static final String VERSION = "1.7.0-beta.1+mc26.2";
+    public static final String VERSION;
     public static String GITHUB_HASH = "0";
     public static String BUILD_DATE = "1 Jan 1970";
 
@@ -47,6 +47,7 @@ public class ThunderHack implements ClientModInitializer {
 
     static {
         MOD_META = FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow().getMetadata();
+        VERSION = MOD_META.getVersion().getFriendlyString();
     }
 
     @Override

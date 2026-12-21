@@ -55,6 +55,11 @@ public class HudEditorGui extends Screen {
     }
 
     @Override
+    public void extractBlurredBackground(GuiGraphicsExtractor context) {
+        // Keep the world sharp while arranging HUD elements.
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         Render2DEngine.beginFrame(context);
         try {

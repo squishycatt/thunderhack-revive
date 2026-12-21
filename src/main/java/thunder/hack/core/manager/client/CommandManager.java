@@ -14,7 +14,7 @@ import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.commands.SharedSuggestionProvider;
 
 public class CommandManager implements IManager {
-    private String prefix = "@";
+    private String prefix = ".";
 
     private final CommandDispatcher<SharedSuggestionProvider> dispatcher = new CommandDispatcher<>();
 
@@ -33,6 +33,8 @@ public class CommandManager implements IManager {
         add(new EClipCommand());
         add(new HClipCommand());
 
+        add(new LoginCommand());
+        add(new CalcCommand());
         add(new MacroCommand());
         add(new StaffCommand());
         add(new VClipCommand());
@@ -68,7 +70,12 @@ public class CommandManager implements IManager {
     }
 
     public void setPrefix(String prefix) {
-        this.prefix = prefix;
+        this.prefix = prefix == null || prefix.isBlank() || prefix.startsWith("/") ? "." : prefix;
+    }
+
+    public int prefixLength(String text) {
+        if (text.startsWith(prefix)) return prefix.length();
+        return text.startsWith(".") ? 1 : 0;
     }
 
     public Command get(Class<? extends Command> commandClass) {

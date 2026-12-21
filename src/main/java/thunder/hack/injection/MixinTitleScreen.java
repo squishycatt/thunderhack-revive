@@ -14,7 +14,7 @@ public abstract class MixinTitleScreen {
     @Inject(method = "init", at = @At("TAIL"))
     private void thunderhack$openReviveMenu(CallbackInfo ci) {
         MainMenuScreen menu = MainMenuScreen.getInstance();
-        if (!menu.confirm) {
+        if (!menu.confirm && thunder.hack.features.modules.client.ClientSettings.customMainMenu.getValue()) {
             mc.gui.setScreen(menu);
         }
     }

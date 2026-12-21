@@ -44,4 +44,14 @@ abstract class MixinCamera {
         if (!Module.fullNullCheck() && ModuleManager.fov.isEnabled() && ModuleManager.fov.itemFov.getValue())
             cir.setReturnValue(Math.clamp(ModuleManager.fov.itemFovModifier.getValue().floatValue(), 1f, 179f));
     }
+
+    @org.spongepowered.asm.mixin.injection.ModifyArgs(method="setupPerspective",
+        at=@At(value="INVOKE", target="Lnet/minecraft/client/renderer/Projection;setupPerspective(FFFFF)V"))
+    private void adjustAspect(org.spongepowered.asm.mixin.injection.invoke.arg.Args args) {
+        var aspect = ModuleManager.aspectRatio;
+        if (aspect != null && aspect.isEnabled()) {
+            float height = args.get(4);
+            if (height > 0) args.set(3, height * aspect.ratio.getValue());
+        }
+    }
 }

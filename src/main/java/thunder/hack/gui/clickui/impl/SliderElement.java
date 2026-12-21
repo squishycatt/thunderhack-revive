@@ -33,6 +33,10 @@ public class SliderElement extends AbstractElement {
         max = ((Number) setting.getMax()).floatValue();
     }
 
+    public boolean isListening() {
+        return listening;
+    }
+
     @Override
     public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);

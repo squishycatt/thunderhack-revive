@@ -15,6 +15,11 @@ public final class Chams extends Module {
     private final Setting<ColorSetting> friendColor = new Setting<>("FriendColor", new ColorSetting(0x932DE830), enabled -> players.getValue());
     private final Setting<ColorSetting> crystalColor = new Setting<>("CrystalColor", new ColorSetting(0x932DD8E8), enabled -> crystals.getValue());
 
+    public enum CMode { One, Two, Three }
+    public final Setting<CMode> crystalMode = new Setting<>("CrystalMode", CMode.One, enabled -> crystals.getValue());
+    public final Setting<Boolean> staticCrystal = new Setting<>("StaticCrystal", true, enabled -> crystals.getValue());
+    public final Setting<Boolean> simple = new Setting<>("Simple", false, enabled -> players.getValue());
+
     public Chams() {
         super("Chams", Category.RENDER);
     }

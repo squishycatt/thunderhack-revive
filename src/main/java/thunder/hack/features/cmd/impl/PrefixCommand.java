@@ -21,6 +21,10 @@ public class PrefixCommand extends Command {
     public void executeBuild(@NotNull LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         builder.then(literal("set").then(arg("prefix", StringArgumentType.greedyString()).executes(context -> {
             String prefix = context.getArgument("prefix", String.class);
+            if (prefix.isBlank() || prefix.startsWith("/") || prefix.chars().anyMatch(Character::isWhitespace)) {
+                sendMessage(isRu() ? "Выбери префикс без пробелов и / в начале" : "Choose a prefix without spaces or a leading slash");
+                return 0;
+            }
             Managers.COMMAND.setPrefix(prefix);
             sendMessage(ChatFormatting.GREEN + (isRu() ? "Префикс изменен на " : "Changed prefix to ") + prefix);
             ClientSettings.prefix.setValue(prefix);

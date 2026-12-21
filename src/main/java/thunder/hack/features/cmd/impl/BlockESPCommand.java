@@ -23,7 +23,6 @@ public class BlockESPCommand extends Command {
         builder.then(literal("reset").executes(context -> {
             ModuleManager.blockESP.selectedBlocks.getValue().clear();
             sendMessage(isRu() ? "BlockESP был очищен!" : "BlockESP got reset.");
-            mc.levelRenderer.resetLevelRenderData();
             return SINGLE_SUCCESS;
         }));
 
@@ -38,8 +37,6 @@ public class BlockESPCommand extends Command {
                 sendMessage(ChatFormatting.RED + (isRu() ? "Такого блока нет!" : "There is no such block!"));
             }
 
-            mc.levelRenderer.resetLevelRenderData();
-
             return SINGLE_SUCCESS;
         })));
 
@@ -53,8 +50,6 @@ public class BlockESPCommand extends Command {
             } else {
                 sendMessage(ChatFormatting.RED + (isRu() ? "Такого блока нет!" : "There is no such block!"));
             }
-
-            mc.levelRenderer.resetLevelRenderData();
 
             return SINGLE_SUCCESS;
         })));

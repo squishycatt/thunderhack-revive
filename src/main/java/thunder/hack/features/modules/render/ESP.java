@@ -173,8 +173,8 @@ public class ESP extends Module {
         }
 
         if (beaconRadius.getValue()) {
-            for (BlockEntity be : StorageEsp.getBlockEntities()) {
-                if (be instanceof BeaconBlockEntity bbe) {
+            for (BlockEntity be : StorageEsp.renderSnapshot()) {
+                if (!be.isRemoved() && be instanceof BeaconBlockEntity bbe) {
                     double x = be.getBlockPos().getX() - mc.gameRenderer.mainCamera().position().x();
                     double y = be.getBlockPos().getY() - mc.gameRenderer.mainCamera().position().y();
                     double z = be.getBlockPos().getZ() - mc.gameRenderer.mainCamera().position().z();

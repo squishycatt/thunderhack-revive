@@ -65,12 +65,14 @@ public class CfgCommand extends Command {
         })));
 
         builder.then(literal("cloudlist").executes(context -> {
-            StringBuilder configs = new StringBuilder("Cloud Configs: \n");
-            for (String str : Objects.requireNonNull(Managers.CONFIG.getCloudConfigs())) {
-                String[] split = str.split(";");
-                configs.append("\n- " + ChatFormatting.BOLD + split[0] + ChatFormatting.RESET + ChatFormatting.GRAY + " author: " + ChatFormatting.RESET + split[1] + ChatFormatting.GRAY + " last updated: " + ChatFormatting.RESET + split[2]);
-            }
-            sendMessage(configs.toString());
+            Managers.ASYNC.run(() -> {
+                StringBuilder configs = new StringBuilder("Cloud Configs: \n");
+                for (String str : Objects.requireNonNull(Managers.CONFIG.getCloudConfigs())) {
+                    String[] split = str.split(";");
+                    configs.append("\n- " + ChatFormatting.BOLD + split[0] + ChatFormatting.RESET + ChatFormatting.GRAY + " author: " + ChatFormatting.RESET + split[1] + ChatFormatting.GRAY + " last updated: " + ChatFormatting.RESET + split[2]);
+                }
+                mc.execute(() -> sendMessage(configs.toString()));
+            });
 
             return SINGLE_SUCCESS;
         }));

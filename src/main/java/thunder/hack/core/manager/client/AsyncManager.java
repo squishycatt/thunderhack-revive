@@ -6,7 +6,7 @@ import meteordevelopment.orbit.EventPriority;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.Entity;
 import thunder.hack.core.Managers;
-import thunder.hack.features.cmd.Command;
+import com.mojang.logging.LogUtils;
 import thunder.hack.core.manager.IManager;
 import thunder.hack.events.impl.EventPostTick;
 import thunder.hack.events.impl.EventSync;
@@ -15,13 +15,15 @@ import thunder.hack.features.modules.Module;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class AsyncManager implements IManager {
     private ClientService clientService = new ClientService();
-    public static ExecutorService executor = Executors.newCachedThreadPool();
+    public static final ScheduledExecutorService executor = Executors.newScheduledThreadPool(4,
+            Thread.ofPlatform().daemon().name("ThunderHack-worker-", 0).factory());
     private volatile Iterable<Entity> threadSafeEntityList = Collections.emptyList();
     private volatile List<AbstractClientPlayer> threadSafePlayersList = Collections.emptyList();
     public final AtomicBoolean ticking = new AtomicBoolean(false);
@@ -69,18 +71,33 @@ public class AsyncManager implements IManager {
     public static class ClientService extends Thread {
         @Override
         public void run() {
-            while (!Thread.currentThread().isInterrupted()) {
+            long lastWarning = 0;
+            while (!isInterrupted()) {
                 try {
                     if (thunder.hack.features.modules.client.ClientSettings.telemetry.getValue()) Managers.TELEMETRY.onUpdate();
                     if (!Module.fullNullCheck()) {
-                        Managers.MODULE.modules.forEach(m -> {
-                            if (m.isEnabled()) m.onThread();
-                        });
-                        Thread.sleep(100);
-                    } else Thread.sleep(250);
-                } catch (Exception exception) {
-                    exception.printStackTrace();
-                    Command.sendMessage(exception.getMessage());
+                        for (var module : Managers.MODULE.modules) {
+                            if (!module.isEnabled()) continue;
+                            try {
+                                module.onThread();
+                            } catch (RuntimeException error) {
+                                if (System.currentTimeMillis() - lastWarning >= 10000) {
+                                    LogUtils.getLogger().warn("Background update failed for " + module.getName(), error);
+                                    lastWarning = System.currentTimeMillis();
+                                }
+                            }
+                        }
+                    }
+                } catch (Exception error) {
+                    if (System.currentTimeMillis() - lastWarning >= 10000) {
+                        LogUtils.getLogger().warn("Background update failed", error);
+                        lastWarning = System.currentTimeMillis();
+                    }
+                }
+                try {
+                    Thread.sleep(mc.level == null ? 250 : 100);
+                } catch (InterruptedException stopped) {
+                    return;
                 }
             }
         }
@@ -92,14 +109,7 @@ public class AsyncManager implements IManager {
     }
 
     public void run(Runnable runnable, long delay) {
-        executor.execute(() -> {
-            try {
-                Thread.sleep(delay);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-            runnable.run();
-        });
+        executor.schedule(runnable, delay, TimeUnit.MILLISECONDS);
     }
 
     public void run(Runnable r) {

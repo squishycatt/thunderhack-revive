@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.NotNull;
 import thunder.hack.events.impl.EventMove;
-import thunder.hack.events.impl.EventSetting;
 import thunder.hack.events.impl.PacketEvent;
 import thunder.hack.features.modules.Module;
 import thunder.hack.features.modules.client.HudEditor;
@@ -40,7 +39,6 @@ public class XRay extends Module {
     }
 
     private final Setting<Plugin> plugin = new Setting<>("Plugin", Plugin.New);
-    public final Setting<Boolean> wallHack = new Setting<>("WallHack", false);
     private final Setting<Boolean> brutForce = new Setting<>("OreDeobf", false);
     private final Setting<Boolean> fast = new Setting<>("Fast", false, v -> brutForce.getValue());
     private final Setting<Integer> delay = new Setting<>("Delay", 25, 1, 100, v -> brutForce.getValue());
@@ -75,15 +73,7 @@ public class XRay extends Module {
         toCheck.addAll(getBlocks());
         all = toCheck.size();
         done = 0;
-        mc.smartCull = false;
-        mc.levelRenderer.resetLevelRenderData();
         area = getArea();
-    }
-
-    @Override
-    public void onDisable() {
-        mc.levelRenderer.resetLevelRenderData();
-        mc.smartCull = true;
     }
 
     @EventHandler
@@ -91,13 +81,6 @@ public class XRay extends Module {
         if (e.getPacket() instanceof ClientboundBlockUpdatePacket pac) {
             debug(((ClientboundBlockUpdatePacket) e.getPacket()).getBlockState().getBlock().getName().getString() + " " + pac.getPos().toString());
             if (isCheckableOre(pac.getBlockState().getBlock()) && !ores.contains(pac.getPos())) ores.add(pac.getPos());
-        }
-    }
-
-    @EventHandler
-    public void onSettingChange(EventSetting e) {
-        if (e.getSetting() == wallHack) {
-            mc.levelRenderer.resetLevelRenderData();
         }
     }
 
