@@ -48,6 +48,9 @@ public class BoatFly extends Module {
     private final Setting<Boolean> slotClick = new Setting<>("ClickSlot", false).addToGroup(advanced);
     private final Setting<Boolean> limit = new Setting<>("Limit", true).addToGroup(advanced);
     private final Setting<Boolean> ongroundpacket = new Setting<>("OnGroundPacket", false).addToGroup(advanced);
+    private final Setting<Boolean> spoofpackets = new Setting<>("SpoofPackets", false).addToGroup(advanced);
+    private final Setting<Float> jitter = new Setting<>("Jitter", .1f, 0f, 10f, v -> spoofpackets.getValue()).addToGroup(advanced);
+    private boolean jitterSwitch;
     private final Setting<Boolean> cancelrotations = new Setting<>("CancelRotations", true).addToGroup(advanced);
     private final Setting<Boolean> cancel = new Setting<>("Cancel", true).addToGroup(advanced);
     private final Setting<Boolean> pause = new Setting<>("Pause", false).addToGroup(advanced);
@@ -207,6 +210,11 @@ public class BoatFly extends Module {
             mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 0, 0, ContainerInput.CLONE, mc.player);
 
 
+        if (spoofpackets.getValue()) {
+            jitterSwitch = !jitterSwitch;
+            Vec3 offset = entity.position().add(0, jitterSwitch ? jitter.getValue() : -jitter.getValue(), 0);
+            sendMovePacket(new ServerboundMoveVehiclePacket(offset, entity.getYRot(), entity.getXRot(), entity.onGround()));
+        }
         ev.cancel();
         ++ticksEnabled;
     }
