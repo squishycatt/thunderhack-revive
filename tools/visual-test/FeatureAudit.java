@@ -73,6 +73,31 @@ public final class FeatureAudit implements FabricClientGameTest {
             mark("16 animation modes and explosion filter passed");
             test.takeScreenshot("hands");
             test.runOnClient(mc -> {
+                var button = new thunder.hack.gui.clickui.ModuleButton(ModuleManager.xray);
+                button.setX(12);
+                button.setY(20);
+                button.setWidth(100);
+                button.setHeight(16);
+                button.setOpen(true);
+                var elements = button.getElements();
+                require(elements.size() > 5, "xray settings test setup");
+                var hidden = elements.get(elements.size() - 1);
+                hidden.setX(12);
+                hidden.setY(100);
+                hidden.setWidth(100);
+                hidden.setHeight(13);
+                try { field(thunder.hack.gui.clickui.AbstractElement.class, "hovered").setBoolean(hidden, true); }
+                catch (IllegalAccessException error) { throw new AssertionError(error); }
+                boolean before = (boolean) hidden.getSetting().getValue();
+                button.setClipBounds(0, 60);
+                button.mouseClicked(20, 104, 0);
+                require((boolean) hidden.getSetting().getValue() == before, "offscreen setting received click");
+                button.setClipBounds(0, 200);
+                button.mouseClicked(20, 104, 0);
+                require((boolean) hidden.getSetting().getValue() != before, "visible setting click");
+            });
+            mark("ClickGUI offscreen setting click isolation passed");
+            test.runOnClient(mc -> {
                 ModuleManager.animations.disable();
                 ModuleManager.extraTab.disable();
                 ModuleManager.aspectRatio.disable();

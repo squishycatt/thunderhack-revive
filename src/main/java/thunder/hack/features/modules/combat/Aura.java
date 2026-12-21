@@ -352,9 +352,12 @@ public class Aura extends Module {
             }
         }
 
-        resolvePlayers();
-        auraLogic();
-        restorePlayers();
+        try {
+            resolvePlayers();
+            auraLogic();
+        } finally {
+            restorePlayers();
+        }
         hitTicks--;
     }
 

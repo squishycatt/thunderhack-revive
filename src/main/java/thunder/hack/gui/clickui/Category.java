@@ -64,6 +64,7 @@ public class Category extends AbstractCategory {
             height1 = (float) ((ModuleManager.clickGui.catHeight.getValue()));
 
         catHeight = AnimationUtility.fast(catHeight, height1, 30f);
+        moduleOffset = Math.clamp(moduleOffset, Math.min(0f, height1 - (float) buttonsHeight), 0f);
 
         Color m1 = HudEditor.getColor(270);
         Color m2 = HudEditor.getColor(0);
@@ -83,12 +84,11 @@ public class Category extends AbstractCategory {
                 if (button instanceof ModuleButton mb && SearchBar.listening && !mb.module.getName().toLowerCase().contains(SearchBar.moduleName.toLowerCase()))
                     continue;
 
-                if (popStack && buttons.getFirst().getY() + moduleOffset < getY() + height) {
-                    button.setY(getY() + height + moduleOffset);
-                } else {
-                    button.setY(getY() + height);
-                    moduleOffset = 0f;
-                }
+                // Advance layout even for rows that are currently outside the viewport.
+                // Otherwise clipped rows can stay stuck at their old expanded positions.
+                if (button instanceof ModuleButton)
+                    button.setOffset(AnimationUtility.fast(button.offsetY, button.target_offset, 20f));
+                button.setY(getY() + height + moduleOffset);
                 button.setX(getX() + 2);
                 button.setWidth(width - 4);
                 button.setHeight(ModuleManager.clickGui.moduleHeight.getValue());
@@ -229,8 +229,7 @@ public class Category extends AbstractCategory {
 
             if (button instanceof ModuleButton mbutton) {
                 if (mbutton.isOpen())
-                    height += 2f;
-                height += mbutton.getElementsHeight();
+                    height += 2f + mbutton.getElementsHeight();
             }
 
             height += button.getHeight();

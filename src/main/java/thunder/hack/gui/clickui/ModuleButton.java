@@ -47,6 +47,8 @@ public class ModuleButton extends AbstractButton {
     private boolean holdbind = false;
     private float clipTop;
     private float clipBottom = Float.POSITIVE_INFINITY;
+    private float visibleTop = Float.NEGATIVE_INFINITY;
+    private float visibleBottom = Float.POSITIVE_INFINITY;
 
     public ModuleButton(Module module) {
         this.module = module;
@@ -95,8 +97,6 @@ public class ModuleButton extends AbstractButton {
 
         float ix = x + 5;
         float iy = y + height / 2f - 3f;
-
-        offsetY = AnimationUtility.fast(offsetY, target_offset, 20f);
 
         float offsetY = 0;
 
@@ -314,7 +314,10 @@ public class ModuleButton extends AbstractButton {
 
         if (open)
             elements.forEach(element -> {
-                if (element.isVisible())
+                float elementTop = element.getY();
+                float elementBottom = elementTop + element.getHeight();
+                if (element.isVisible() && elementBottom >= visibleTop && elementTop <= visibleBottom
+                        && mouseY >= visibleTop && mouseY <= visibleBottom)
                     element.mouseClicked(mouseX, mouseY, button);
             });
     }
@@ -367,6 +370,8 @@ public class ModuleButton extends AbstractButton {
     public void setClipBounds(float top, float bottom) {
         clipTop = top;
         clipBottom = bottom;
+        visibleTop = top;
+        visibleBottom = bottom;
     }
 
     public double getElementsHeight() {
