@@ -13,6 +13,9 @@ abstract class MixinShaderHands {
     @Inject(method = "renderItemInHand", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
             target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher;renderAllFeatures(Lnet/minecraft/client/renderer/SubmitNodeStorage;)V"))
     private void thunderhack$hands(CallbackInfo ci) {
+        var chams = ModuleManager.chams;
+        if (chams.isEnabled() && chams.handItems.getValue())
+            ShaderPass.drawHandsTint(((GameRenderer) (Object) this).mainRenderTarget().getDepthTextureView(), chams.handItemsColor.getValue().getColor());
         var shaders = ModuleManager.shaders;
         if (shaders.isEnabled() && shaders.hands.getValue()) {
             ShaderPass.draw(((GameRenderer) (Object) this).mainRenderTarget().getDepthTextureView(), true);

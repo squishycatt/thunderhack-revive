@@ -8,6 +8,9 @@ import thunder.hack.setting.Setting;
 import thunder.hack.setting.impl.ColorSetting;
 
 public final class Chams extends Module {
+    public final Setting<Boolean> handItems = new Setting<>("HandItems", false);
+    public final Setting<ColorSetting> handItemsColor = new Setting<>("HandItemsColor", new ColorSetting(0x9317DE5D), enabled -> handItems.getValue());
+    public final Setting<Boolean> alternativeBlending = new Setting<>("AlternativeBlending", true);
     public final Setting<Boolean> players = new Setting<>("Players", false);
     public final Setting<Boolean> crystals = new Setting<>("Crystals", false);
     public final Setting<Boolean> playerTexture = new Setting<>("PlayerTexture", true, enabled -> players.getValue());

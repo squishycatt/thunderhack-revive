@@ -70,6 +70,27 @@ public final class ShaderPass {
         }
     }
 
+    public static void drawHandsTint(GpuTextureView mask, int tint) {
+        var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        var device = RenderSystem.getDevice();
+        var encoder = device.createCommandEncoder();
+        if (settings == null) settings = device.createBuffer(() -> "Revive effects", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 144);
+        try (var stack = MemoryStack.stackPush()) {
+            var data = stack.malloc(144);
+            for (int i = 0; i < 6; i++) color(data, tint);
+            data.putFloat(0).putFloat(0).putFloat(1).putFloat(1);
+            data.putFloat(1).putFloat(1).putFloat(1).putFloat(0);
+            data.putFloat(0).putFloat(1).putFloat(target.width).putFloat(target.height);
+            encoder.writeToBuffer(settings.slice(), data.flip());
+        }
+        try (var pass = encoder.createRenderPass(() -> "Revive hand tint", target.getColorTextureView(), Optional.empty())) {
+            pass.setPipeline(PIPELINE);
+            pass.setUniform("Effect", settings);
+            pass.bindTexture("Mask", mask, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            pass.draw(3, 1, 0, 0);
+        }
+    }
+
     public static void close() {
         if (settings != null) settings.close();
         settings = null;

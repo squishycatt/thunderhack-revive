@@ -30,7 +30,7 @@ abstract class MixinChamsCrystal {
                 case Two -> thunder.hack.utility.render.TextureStorage.crystalTexture2;
                 case Three -> texture;
             };
-            collector.submitModel(model, state, poses, RenderTypes.entityTranslucent(texture),
+            collector.submitModel(model, state, poses, chams.alternativeBlending.getValue() ? RenderTypes.energySwirl(texture, 0f, 0f) : RenderTypes.entityTranslucent(texture),
                     light, overlay, chams.crystalTint(), null, outline, crumbling);
             return;
         }

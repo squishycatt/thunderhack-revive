@@ -43,7 +43,7 @@ abstract class MixinChamsPlayer {
                 && state instanceof AvatarRenderState avatar && !avatar.isInvisible) {
             Identifier texture = chams.playerTexture.getValue() && !chams.simple.getValue()
                     ? getTextureLocation(avatar) : Shaders.FLAT_TEXTURE;
-            type = RenderTypes.entityTranslucent(texture);
+            type = chams.alternativeBlending.getValue() ? RenderTypes.energySwirl(texture, 0f, 0f) : RenderTypes.entityTranslucent(texture);
             tint = chams.playerTint(avatar);
         }
         var filter = ModuleManager.noRender;
