@@ -38,6 +38,29 @@ public class XRay extends Module {
         super("XRay", Category.MISC);
     }
 
+    public final Setting<Boolean> wallHack = new Setting<>("WallHack", false);
+    private static volatile java.util.Set<Block> visibleBlocks = java.util.Set.of();
+    public static boolean wallHackActive() { return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium") && thunder.hack.core.manager.client.ModuleManager.xray.isEnabled() && thunder.hack.core.manager.client.ModuleManager.xray.wallHack.getValue(); }
+    public static boolean showBlock(Block block) { return visibleBlocks.contains(block); }
+    private void refreshWallHack() {
+        var selected = new java.util.HashSet<Block>();
+        for (Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) if (isCheckableOre(block)) selected.add(block);
+        visibleBlocks = java.util.Set.copyOf(selected);
+        if (mc.level != null && net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium")) {
+            var section = net.minecraft.core.SectionPos.of(mc.player.blockPosition());
+            int distance = mc.options.getEffectiveRenderDistance() + 1;
+            mc.level.setSectionRangeDirty(section.x() - distance, mc.level.getMinSectionY(), section.z() - distance,
+                    section.x() + distance, mc.level.getMaxSectionY() - 1, section.z() + distance);
+        }
+    }
+    @EventHandler public void onWallSetting(thunder.hack.events.impl.EventSetting event) {
+        if (event.getSetting() == wallHack && wallHack.getValue() && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium"))
+            sendMessage("WallHack currently requires Sodium 0.9.4 for Minecraft 26.2");
+        if (event.getSetting() == wallHack || event.getSetting() == diamond || event.getSetting() == gold || event.getSetting() == iron || event.getSetting() == emerald || event.getSetting() == redstone || event.getSetting() == lapis || event.getSetting() == coal || event.getSetting() == quartz || event.getSetting() == netherite || event.getSetting() == water || event.getSetting() == lava)
+            if (isEnabled()) refreshWallHack();
+    }
+    @Override public void onDisable() { if (wallHack.getValue()) refreshWallHack(); }
+
     private final Setting<Plugin> plugin = new Setting<>("Plugin", Plugin.New);
     private final Setting<Boolean> brutForce = new Setting<>("OreDeobf", false);
     private final Setting<Boolean> fast = new Setting<>("Fast", false, v -> brutForce.getValue());
@@ -67,6 +90,10 @@ public class XRay extends Module {
 
     @Override
     public void onEnable() {
+        if (wallHack.getValue()) {
+            if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium")) sendMessage("WallHack currently requires Sodium 0.9.4 for Minecraft 26.2");
+            refreshWallHack();
+        }
         ores.clear();
         toCheck.clear();
         checked.clear();
