@@ -144,6 +144,10 @@ public class ClickGUI extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        if (ModuleManager.clickGui.blur.getValue() && mc.level != null && mc.gui.overlay() == null
+                && mc.options.getMenuBackgroundBlurriness() > 0) {
+            context.blurBeforeThisStratum();
+        }
         Render2DEngine.beginFrame(context);
         try {
             drawScreen(context, mouseX, mouseY, delta);
@@ -154,7 +158,7 @@ public class ClickGUI extends Screen {
 
     @Override
     public void extractBlurredBackground(GuiGraphicsExtractor context) {
-        // The 26.2 post-process blur is intentionally disabled for this screen.
+        // Blur is requested once at the beginning of extractRenderState.
     }
 
     private void drawScreen(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {

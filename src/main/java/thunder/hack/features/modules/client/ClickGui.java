@@ -16,6 +16,7 @@ public class ClickGui extends Module {
     public final Setting<TextSide> textSide = new Setting<>("TextSide", TextSide.Left);
     public final Setting<scrollModeEn> scrollMode = new Setting<>("ScrollMode", scrollModeEn.Old);
     public final Setting<Integer> catHeight = new Setting<>("CategoryHeight", 300, 100, 720, v -> scrollMode.is(scrollModeEn.New));
+    public final Setting<Boolean> blur = new Setting<>("Blur", true);
     public final Setting<Boolean> descriptions = new Setting<>("Descriptions", true);
     public final Setting<Boolean> tips = new Setting<>("Tips", true);
     public final Setting<Boolean> pauseBaritone = new Setting<>("PauseBaritone", false);
