@@ -12,6 +12,19 @@ import java.util.List;
 
 @Mixin(Entity.class)
 public abstract class MixinEntity implements IEntity {
+    @org.spongepowered.asm.mixin.Shadow private net.minecraft.world.phys.AABB bb;
+    @org.spongepowered.asm.mixin.injection.Inject(method="getBoundingBox", at=@org.spongepowered.asm.mixin.injection.At("HEAD"), cancellable=true)
+    private void thunderhack$hitBoxes(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.phys.AABB> result) {
+        var client = net.minecraft.client.Minecraft.getInstance();
+        var entity = (net.minecraft.world.entity.Entity) (Object) this;
+        if (client.player == null || client.level == null || entity.level() != client.level || entity == client.player) return;
+        if (thunder.hack.core.manager.client.ModuleManager.hitBox.isEnabled()
+                && (!thunder.hack.core.manager.client.ModuleManager.aura.isEnabled() || thunder.hack.features.modules.combat.HitBox.affectToAura.getValue()))
+            result.setReturnValue(bb.inflate(thunder.hack.features.modules.combat.HitBox.XZExpand.getValue() / 2f,
+                    thunder.hack.features.modules.combat.HitBox.YExpand.getValue() / 2f,
+                    thunder.hack.features.modules.combat.HitBox.XZExpand.getValue() / 2f));
+    }
+
     @Unique
     private final List<Trails.Trail> thunderhack$trails = new ArrayList<>();
 
