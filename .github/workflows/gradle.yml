@@ -13,7 +13,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions: write-all
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -33,11 +34,19 @@ jobs:
       - name: Remove *-sources.jar
         run: rm ./build/libs/*-sources.jar || true
 
-      - uses: "0xDylan/action-auto-releases-n20@v1.1"
-        with:
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          automatic_release_tag: "latest"
-          prerelease: false
-          title: "Latest Build (26.2)"
-          files: |
-            ./build/libs/*.jar
+      - name: Publish latest release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release edit latest \
+              --title "Latest Build (26.2)" \
+              --notes "Automated Fabric 26.2 build from the main branch."
+            gh release upload latest ./build/libs/*.jar --clobber
+          else
+            gh release create latest \
+              --title "Latest Build (26.2)" \
+              --notes "Automated Fabric 26.2 build from the main branch." \
+              ./build/libs/*.jar
+          fi
