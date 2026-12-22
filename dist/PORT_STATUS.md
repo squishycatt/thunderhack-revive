@@ -67,3 +67,98 @@ The existing `MainMenuScreen` was not connected to the client title screen. Adde
 ## Aura, NoSlow and AutoCrystal review
 
 Compared these module sources with the local 1.21 checkout and checked their current call sites. NoSlow retains its food, shield, projectile and hand filters and applies the Matrix3 input adjustment through the 26.2 input API. Aura's packet interception now targets `ServerboundInteractPacket`, which is the interaction-only packet in 26.2; attacks use the separate `ServerboundAttackPacket`, so Aura does not cancel its own attacks. Remote-player resolver modes remain guarded and skip players until a compatible 26.2 interpolation-history mixin is implemented; the old 1.21 mixin refers to interpolation fields removed in 26.2. AutoCrystal uses the new `ServerboundAttackPacket` for crystal attacks and compiles against the current placement/container APIs. Restored the original IDPredict setting using 26.2 spawn entity IDs and `ServerboundAttackPacket(int)`; the old reflective packet mutation is gone. IDPredict behavior was not verified against a server. Functional combat behavior for Aura, NoSlow and AutoCrystal was not verified in multiplayer.
+
+## 1.7.0-beta.2 for Fabric 26.2
+
+The registry grows from 218 to 221 of the original 230 modules. Chams tints the submitted player and crystal models using the 26.2 renderer. Player textures can be kept or replaced by a flat color. Friends can use their own color. The legacy hand tint, crystal styles, bob control and blend settings are not included.
+
+NoServerRotate preserves the local camera angle after Minecraft applies and acknowledges the teleport. AutoAuth recognizes system prompts with a `/login <password>` or `/register <password> <password>` form, including their short aliases. Configure `THUNDERHACK_AUTH_SERVER` and `THUNDERHACK_AUTH_PASSWORD` in the launcher environment and enable the module. The server address must match the one in the server entry exactly. Registration is opt-in. Credentials are excluded from the mod's settings and logs.
+
+This release intentionally excludes `BowPop`, `ChorusExploit`, `EbatteSratte`, `NoCommentExploit`, `PacketFly`, `Regen`, `Spammer`, `UnHook` and `Velocity`. The remaining legacy source files for UnHook and Velocity and the two accessors used only by Velocity were removed from the current source tree.
+
+The startup menu and credits now use a flat gradient. The first client run exposed a crash when the loading overlay and the menu both requested blur in the same frame. Older settings files now retain defaults for missing keys.
+
+On Java 25 with Fabric Loader 0.20.1, the isolated client test opened the custom menu, entered a disposable single-player world, rendered tinted player and crystal models, preserved camera angles across a teleport and turned off Chams, NoServerRotate, AutoAuth and Trails without a crash. AutoAuth was exercised without credentials. Authentication on a server was not tested.
+
+## 1.7.0-beta.3 visual review
+
+- ClickGUI fits the category panels into the current window width. The keyboard bind now also closes it and leaves active fields and bind editors in control of their input. The help fits on one line.
+- ThunderGui scales to the available viewport. The HUD editor and ThunderGui use no background blur. The credits screen shows the project attribution without a remote contributor list.
+- NameTags suppresses the vanilla label when its own player label is shown. JumpCircle and TargetHud read external images only in Custom mode. The packaged PNGs decode successfully.
+- FakePlayer assigns a local entity ID before adding the preview player to the world. WorldTweaks now applies its fog settings in the atmospheric render state.
+- XRay and BlockESP commands no longer reset the entire world renderer. BlockESP uses the shared Minecraft worker pool and ignores results from an old world or a previous activation. XRay's unused WallHack toggle was removed.
+
+The visual checks cover default settings, selected scene fixtures and GUI interactions. They do not measure FPS or validate every setting, special event or multiplayer renderer. Some legacy settings still lack their original render hooks. For example, NoRender's Bossbar and SignText switches are not connected in this port.
+
+The completed Fabric test used Java 25 with Sodium, Sodium Extra, EntityCulling and Lithium. It enabled and disabled 69 render and HUD modules, opened the title, credits and HUD editor, and opened ThunderGui through its module. ClickGUI rendered expanded settings and closed through Escape and its keyboard bind. All six panels fit at 854 × 480. The custom player label, atmospheric fog and TargetESP particles were checked in an isolated single-player scene. The process exited cleanly.
+
+## 1.7.0-beta.4 visual fixes
+
+- BlockESP caches matches per loaded chunk section, skips sections whose palettes contain no matches and limits scanning to 48 palette checks and two full sections per tick. Block updates refresh the affected cache entries. Rendering visits sections with matches.
+- StorageEsp shares one container snapshot across frames and refreshes it every five game ticks. Container searches use the player's actual chunk at negative coordinates.
+- NoRender applies Bossbar, SignText and NoWeather to the 26.2 renderer. NoWeather hides rain and snow visuals.
+- Tooltips opens a read-only shulker preview with a middle click in a container screen. Escape closes the preview and leaves the inventory open.
+- Shaders offers independently configurable outlines and solid or pulsing fill on players and end crystals through the 26.2 entity renderer. Default, Smoke, Gradient, Snow and Fade use a 26.2 fullscreen pipeline with independent hand and entity settings. The hand mask uses the first-person depth buffer. The effect uses bounded edge sampling with a maximum line width of 16 pixels.
+
+The isolated 26.2 client with Sodium, Sodium Extra, EntityCulling and Lithium ran all five modes on a crystal and first-person hand. The test checked cache updates after removing and placing blocks, weather suppression and restoration, shulker slot positions and Escape handling. Screenshots cover the sign, boss bar, effects and inventory. No multiplayer or frame-rate benchmark was performed.
+
+
+## 1.7.0-beta.9 — продолжение переноса
+
+Подключены настройки Media Skin Protect и Nick Protect, в том числе подмена имён в системных сообщениях. Вернуты CustomBob, IgnoreBots в LogoutSpots, уменьшение лодок HideBoat и фильтры NoSlow для песка душ, мёда, ягодного куста и блока слизи. Маскировка системного сообщения преобразует его в обычный текст, поэтому исходное форматирование такого сообщения теряется.
+
+На Java 25 тестовый клиент с Sodium, Sodium Extra, Lithium и EntityCulling открыл временный мир и завершил существующий сценарий без ошибки. Этот сценарий не проверяет все перечисленные переключатели и не проверяет сетевое поведение. Режимы моделей PopChams и LogoutSpots и остальные отсутствующие функции 1.21 ещё требуют переноса.
+
+
+## 1.7.0-beta.10 — модели PopChams и LogoutSpots
+
+В PopChams добавлены модели игроков, режимы Simple и Textured, прозрачность, движение, вращение и внешний слой. LogoutSpots поддерживает Chams, TexturedChams и Box. Игровая сцена с подставным игроком подтвердила появление окрашенной модели PopChams и завершилась без вылета. Эффект использует стандартное смешивание 26.2, поэтому его внешний вид может отличаться от оригинального эффекта. LogoutSpots при выходе игрока с настоящего сервера и все варианты настроек не проверены.
+
+
+## 1.7.0-beta.11 — NoSlow
+
+Подключено управление скольжением на льду и слизи для локального игрока. Поведение не проверено в многопользовательской игре. Остальные неперенесённые функции 1.21 сохраняются как незавершённые.
+
+
+## 1.7.0-beta.12 — BoatFly и ElytraRecast
+
+Возвращены настройки SpoofPackets и Jitter в BoatFly и настройки Exploit и AllowBroken в ElytraRecast. Режимы ElytraRecast включены и переключены в тестовом одиночном мире без вылета. Полёт, работа повреждённых элитр и поведение пакетов лодки на сервере не проверены. Перенос всех возможностей оригинала не завершён.
+
+
+## 1.7.0-beta.13 — размытие ClickGUI
+
+В ClickGUI возвращён переключатель Blur. Размытие использует встроенный параметр Minecraft «Menu Background Blurriness» и не запускается во время загрузочного оверлея. При значении 0 в настройках игры эффект отключён. Проверен отдельный клиент с Sodium, Lithium и EntityCulling на Intel HD 4600, включая открытие ClickGUI, закрытие через Escape и несколько повторных закрытий через P. Снимок экрана подтверждает размытие. Измерение FPS не проводилось. Полный перенос остальных функций оригинала не завершён.
+
+
+## 1.7.0-beta.14 — XRay WallHack
+
+В beta.14 WallHack работал только с Sodium 0.9.4, выбранная руда в темноте была плохо видна, жидкости и рендерер без Sodium не поддерживались. Эти ограничения устранены в beta.17 для Sodium 0.9.4 и Fabric/Indigo; проверены яркость руды, вода, лава и восстановление после выключения. Другие версии Sodium и альтернативные рендереры отдельно не проверялись.
+
+
+## 1.7.0-beta.15 — Chams
+
+Возвращены HandItems, HandItemsColor и AlternativeBlending. Для рук и предметов используется цветовой проход по маске глубины, полученной во время отрисовки от первого лица. Для игроков и кристаллов альтернативное смешивание использует стандартный энергетический слой 26.2, поэтому результат может отличаться от оригинала 1.21. В тестовом мире с Sodium проверены окрашивание предмета, оба режима смешивания кристалла, совместное включение Shaders и возврат исходной картинки после выключения. Другие предметы, игроки и многопользовательская игра отдельно не проверялись. Полный перенос остальных функций оригинала не завершён.
+
+
+## 1.7.0-beta.16 — HitBoxes
+
+Подключено увеличение хитбоксов других сущностей на стороне клиента с учётом XZExpand, YExpand и AffectToAura. Как в оригинале, изменение затрагивает обращения к хитбоксу клиента, включая расчёты столкновений. Собственный игрок и локальный сервер не изменяются. В тестовом мире проверены размеры подставного игрока, исключение собственного игрока и восстановление размеров после выключения. Поведение на удалённых серверах не проверялось.
+
+## 1.7.0-beta.17 — XRay, резолверы Aura и OptiFine Cape
+
+WallHack теперь показывает выбранные блоки с полной яркостью и скрывает остальные блочные модели в Sodium 0.9.4 и стандартном Fabric/Indigo рендерере. Добавлен отдельный фильтр воды и лавы. Изолированные игровые сцены проверили алмазную руду, воду и лаву за камнем, их выбор по отдельности и восстановление после выключения. Другие версии Sodium и альтернативные рендереры отдельно не проверялись.
+
+Вернуты режимы Aura Resolver Predictive, Advantage и BackTrack через историю интерполяции игроков 26.2. Тест проверил вычисленные позиции и восстановление координат после каждого режима. Поведение атаки и компенсация задержки на удалённом сервере не проверялись.
+
+OptiFine Capes получает текстуры через HTTPS в ограниченном фоновом пуле и применяет их к накидке и элитрам. Проверены подставная текстура и загрузка публичной накидки. При недоступности OptiFine используется исходный скин. Список пользователей обновляется по имени из профиля.
+
+Исправлена обработка кликов в раскрытом модуле ClickGUI: настройка за видимой границей прокручиваемой категории больше не получает клик. Это устраняет ложное ощущение, что нижние параметры исчезли или пропали при открытии конфигурации. Полный интерактивный GUI сценарий со всеми модулями ещё не проверен.
+
+
+## 1.7.0-beta.18 — AntiAim и AutoCrystal
+
+В AntiAim исправлен `AllowInteract`: он теперь приостанавливает изменение углов при удержании атаки или использования. Раньше проверка атаки была продублирована, поэтому использование предмета не учитывалось.
+
+В AutoCrystal флаг завершённого поворота теперь учитывает pitch вместе с yaw. До установки выполняется проверка луча на целевой блок; это предотвращает попытку установки до доведения углов и при несовпадении прицела с блоком. Идентификатор последней сущности сделан `volatile`, так как обновляется обработчиком сетевых пакетов и читается игровым потоком при IDPredict. Multiplayer сценарий установки/атаки и серверные варианты ротации после изменения не проверялись. Ручная настройка Extrapolation сохранена; автоматический Smart прогноз отсутствует, как и в исходнике 1.21.
+
+На текущий момент в ModuleManager зарегистрирован 221 модуль из 230 в исходнике 1.21. Не перенесены девять модулей: `BowPop`, `ChorusExploit`, `EbatteSratte`, `NoCommentExploit`, `PacketFly`, `Regen`, `Spammer`, `UnHook`, `Velocity`. Чистая сборка beta.18 успешна, проверка JAR подтвердила 221 зарегистрированный модуль. Игровой сценарий с Sodium завершился успешно, включая существующие проверки ClickGUI и визуальных модулей; он не проверяет сетевое поведение AutoCrystal и физическое нажатие кнопки Use в AntiAim.

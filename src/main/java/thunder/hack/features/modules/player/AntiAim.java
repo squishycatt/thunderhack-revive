@@ -31,7 +31,7 @@ public class AntiAim extends Module {
 
     @EventHandler(priority = 99)
     public void onSync(EventSync e) {
-        if(allowInteract.getValue() && (mc.options.keyAttack.isDown() || mc.options.keyAttack.isDown())) return;
+        if (allowInteract.getValue() && (mc.options.keyAttack.isDown() || mc.options.keyUse.isDown())) return;
         double gcdFix = (Math.pow(mc.options.sensitivity().get() * 0.6 + 0.2, 3.0)) * 1.2;
         if (yawMode.getValue() != Mode.None) {
             mc.player.setYRot((float) (rotationYaw - (rotationYaw - mc.player.getYRot()) % gcdFix));

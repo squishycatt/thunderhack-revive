@@ -197,7 +197,8 @@ public class AutoCrystal extends Module {
     private boolean rotated, rotating, facePlacing, placedOnSpawn;
 
     private long confirmTime;
-    private long currentId;
+    // Updated by the network packet handler and read by the client thread during ID prediction.
+    private volatile long currentId;
 
     private long calcTime;
 
@@ -423,7 +424,8 @@ public class AutoCrystal extends Module {
             float clampedYawDelta = Mth.clamp(Mth.abs(yawDelta), -yawStepVal, yawStepVal);
             float clampedPitchDelta = Mth.clamp(pitchDelta, -45, 45);
 
-            rotated = Mth.abs(yawDelta) <= yawStepVal || !yawStep.getValue().isEnabled();
+            rotated = (Mth.abs(yawDelta) <= yawStepVal || !yawStep.getValue().isEnabled())
+                    && Mth.abs(pitchDelta) <= 45f;
 
             float newYaw = rotationYaw + (yawDelta > 0 ? clampedYawDelta : -clampedYawDelta);
             float newPitch = Mth.clamp(rotationPitch + clampedPitchDelta, -90.0F, 90.0F);
@@ -703,8 +705,10 @@ public class AutoCrystal extends Module {
             if (packetRotate) {
                 float[] angle = InteractionUtility.calculateAngle(bhr.getLocation());
                 sendPacket(new ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), angle[0], angle[1], mc.player.onGround(), mc.player.horizontalCollision));
-            } else if (!rotated && !rotate.getValue().needSeparate()) // TODO check ray trace
+            } else if (!rotate.getValue().needSeparate()
+                    && (!rotated || !Managers.PLAYER.isLookingAtBox(rotationYaw, rotationPitch, bhr.getBlockPos()))) {
                 return;
+            }
         }
 
 
