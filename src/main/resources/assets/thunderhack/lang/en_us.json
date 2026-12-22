@@ -203,6 +203,7 @@
   "descriptions.client.thundergui": "Another variant of gui.",
   "descriptions.client.waypoints": "Renders specified waypoints.",
   "descriptions.client.soundfx": "Changes different sounds in the game.",
+  "descriptions.client.unhook": "Turns off all modules and hides client traces.",
 
   "descriptions.commands.bind": "Add bind to module.",
   "descriptions.commands.cfg": "Select/save a config.",

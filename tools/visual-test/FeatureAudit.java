@@ -7,11 +7,25 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.core.particles.ExplosionParticleInfo;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.world.entity.PositionMoveRotation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import thunder.hack.core.manager.client.ModuleManager;
 import thunder.hack.gui.mainmenu.MainMenuScreen;
+import thunder.hack.injection.accesors.IExplosionS2CPacket;
+import thunder.hack.injection.accesors.IPlayerPositionLookS2CPacket;
+import thunder.hack.injection.accesors.ISPacketEntityVelocity;
+import java.util.Optional;
+import java.util.Set;
 
 public final class FeatureAudit implements FabricClientGameTest {
     private static void require(boolean passed, String message) {
@@ -46,6 +60,31 @@ public final class FeatureAudit implements FabricClientGameTest {
         test.waitForScreen(MainMenuScreen.class);
         try (var world = test.worldBuilder().create()) {
             test.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null);
+            test.runOnClient(mc -> {
+                require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.combat.BowPop), "BowPop registered");
+                require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.misc.ChorusExploit), "ChorusExploit registered");
+                require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.misc.EbatteSratte), "EbatteSratte registered");
+                require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.misc.NoCommentExploit), "NoCommentExploit registered");
+                require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.movement.PacketFly), "PacketFly registered");
+                require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.misc.Spammer), "Spammer registered");
+                require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.client.UnHook), "UnHook registered");
+                require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.movement.Velocity), "Velocity registered");
+
+                var motion = new ClientboundSetEntityMotionPacket(0, new Vec3(1, 2, 3));
+                ((ISPacketEntityVelocity) (Object) motion).setMovement(new Vec3(4, 5, 6));
+                require(motion.movement().equals(new Vec3(4, 5, 6)), "entity motion accessor");
+
+                var rotation = new PositionMoveRotation(Vec3.ZERO, Vec3.ZERO, 0, 0);
+                var position = new ClientboundPlayerPositionPacket(1, rotation, Set.of());
+                ((IPlayerPositionLookS2CPacket) (Object) position).setChange(position.change().withRotation(10, 20));
+                require(position.change().yRot() == 10 && position.change().xRot() == 20, "position accessor");
+
+                var explosion = new ClientboundExplodePacket(Vec3.ZERO, 1f, 0, Optional.of(new Vec3(1, 2, 3)),
+                        ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE,
+                        WeightedList.of(new ExplosionParticleInfo(ParticleTypes.EXPLOSION, 1f, 1f)));
+                ((IExplosionS2CPacket) (Object) explosion).setPlayerKnockback(Optional.empty());
+                require(explosion.playerKnockback().isEmpty(), "explosion accessor");
+            });
             var server = world.getServer();
             server.runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
             test.waitTicks(15);

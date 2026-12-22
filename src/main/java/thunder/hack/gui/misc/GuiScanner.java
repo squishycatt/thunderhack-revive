@@ -1,0 +1,150 @@
+package thunder.hack.gui.misc;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import thunder.hack.core.manager.client.ModuleManager;
+import thunder.hack.features.modules.misc.NoCommentExploit;
+import thunder.hack.gui.font.FontRenderers;
+import thunder.hack.utility.render.Render2DEngine;
+
+import java.awt.*;
+import java.util.ArrayList;
+
+import static thunder.hack.features.modules.Module.mc;
+
+public class GuiScanner extends Screen {
+    public static boolean neartrack = false;
+    public static boolean track = false;
+    public static boolean busy = false;
+
+    public ArrayList<NoCommentExploit.Cout> consoleout = new ArrayList<>();
+
+    int radarx, radary, radarx1, radary1, centerx, centery, consolex, consoley, consolex1, consoley1, hovery, hoverx, searchx, searchy, wheely;
+
+    public GuiScanner() {
+        super(Component.nullToEmpty("GuiScanner"));
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        if (mc.player == null)
+            return;
+
+        Render2DEngine.beginFrame(context);
+        try {
+            drawScreen(context, mouseX, mouseY);
+        } finally {
+            Render2DEngine.endFrame();
+        }
+    }
+
+    private void drawScreen(GuiGraphicsExtractor context, int mouseX, int mouseY) {
+        int scaledWidth = mc.getWindow().getGuiScaledWidth();
+        int scaledHeight = mc.getWindow().getGuiScaledHeight();
+
+        radarx = scaledWidth / 8;
+        radarx1 = ((scaledWidth * 5) / 8);
+        radary = (scaledHeight / 2) - ((radarx1 - radarx) / 2);
+        radary1 = (scaledHeight / 2) + ((radarx1 - radarx) / 2);
+
+        centerx = (radarx + radarx1) / 2;
+        centery = (radary + radary1) / 2;
+
+        consolex = (int) ((scaledWidth * 5.5f) / 8f);
+        consolex1 = (scaledWidth - 50);
+        consoley = radary;
+        consoley1 = radary1 - 50;
+
+        var pose = context.pose();
+
+        Render2DEngine.drawRectDumbWay(pose, consolex, consoley, consolex1, consoley1, new Color(0xF70C0C0C, true));
+        Render2DEngine.drawRectDumbWay(pose, consolex, consoley1 + 3, consolex1, consoley1 + 17, new Color(0xF70C0C0C, true));
+        FontRenderers.monsterrat.drawString(pose, "cursor pos: " + hoverx * 64 + "x" + "  " + hovery * 64 + "z", consolex + 4, consoley1 + 6, -1);
+
+        if (!track) {
+            Render2DEngine.drawRectDumbWay(pose, consolex, consoley1 + 20, consolex1, consoley1 + 35, new Color(0xF70C0C0C, true));
+            FontRenderers.monsterrat.drawString(pose, "tracker off", consolex + 4, consoley1 + 26, -1);
+        } else {
+            Render2DEngine.drawRectDumbWay(pose, consolex, consoley1 + 20, consolex1, consoley1 + 35, new Color(0xF75E5E5E, true));
+            FontRenderers.monsterrat.drawString(pose, "tracker on", consolex + 4, consoley1 + 26, -1);
+        }
+
+        Render2DEngine.drawRectDumbWay(pose, consolex, consoley1 + 38, consolex1, consoley1 + 53, new Color(0xF70C0C0C, true));
+        FontRenderers.monsterrat.drawString(pose, "clear console", consolex + 4, consoley1 + 42, -1);
+
+        Render2DEngine.drawRectDumbWay(pose, radarx, radary, radarx1, radary1, new Color(0xE0151515, true));
+
+        for (NoCommentExploit.Dot point : new ArrayList<>(NoCommentExploit.dots)) {
+            if (point.type() == NoCommentExploit.DotType.Searched) {
+                Render2DEngine.drawRectDumbWay(pose,
+                        (point.posX() / 4f) + centerx, (point.posY() / 4f) + centery,
+                        ((point.posX() / 4f) + (radarx1 - radarx) / 300f) + centerx,
+                        ((point.posY() / 4f) + (radary1 - radary) / 300f) + centery,
+                        new Color(0xE7A8A8A8, true));
+            } else {
+                Render2DEngine.drawRectDumbWay(pose,
+                        (point.posX() / 4f) + centerx, (point.posY() / 4f) + centery,
+                        ((point.posX() / 4f) + (radarx1 - radarx) / 300f) + centerx,
+                        ((point.posY() / 4f) + (radary1 - radary) / 300f) + centery,
+                        new Color(0x3CE708));
+            }
+        }
+
+        Render2DEngine.drawRectDumbWay(pose, centerx - 1f, centery - 1f, centerx + 1f, centery + 1f, new Color(0xFF0303));
+        Render2DEngine.drawRectDumbWay(pose,
+                (float) ((mc.player.getX() / 16 / 4f) + centerx),
+                (float) ((mc.player.getZ() / 16 / 4f) + centery),
+                (float) (((mc.player.getX() / 16 / 4f) + (radarx1 - radarx) / 300f) + centerx),
+                (float) (((mc.player.getZ() / 16 / 4f) + (radary1 - radary) / 300f) + centery),
+                new Color(0x0012FF));
+
+        if (mouseX > radarx && mouseX < radarx1 && mouseY > radary && mouseY < radary1) {
+            hoverx = mouseX - centerx;
+            hovery = mouseY - centery;
+        }
+
+        Render2DEngine.addWindow(pose, consolex, consoley, consolex1, consoley1 - 10, 1f);
+        try {
+            for (NoCommentExploit.Cout out : new ArrayList<>(consoleout)) {
+                FontRenderers.monsterrat.drawString(pose, out.out(), consolex + 4, consoley + 6 + (out.posY() * 11) + wheely, -1);
+            }
+        } finally {
+            Render2DEngine.popWindow();
+        }
+
+        FontRenderers.monsterrat.drawString(pose, "X+", radarx1 + 5, centery, -1);
+        FontRenderers.monsterrat.drawString(pose, "X-", radarx - 15, centery, -1);
+        FontRenderers.monsterrat.drawString(pose, "Y+", centerx, radary1 + 5, -1);
+        FontRenderers.monsterrat.drawString(pose, "Y-", centerx, radary - 8, -1);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        if (mouseX > radarx && mouseX < radarx1 && mouseY > radary && mouseY < radary1) {
+            busy = true;
+            searchx = (int) (mouseX - centerx);
+            searchy = (int) (mouseY - centery);
+            ModuleManager.noCommentExploit.rerun(searchx * 64, searchy * 64);
+            consoleout.add(new NoCommentExploit.Cout(ModuleManager.noCommentExploit.couti, "Selected pos " + searchx * 65 + "x " + searchy * 64 + "z "));
+            ++ModuleManager.noCommentExploit.couti;
+        }
+        if (mouseX > consolex && mouseX < consolex1 && mouseY > consoley1 + 20 && mouseY < consoley1 + 36)
+            track = !track;
+        if (mouseX > consolex && mouseX < consolex1 && mouseY > consoley1 + 38 && mouseY < consoley1 + 53) {
+            ModuleManager.noCommentExploit.couti = 1;
+            consoleout.clear();
+        }
+
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        wheely += (int) (verticalAmount * 5D);
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+}

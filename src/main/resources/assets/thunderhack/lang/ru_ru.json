@@ -203,6 +203,7 @@
   "descriptions.client.thundergui": "Еще один вариант графического интерфейса.",
   "descriptions.client.waypoints": "Отображает вейпоинты.",
   "descriptions.client.soundfx": "Изменяет разные звуки в игре.",
+  "descriptions.client.unhook": "Выключает все модули и скрывает следы клиента.",
 
   "descriptions.commands.bind": "Добавить бинд к модулю.",
   "descriptions.commands.cfg": "Выбрать/сохранить конфигурацию.",

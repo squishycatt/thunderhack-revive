@@ -67,6 +67,9 @@
     "accesors.IPlayerInteractBlockC2SPacket",
     "accesors.IPlayerMoveC2SPacket",
     "accesors.ISignEditScreen",
+    "accesors.ISPacketEntityVelocity",
+    "accesors.IExplosionS2CPacket",
+    "accesors.IPlayerPositionLookS2CPacket",
     "accesors.IWorldRenderer"
   ],
   "injectors": {

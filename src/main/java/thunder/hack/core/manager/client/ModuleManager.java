@@ -28,6 +28,14 @@ public class ModuleManager implements IManager {
     public List<Module> sortedModules = new ArrayList<>();
     public List<Integer> activeMouseKeys = new ArrayList<>();
 
+    public static UnHook unHook = new UnHook();
+    public static BowPop bowPop = new BowPop();
+    public static ChorusExploit chorusExploit = new ChorusExploit();
+    public static EbatteSratte ebatteSratte = new EbatteSratte();
+    public static NoCommentExploit noCommentExploit = new NoCommentExploit();
+    public static PacketFly packetFly = new PacketFly();
+    public static Spammer spammer = new Spammer();
+    public static Velocity velocity = new Velocity();
     public static PenisESP penisESP = new PenisESP();
     public static AntiPacketException antiPacketException = new AntiPacketException();
     public static LevitationControl levitationControl = new LevitationControl();
@@ -295,6 +303,11 @@ public class ModuleManager implements IManager {
     }
 
     public void onLoad(String category) {
+        try {
+            ThunderHack.EVENT_BUS.unsubscribe(unHook);
+        } catch (Exception ignored) {
+        }
+        unHook.setEnabled(false);
 
         modules.sort(Comparator.comparing(Module::getName));
 

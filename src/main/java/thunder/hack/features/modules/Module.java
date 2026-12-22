@@ -9,6 +9,7 @@ import thunder.hack.ThunderHack;
 import thunder.hack.core.Managers;
 import thunder.hack.core.manager.client.CommandManager;
 import thunder.hack.core.manager.client.ModuleManager;
+import thunder.hack.features.modules.client.UnHook;
 import thunder.hack.gui.notification.Notification;
 import thunder.hack.features.modules.client.ClientSettings;
 import thunder.hack.features.modules.client.Windows;
@@ -122,9 +123,10 @@ public abstract class Module {
     }
 
     public void enable() {
+        if (!(this instanceof UnHook))
             enabled.setValue(true);
 
-        if (!fullNullCheck() || (this instanceof Windows))
+        if (!fullNullCheck() || (this instanceof UnHook) || (this instanceof Windows))
             onEnable();
 
         if (isOn()) ThunderHack.EVENT_BUS.subscribe(this);
@@ -215,7 +217,8 @@ public abstract class Module {
     }
 
     public static boolean fullNullCheck() {
-        return mc == null || mc.player == null || mc.level == null;
+        return mc == null || mc.player == null || mc.level == null
+                || (ModuleManager.unHook != null && ModuleManager.unHook.isEnabled());
     }
 
     public String getName() {
@@ -304,7 +307,7 @@ public abstract class Module {
     }
 
     public boolean isKeyPressed(int button) {
-        if (button == -1)
+        if (button == -1 || (ModuleManager.unHook != null && ModuleManager.unHook.isEnabled()))
             return false;
 
         if (Managers.MODULE.activeMouseKeys.contains(button)) {

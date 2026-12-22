@@ -39,6 +39,11 @@ public class MixinClientPlayNetworkHandler {
 
     @Inject(method = "sendChat", at = @At("HEAD"), cancellable = true)
     private void sendChatMessageHook(@NotNull String message, CallbackInfo ci) {
+        if (ModuleManager.unHook.isEnabled() && message.equals(String.valueOf(ModuleManager.unHook.code))) {
+            ModuleManager.unHook.disable();
+            ci.cancel();
+            return;
+        }
 
         int length = Managers.COMMAND.prefixLength(message);
         if (length == 0) return;
