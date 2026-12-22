@@ -51,8 +51,9 @@ See [PORT_STATUS.md](PORT_STATUS.md) for the current port coverage and known lim
 
 Discord: **danyajojo**
 
+Пишите свои проблемы с читом в github issues,буду чекать и фиксить по возможности
+
+
 
 
 Co-authored-by: Codex <noreply@openai.com>
-
-Пишите свои проблемы с читом в github issues,буду чекать и фиксить по возможности
