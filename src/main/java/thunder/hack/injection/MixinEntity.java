@@ -68,9 +68,12 @@ public abstract class MixinEntity implements IEntity {
     }
 
     @org.spongepowered.asm.mixin.injection.Inject(method="makeStuckInBlock", at=@org.spongepowered.asm.mixin.injection.At("HEAD"), cancellable=true)
-    private void thunderhack$berry(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.phys.Vec3 multiplier, org.spongepowered.asm.mixin.injection.callback.CallbackInfo result) {
+    private void thunderhack$slowBlocks(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.phys.Vec3 multiplier, org.spongepowered.asm.mixin.injection.callback.CallbackInfo result) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         var mod = thunder.hack.core.manager.client.ModuleManager.noSlow;
-        if ((Object)this == mc.player && mc.player != null && mod.isEnabled() && mod.sweetBerryBush.getValue() && state.is(net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH)) result.cancel();
+        if ((Object)this != mc.player || mc.player == null || !mod.isEnabled()) return;
+        if (mod.sweetBerryBush.getValue() && state.is(net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH)
+                || mod.cobweb.getValue() && state.is(net.minecraft.world.level.block.Blocks.COBWEB)
+                || mod.powderSnow.getValue() && state.is(net.minecraft.world.level.block.Blocks.POWDER_SNOW)) result.cancel();
     }
 }

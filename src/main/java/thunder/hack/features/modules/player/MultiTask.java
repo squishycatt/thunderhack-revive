@@ -1,25 +1,68 @@
 package thunder.hack.features.modules.player;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import thunder.hack.features.modules.Module;
+import thunder.hack.setting.Setting;
 
 public class MultiTask extends Module {
+    private final Setting<Boolean> mine = new Setting<>("Mine", true);
+    private final Setting<Boolean> attack = new Setting<>("Attack", true);
+
+    private BlockPos breakingBlock;
+    private Direction breakingDirection;
+
     public MultiTask() {
         super("MultiTask", Category.PLAYER);
     }
 
     @Override
     public void onUpdate() {
-        if (mc.hitResult instanceof BlockHitResult crossHair && crossHair.getBlockPos() != null && mc.options.keyAttack.isDown() && !mc.level.getBlockState(crossHair.getBlockPos()).isAir()) {
-            mc.gameMode.startDestroyBlock(crossHair.getBlockPos(), crossHair.getDirection());
-            mc.player.swing(InteractionHand.MAIN_HAND);
+        if (fullNullCheck() || mc.gameMode == null || !mc.player.isUsingItem() || !mc.options.keyAttack.isDown()) {
+            stopBreakingBlock();
+            return;
         }
 
-        if (mc.hitResult instanceof EntityHitResult ehr && ehr.getEntity() != null && mc.options.keyAttack.isDown() && mc.player.getAttackStrengthScale(0.5f) > 0.9f) {
+        if (mine.getValue() && mc.hitResult instanceof BlockHitResult crossHair && crossHair.getBlockPos() != null
+                && crossHair.getDirection() != null && !mc.level.getBlockState(crossHair.getBlockPos()).isAir()) {
+            BlockPos target = crossHair.getBlockPos();
+            if (!target.equals(breakingBlock)) {
+                stopBreakingBlock();
+                if (mc.gameMode.startDestroyBlock(target, crossHair.getDirection())) {
+                    breakingBlock = target;
+                    breakingDirection = crossHair.getDirection();
+                }
+            } else {
+                breakingDirection = crossHair.getDirection();
+            }
+
+            if (breakingBlock != null && !mc.gameMode.continueDestroyBlock(breakingBlock, breakingDirection)) {
+                breakingBlock = null;
+                breakingDirection = null;
+            }
+            mc.player.swing(InteractionHand.MAIN_HAND);
+            return;
+        }
+
+        stopBreakingBlock();
+        if (attack.getValue() && mc.hitResult instanceof EntityHitResult ehr && ehr.getEntity() != null
+                && mc.player.getAttackStrengthScale(0.5f) > 0.9f) {
             mc.gameMode.attack(mc.player, ehr.getEntity());
             mc.player.swing(InteractionHand.MAIN_HAND);
         }
+    }
+
+    private void stopBreakingBlock() {
+        if (breakingBlock != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
+        breakingBlock = null;
+        breakingDirection = null;
+    }
+
+    @Override
+    public void onDisable() {
+        stopBreakingBlock();
     }
 }

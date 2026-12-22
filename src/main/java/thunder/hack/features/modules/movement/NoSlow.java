@@ -4,12 +4,11 @@ import thunder.hack.utility.player.MovementUtility;
 
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemUseAnimation;
 import thunder.hack.events.impl.EventKeyboardInput;
 import thunder.hack.features.modules.Module;
 import thunder.hack.setting.Setting;
@@ -26,31 +25,34 @@ public class NoSlow extends Module {
     private final Setting<Boolean> food = new Setting<>("Food", true).addToGroup(selection);
     private final Setting<Boolean> projectiles = new Setting<>("Projectiles", true).addToGroup(selection);
     private final Setting<Boolean> shield = new Setting<>("Shield", true).addToGroup(selection);
+    private final Setting<Boolean> utilities = new Setting<>("Utilities", false).addToGroup(selection);
     public final Setting<Boolean> soulSand = new Setting<>("SoulSand", true).addToGroup(selection);
     public final Setting<Boolean> honey = new Setting<>("Honey", true).addToGroup(selection);
     public final Setting<Boolean> slime = new Setting<>("Slime", true).addToGroup(selection);
     public final Setting<Boolean> ice = new Setting<>("Ice", true).addToGroup(selection);
+    public final Setting<Boolean> cobweb = new Setting<>("Cobweb", false).addToGroup(selection);
+    public final Setting<Boolean> powderSnow = new Setting<>("PowderSnow", false).addToGroup(selection);
     public final Setting<Boolean> sweetBerryBush = new Setting<>("SweetBerryBush", true).addToGroup(selection);
     public final Setting<Boolean> sneak = new Setting<>("Sneak", false).addToGroup(selection);
     public final Setting<Boolean> crawl = new Setting<>("Crawl", false).addToGroup(selection);
 
     private boolean returnSneak;
+    private boolean previousSneak;
+    private boolean previousSprint;
 
     @Override
     public void onUpdate() {
         if (mc.player == null || mc.level == null) return;
 
-        if (returnSneak) {
-            mc.options.keyShift.setDown(false);
-            mc.player.setSprinting(true);
-            returnSneak = false;
-        }
+        restoreMusteryInput();
 
         if (mc.player.isUsingItem() && !mc.player.isHandsBusy() && !mc.player.isFallFlying()) {
             switch (mode.getValue()) {
                 case StrictNCP -> sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
                 case MusteryGrief -> {
                     if (mc.player.onGround() && mc.options.keyJump.isDown()) {
+                        previousSneak = mc.options.keyShift.isDown();
+                        previousSprint = mc.player.isSprinting();
                         mc.options.keyShift.setDown(true);
                         returnSneak = true;
                     }
@@ -97,25 +99,26 @@ public class NoSlow extends Module {
 
     @EventHandler
     public void onKeyboardInput(EventKeyboardInput e) {
+        if (mc.player == null || mc.player.input == null) return;
         if (mode.getValue() == Mode.Matrix3 && mc.player.isUsingItem() && !mc.player.isFallFlying()) {
-            MovementUtility.setForward(mc.player.input.getMoveVector().y * 5f);
-            MovementUtility.setLeft(mc.player.input.getMoveVector().x * 5f);
+            float forward = mc.player.input.getMoveVector().y;
+            float left = mc.player.input.getMoveVector().x;
+            MovementUtility.setForward(forward * 5f);
+            MovementUtility.setLeft(left * 5f);
             float mult = 1f;
 
             if (mc.player.onGround()) {
-                if (mc.player.input.getMoveVector().y != 0 && mc.player.input.getMoveVector().x != 0) {
-                    MovementUtility.setForward(mc.player.input.getMoveVector().y * 0.35f);
-                    MovementUtility.setLeft(mc.player.input.getMoveVector().x * 0.35f);
+                if (forward != 0 && left != 0) {
+                    MovementUtility.setForward(forward * 0.35f);
+                    MovementUtility.setLeft(left * 0.35f);
                 } else {
-                    MovementUtility.setForward(mc.player.input.getMoveVector().y * 0.5f);
-                    MovementUtility.setLeft(mc.player.input.getMoveVector().x * 0.5f);
+                    MovementUtility.setForward(forward * 0.5f);
+                    MovementUtility.setLeft(left * 0.5f);
                 }
             } else {
-                if (mc.player.input.getMoveVector().y != 0 && mc.player.input.getMoveVector().x != 0) {
+                if (forward != 0 && left != 0) {
                     mult = 0.47f;
-                } else {
-                    mult = 0.67f;
-                }
+                } else mult = 0.67f;
             }
             MovementUtility.setForward(mc.player.input.getMoveVector().y * mult);
             MovementUtility.setLeft(mc.player.input.getMoveVector().x * mult);
@@ -128,15 +131,13 @@ public class NoSlow extends Module {
         if (mode.getValue() == Mode.Matrix3)
             return false;
 
-        if (!food.getValue() && mc.player.getUseItem().getComponents().has(DataComponents.FOOD))
-            return false;
-
-        if (!shield.getValue() && mc.player.getUseItem().getItem() == Items.SHIELD)
-            return false;
-
-        if (!projectiles.getValue()
-                && (mc.player.getUseItem().getItem() == Items.CROSSBOW || mc.player.getUseItem().getItem() == Items.BOW || mc.player.getUseItem().getItem() == Items.TRIDENT))
-            return false;
+        ItemUseAnimation animation = mc.player.getUseItem().getUseAnimation();
+        if (!food.getValue() && (animation == ItemUseAnimation.EAT || animation == ItemUseAnimation.DRINK)) return false;
+        if (!shield.getValue() && animation == ItemUseAnimation.BLOCK) return false;
+        if (!projectiles.getValue() && (animation == ItemUseAnimation.BOW || animation == ItemUseAnimation.CROSSBOW
+                || animation == ItemUseAnimation.TRIDENT || animation == ItemUseAnimation.SPEAR)) return false;
+        if (!utilities.getValue() && (animation == ItemUseAnimation.SPYGLASS || animation == ItemUseAnimation.TOOT_HORN
+                || animation == ItemUseAnimation.BRUSH || animation == ItemUseAnimation.BUNDLE)) return false;
 
         if (mode.getValue() == Mode.MusteryGrief && mc.player.onGround() && !mc.options.keyJump.isDown())
             return false;
@@ -144,11 +145,24 @@ public class NoSlow extends Module {
         if (!mainHand.getValue() && mc.player.getUsedItemHand() == InteractionHand.MAIN_HAND)
             return false;
 
-        if ((mc.player.getOffhandItem().getComponents().has(DataComponents.FOOD) || mc.player.getOffhandItem().getItem() == Items.SHIELD)
+        ItemUseAnimation offhandAnimation = mc.player.getOffhandItem().getUseAnimation();
+        if ((offhandAnimation == ItemUseAnimation.EAT || offhandAnimation == ItemUseAnimation.DRINK || offhandAnimation == ItemUseAnimation.BLOCK)
                 && (mode.getValue() == Mode.GrimNew || mode.getValue() == Mode.Grim) && mc.player.getUsedItemHand() == InteractionHand.MAIN_HAND)
             return false;
 
         return true;
+    }
+
+    private void restoreMusteryInput() {
+        if (!returnSneak) return;
+        mc.options.keyShift.setDown(previousSneak);
+        mc.player.setSprinting(previousSprint);
+        returnSneak = false;
+    }
+
+    @Override
+    public void onDisable() {
+        if (mc.player != null) restoreMusteryInput();
     }
 
     public enum Mode {
