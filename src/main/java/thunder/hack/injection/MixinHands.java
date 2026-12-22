@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,12 +17,24 @@ import thunder.hack.features.modules.Module;
 abstract class MixinHands {
     @Shadow private float mainHandHeight;
     @Shadow private float offHandHeight;
+    @Shadow private ItemStack mainHandItem;
+    @Shadow private ItemStack offHandItem;
     @Inject(method="tick", at=@At("TAIL"))
     private void equip(CallbackInfo ci) {
         var anim = ModuleManager.animations;
         if (!anim.isEnabled()) return;
-        if (anim.main.getValue()) mainHandHeight = 1;
-        if (anim.off.getValue()) offHandHeight = 1;
+        if (Module.mc.player == null) return;
+        // 26.2 renders the cached stacks and only refreshes them once the hand height
+        // drops below 0.1. Keep the swap animation disabled, but refresh the stacks
+        // ourselves so the selected hotbar item actually changes on screen.
+        if (anim.main.getValue()) {
+            mainHandHeight = 1;
+            mainHandItem = Module.mc.player.getMainHandItem();
+        }
+        if (anim.off.getValue()) {
+            offHandHeight = 1;
+            offHandItem = Module.mc.player.getOffhandItem();
+        }
     }
     @Inject(method="applyItemArmTransform", at=@At("TAIL"))
     private void transform(PoseStack pose, HumanoidArm arm, float equip, CallbackInfo ci) {

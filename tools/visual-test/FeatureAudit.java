@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -58,6 +59,22 @@ public final class FeatureAudit implements FabricClientGameTest {
                 ModuleManager.noRender.explosions.setValue(true);
                 require(mc.particleEngine.createParticle(net.minecraft.core.particles.ParticleTypes.EXPLOSION,0,0,0,0,0,0)==null,"explosion filter");
             });
+            test.waitTicks(4);
+            test.runOnClient(mc -> {
+                var renderer = mc.gameRenderer.itemInHandRenderer;
+                require(((ItemStack) read(field(ItemInHandRenderer.class, "mainHandItem"), renderer)).is(Items.DIAMOND_SWORD),
+                        "main hand starts with the sword");
+                mc.player.getInventory().setItem(1, new ItemStack(Items.GOLDEN_APPLE));
+                mc.player.getInventory().setSelectedSlot(1);
+            });
+            test.waitTicks(4);
+            test.runOnClient(mc -> {
+                var renderer = mc.gameRenderer.itemInHandRenderer;
+                require(((ItemStack) read(field(ItemInHandRenderer.class, "mainHandItem"), renderer)).is(Items.GOLDEN_APPLE),
+                        "main hand item changes with Animations enabled");
+                mc.player.getInventory().setSelectedSlot(0);
+            });
+            test.waitTicks(4);
             for (var mode : thunder.hack.features.modules.render.Animations.Mode.values()) {
                 test.runOnClient(mc -> {
                     ModuleManager.animations.mode.setValue(mode);
