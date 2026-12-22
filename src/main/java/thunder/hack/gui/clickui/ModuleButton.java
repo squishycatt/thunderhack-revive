@@ -50,6 +50,7 @@ public class ModuleButton extends AbstractButton {
     private float visibleTop = Float.NEGATIVE_INFINITY;
     private float visibleBottom = Float.POSITIVE_INFINITY;
     private float elementScroll;
+    private boolean glassStyle;
 
     public ModuleButton(Module module) {
         this.module = module;
@@ -102,10 +103,17 @@ public class ModuleButton extends AbstractButton {
         float offsetY = 0;
 
         if (isOpen()) {
-            Render2DEngine.drawGuiBase(context.pose(), x + 4, y + 2f, width - 8, height + (float) getElementsHeight(), 1f, 0);
+            if (glassStyle) {
+                Render2DEngine.drawGradientRound(context.pose(), x + 3, y + 1, width - 6, height + (float) getElementsHeight() + 1,
+                        10, new Color(28, 29, 31), new Color(28, 29, 31), new Color(42, 43, 46), new Color(42, 43, 46));
+                Render2DEngine.drawRound(context.pose(), x + 3, y + 1, width - 6, height + (float) getElementsHeight() + 1,
+                        10, new Color(255, 255, 255, 24));
+            } else {
+                Render2DEngine.drawGuiBase(context.pose(), x + 4, y + 2f, width - 8, height + (float) getElementsHeight(), 1f, 0);
+            }
             Render2DEngine.addWindow(context.pose(), new Render2DEngine.Rectangle(x + 1, y + height - 2, width + x - 2, (float) (height + y + 1f + getElementsHeight())));
 
-            if (mc.player != null && ModuleManager.clickGui.gear.getValue().isEnabled()) {
+            if (!glassStyle && mc.player != null && ModuleManager.clickGui.gear.getValue().isEnabled()) {
                 Render2DEngine.addWindow(context.pose(), new Render2DEngine.Rectangle(x, y + height + 1, (width) + x + 6, (float) ((height) + y + 1f + getElementsHeight())));
                 float px = x + 4 + (width - 8) / 2f;
                 float py = y + 12f + (height + (float) getElementsHeight()) / 2f;
@@ -168,7 +176,7 @@ public class ModuleButton extends AbstractButton {
             context.pose().popMatrix();
 
             /* blurred decorative shadow removed for responsiveness */
-            if (!module.isEnabled())
+            if (!module.isEnabled() && !glassStyle)
                 Render2DEngine.draw2DGradientRect(context.pose(), x + 4, y + height - 1f, x + 3f + width - 7f, 3f + y + height, Render2DEngine.applyOpacity(HudEditor.getColor(0), 0), HudEditor.getColor(0), Render2DEngine.applyOpacity(HudEditor.getColor(90), 0), HudEditor.getColor(90));
             Render2DEngine.popWindow();
         } else {
@@ -181,7 +189,14 @@ public class ModuleButton extends AbstractButton {
 
         category_animation = fast(category_animation, offsetY, 20);
 
-        if (animation < 0.05)
+        if (glassStyle) {
+            Color top = module.isEnabled() ? new Color(224, 225, 227) : new Color(45, 46, 49);
+            Color bottom = module.isEnabled() ? new Color(194, 195, 197) : new Color(33, 34, 37);
+            Render2DEngine.drawGradientRound(context.pose(), x + 4, y + 1, width - 8, height - 2, 10,
+                    bottom, bottom, top, top);
+            Render2DEngine.drawRound(context.pose(), x + 4, y + 1, width - 8, height - 2, 10,
+                    new Color(255, 255, 255, module.isEnabled() ? 130 : 27));
+        } else if (animation < 0.05)
             Render2DEngine.drawRect(context.pose(), x + 4f, y + 1f, width - 8, height - 2, Render2DEngine.applyOpacity(HudEditor.plateColor.getValue().getColorObject().darker(), 0.15f));
         else {
 
@@ -211,18 +226,24 @@ public class ModuleButton extends AbstractButton {
         }
 
         if (!module.getBind().getBind().equalsIgnoreCase("none") && !binding)
-            FontRenderers.sf_medium_modules.drawString(context.pose(), getSbind(), x + width - 11 - FontRenderers.sf_medium_modules.getStringWidth(getSbind()), y + 6, module.isEnabled() ? HudEditor.textColor2.getValue().getColor() : HudEditor.textColor.getValue().getColor());
+            FontRenderers.sf_medium_modules.drawString(context.pose(), getSbind(), x + width - 11 - FontRenderers.sf_medium_modules.getStringWidth(getSbind()), y + 6,
+                    glassStyle ? new Color(module.isEnabled() ? 30 : 190, module.isEnabled() ? 31 : 191, module.isEnabled() ? 33 : 194).getRGB() : module.isEnabled() ? HudEditor.textColor2.getValue().getColor() : HudEditor.textColor.getValue().getColor());
 
         if (binding)
-            FontRenderers.sf_medium_modules.drawString(context.pose(), holdbind ? (ChatFormatting.GRAY + "Toggle / " + ChatFormatting.RESET + "Hold") : (ChatFormatting.RESET + "Toggle " + ChatFormatting.GRAY + "/ Hold"), x + width - 11 - FontRenderers.sf_medium_modules.getStringWidth("Toggle/Hold"), iy + 2, Render2DEngine.applyOpacity(Color.WHITE.getRGB(), animation2));
+            FontRenderers.sf_medium_modules.drawString(context.pose(), holdbind ? (ChatFormatting.GRAY + "Toggle / " + ChatFormatting.RESET + "Hold") : (ChatFormatting.RESET + "Toggle " + ChatFormatting.GRAY + "/ Hold"), x + width - 11 - FontRenderers.sf_medium_modules.getStringWidth("Toggle/Hold"), iy + 2,
+                    glassStyle ? new Color(35, 36, 38).getRGB() : Render2DEngine.applyOpacity(Color.WHITE.getRGB(), animation2));
 
         if (hovered && InputConstants.isKeyDown(mc.getWindow(), InputConstants.KEY_LSHIFT)) {
             FontRenderers.sf_medium_modules.drawString(context.pose(), "Drawn " + (module.isDrawn() ? ChatFormatting.GREEN + "TRUE" : ChatFormatting.RED + "FALSE"), ix + 1f, iy + 2, module.isEnabled() ? HudEditor.textColor2.getValue().getColor() : HudEditor.textColor.getValue().getColor());
         } else {
             if (binding)
-                FontRenderers.sf_medium_modules.drawString(context.pose(), "PressKey", ix, iy + 2, module.isEnabled() ? Render2DEngine.applyOpacity(HudEditor.textColor2.getValue().getColor(), animation2) : Render2DEngine.applyOpacity(HudEditor.textColor.getValue().getColor(), animation2));
+                FontRenderers.sf_medium_modules.drawString(context.pose(), "PressKey", ix, iy + 2,
+                        glassStyle ? new Color(35, 36, 38).getRGB() : module.isEnabled() ? Render2DEngine.applyOpacity(HudEditor.textColor2.getValue().getColor(), animation2) : Render2DEngine.applyOpacity(HudEditor.textColor.getValue().getColor(), animation2));
             else {
-                if (ModuleManager.clickGui.textSide.getValue() == ClickGui.TextSide.Left)
+                if (glassStyle)
+                    FontRenderers.sf_medium_modules.drawString(context.pose(), module.getName(), ix + 2, iy + 2,
+                            module.isEnabled() ? new Color(31, 32, 34).getRGB() : new Color(218, 219, 221).getRGB());
+                else if (ModuleManager.clickGui.textSide.getValue() == ClickGui.TextSide.Left)
                     FontRenderers.sf_medium_modules.drawString(context.pose(), module.getName(), ix + 2, iy + 2, module.isEnabled() ? HudEditor.textColor2.getValue().getColor() : HudEditor.textColor.getValue().getColor());
                 else
                     FontRenderers.sf_medium_modules.drawCenteredString(context.pose(), module.getName(), ix + getWidth() / 2 - 4, iy + 2, module.isEnabled() ? HudEditor.textColor2.getValue().getColor() : HudEditor.textColor.getValue().getColor());
@@ -381,6 +402,10 @@ public class ModuleButton extends AbstractButton {
 
     public void setElementScroll(float elementScroll) {
         this.elementScroll = elementScroll;
+    }
+
+    public void setGlassStyle(boolean glassStyle) {
+        this.glassStyle = glassStyle;
     }
 
     public double getElementsHeight() {
