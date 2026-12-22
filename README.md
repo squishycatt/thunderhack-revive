@@ -15,6 +15,10 @@ Requirements: Java 25 and Fabric Loom's Gradle dependencies.
 
 The release JAR is written to `build/libs/`.
 
+## Addon development
+
+The Fabric `thunderhack` entrypoint loads third-party addons that implement `IAddon`. The [26.2 addon template](addon-template/README.md) includes a sample ClickGUI module and chat command. Build the client first, then run `./gradlew -p addon-template build`; place the resulting addon JAR beside ThunderHack in `mods` and restart the game.
+
 ## Feedback
 
 Discord: **danyajojo**
@@ -38,6 +42,10 @@ See [PORT_STATUS.md](PORT_STATUS.md) for the current port coverage and known lim
 ```
 
 Рилиз .jar файла сохраняется по путю `build/libs/`.
+
+## Создание аддонов
+
+Поддерживается Fabric entrypoint `thunderhack` и интерфейс `IAddon`, как в оригинале. В [шаблоне под 26.2](addon-template/README.md) есть пример модуля для ClickGUI и чат-команды. Сначала соберите клиент, затем выполните `./gradlew -p addon-template build`. Полученный JAR положите рядом с ThunderHack в `mods` и перезапустите игру.
 
 ## Поддержка
 
