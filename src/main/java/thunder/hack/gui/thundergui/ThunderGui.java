@@ -3,23 +3,19 @@ package thunder.hack.gui.thundergui;
 import org.lwjgl.glfw.GLFW;
 import thunder.hack.ThunderHack;
 import thunder.hack.core.Managers;
-import thunder.hack.core.manager.client.ConfigManager;
-import thunder.hack.features.cmd.Command;
 import thunder.hack.features.modules.Module;
 import thunder.hack.features.modules.client.ThunderHackGui;
+import thunder.hack.gui.clickui.ModuleButton;
 import thunder.hack.gui.font.FontRenderers;
 import thunder.hack.gui.thundergui.components.*;
-import thunder.hack.setting.Setting;
-import thunder.hack.setting.impl.BooleanSettingGroup;
-import thunder.hack.setting.impl.ColorSetting;
-import thunder.hack.setting.impl.SettingGroup;
 import thunder.hack.utility.render.Render2DEngine;
 import thunder.hack.utility.render.animation.EaseOutBack;
 
-import java.awt.*;
+import java.awt.Color;
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,68 +23,79 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import static thunder.hack.features.modules.Module.mc;
-import static thunder.hack.utility.render.animation.AnimationUtility.fast;
 
-/**
- * Кто спиздит у того мать у меня под столом
- *
- * @Copyright by Pan4ur#2144
- **/
+/** ThunderHack's full-screen glass menu. */
 public class ThunderGui extends Screen {
     public static CurrentMode currentMode = CurrentMode.Modules;
-    public static boolean scroll_lock = false;
+    public static boolean scroll_lock;
     public static ModulePlate selected_plate, prev_selected_plate;
     public static EaseOutBack open_animation = new EaseOutBack(5);
-    public static boolean open_direction = false;
+    public static boolean open_direction;
     private static ThunderGui INSTANCE;
+
+    private static final Color SHELL = new Color(17, 19, 23, 250);
+    private static final Color SIDEBAR = new Color(21, 23, 28, 248);
+    private static final Color CARD = new Color(27, 30, 36, 248);
+    private static final Color CARD_RAISED = new Color(35, 38, 45, 250);
+    private static final Color LINE = new Color(255, 255, 255, 18);
+    private static final Color MUTED = new Color(151, 158, 170);
+    private static final Color TEXT = new Color(235, 238, 243);
+    private static final Color ACCENT = new Color(204, 211, 221);
 
     static {
         INSTANCE = new ThunderGui();
     }
 
+    // Kept for the legacy ThunderGui components, which still use the screen as their owner.
     public final ArrayList<ModulePlate> components = new ArrayList<>();
     public final CopyOnWriteArrayList<CategoryPlate> categories = new CopyOnWriteArrayList<>();
     public final ArrayList<SettingElement> settings = new ArrayList<>();
     public final CopyOnWriteArrayList<ConfigComponent> configs = new CopyOnWriteArrayList<>();
     public final CopyOnWriteArrayList<FriendComponent> friends = new CopyOnWriteArrayList<>();
-    private final int main_width = 400;
 
-    public int main_posX = 100;
-    public int main_posY = 100;
+    private final int main_width = 1000;
+    private int main_height = 620;
+    public int main_posX = 140;
+    public int main_posY = 60;
     private float viewportScale = 1f;
-    private float viewportX;
-    private float viewportY;
+    private float viewportX, viewportY;
+    private boolean firstCenter = true;
+
     public Module.Category current_category = Module.Category.COMBAT;
     public Module.Category new_category = Module.Category.COMBAT;
-    float category_animation = 1f;
-    float settings_animation = 1f;
-    float manager_animation = 1f;
-    int prevCategoryY, CategoryY, slider_y, slider_x;
-    private int main_height = 250;
-    private boolean dragging = false;
-    private boolean rescale = false;
-    private int drag_x = 0;
-    private int drag_y = 0;
-    private int rescale_y = 0;
-    private float scroll = 0;
-    private boolean first_open = true;
-    private boolean searching = false;
-    private boolean listening_friend = false;
-    private boolean listening_config = false;
-    private String search_string = "Search";
-    private String config_string = "Save config";
-    private String friend_string = "Add friend";
-    private CurrentMode prevMode = CurrentMode.Modules;
+    private final ArrayList<Module> visibleModules = new ArrayList<>();
+    private Module selectedModule;
+    private ModuleButton selectedButton;
+    private Module bindingModule;
+    private float moduleScroll, settingsScroll, managerScroll;
+    private boolean dragging;
+    private int dragOffsetX, dragOffsetY;
+    private boolean searching, listeningConfig, listeningFriend;
+    private String searchText = "";
+    private String configText = "";
+    private String friendText = "";
+    private boolean searchFocused;
+    private float wavePhase;
 
     public static boolean mouse_state;
-    public static int mouse_x;
-    public static int mouse_y;
+    public static int mouse_x, mouse_y;
 
     public ThunderGui() {
-        super(Component.nullToEmpty("ThunderGui2"));
-        this.setInstance();
-        this.load();
-        CategoryY = getCategoryY(new_category);
+        super(Component.nullToEmpty("ThunderHack"));
+        INSTANCE = this;
+        rebuildCategories();
+        rebuildModules();
+    }
+
+    public static ThunderGui getInstance() {
+        if (INSTANCE == null) INSTANCE = new ThunderGui();
+        return INSTANCE;
+    }
+
+    public static ThunderGui getThunderGui() {
+        open_animation = new EaseOutBack(5);
+        open_direction = true;
+        return getInstance();
     }
 
     @Override
@@ -98,99 +105,77 @@ public class ThunderGui extends Screen {
 
     @Override
     public void extractBlurredBackground(GuiGraphicsExtractor context) {
-    }
-
-    public static ThunderGui getInstance() {
-        if (INSTANCE == null) {
-            INSTANCE = new ThunderGui();
-        }
-        return INSTANCE;
-    }
-
-    public static ThunderGui getThunderGui() {
-        open_animation = new EaseOutBack();
-        open_direction = true;
-        return getInstance();
-    }
-
-    public static String removeLastChar(String str) {
-        String output = "";
-        if (str != null && str.length() > 0) {
-            output = str.substring(0, str.length() - 1);
-        }
-        return output;
-    }
-
-    private void setInstance() {
-        INSTANCE = this;
+        // The menu uses solid translucent cards. A full-screen blur made opening it expensive.
     }
 
     public void load() {
+        rebuildCategories();
+        rebuildModules();
+        loadConfigs();
+        loadFriends();
+    }
+
+    private void rebuildCategories() {
         categories.clear();
-        components.clear();
-        configs.clear();
-        friends.clear();
-
-        int module_y = 0;
-        for (Module module : Managers.MODULE.getModulesByCategory(current_category)) {
-            components.add(new ModulePlate(module, main_posX + 100, main_posY + 40 + module_y, module_y / 35));
-            module_y += 35;
+        int y = 0;
+        for (Module.Category category : Managers.MODULE.getCategories()) {
+            categories.add(new CategoryPlate(category, main_posX + 20, main_posY + 126 + y));
+            y += 34;
         }
+    }
 
-        int category_y = 0;
-        for (final Module.Category category : Managers.MODULE.getCategories()) {
-            categories.add(new CategoryPlate(category, main_posX + 8, main_posY + 43 + category_y));
-            category_y += 17;
+    private void rebuildModules() {
+        visibleModules.clear();
+        List<Module> modules = searching && !searchText.isBlank()
+                ? Managers.MODULE.getModulesSearch(searchText)
+                : Managers.MODULE.getModulesByCategory(current_category);
+        visibleModules.addAll(modules);
+        visibleModules.sort(Comparator.comparing(Module::getName, String.CASE_INSENSITIVE_ORDER));
+        moduleScroll = 0;
+        if (selectedModule == null || !visibleModules.contains(selectedModule)) selectModule(visibleModules.isEmpty() ? null : visibleModules.getFirst());
+    }
+
+    private void selectModule(Module module) {
+        if (selectedButton != null) selectedButton.onGuiClosed();
+        selectedModule = module;
+        selectedButton = null;
+        settingsScroll = 0;
+        if (module != null) {
+            selectedButton = new ModuleButton(module);
+            selectedButton.init();
+            selectedButton.setOpen(true);
         }
     }
 
     public void loadConfigs() {
-        friends.clear();
         configs.clear();
-        (new Thread(() -> {
-            int config_y = 3;
-            for (String file1 : Objects.requireNonNull(Managers.CONFIG.getConfigList())) {
-                configs.add(new ConfigComponent(file1, ConfigManager.getConfigDate(file1), main_posX + 100, main_posY + 40 + config_y, config_y / 35));
-                config_y += 35;
-            }
-        })).start();
     }
 
     public void loadFriends() {
-        configs.clear();
         friends.clear();
-        int friend_y = 3;
-        for (String friend : Managers.FRIEND.getFriends()) {
-            friends.add(new FriendComponent(friend, main_posX + 100, main_posY + 40 + friend_y, friend_y / 35));
-            friend_y += 35;
-        }
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         Render2DEngine.beginFrame(context);
         try {
-            drawScreen(context, mouseX, mouseY, delta);
+            updateViewport();
+            context.pose().pushMatrix();
+            try {
+                context.pose().translate(viewportX, viewportY).scale(viewportScale);
+                int panelMouseX = (int) toPanelX(mouseX);
+                int panelMouseY = (int) toPanelY(mouseY);
+                mouse_x = panelMouseX;
+                mouse_y = panelMouseY;
+                if (open_animation.getAnimationd() > 0) renderMenu(context, panelMouseX, panelMouseY, delta);
+            } finally {
+                context.pose().popMatrix();
+            }
         } finally {
             Render2DEngine.endFrame();
         }
-    }
-
-    private void drawScreen(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        updateViewport();
-        context.pose().pushMatrix();
-        try {
-            context.pose().translate(viewportX, viewportY).scale(viewportScale);
-            mouse_x = (int) toPanelX(mouseX);
-            mouse_y = (int) toPanelY(mouseY);
-            if (open_animation.getAnimationd() > 0) {
-                renderGui(context, mouse_x, mouse_y, delta);
-            }
-        } finally {
-            context.pose().popMatrix();
-        }
         if (open_animation.getAnimationd() <= 0.01 && !open_direction) {
-            open_animation = new EaseOutBack();
+            open_animation = new EaseOutBack(5);
             mc.gui.setScreen(null);
         }
     }
@@ -198,526 +183,480 @@ public class ThunderGui extends Screen {
     private void updateViewport() {
         int margin = 8;
         viewportScale = Math.min(1f, Math.min(
-                Math.max(1, width - 2 * margin) / (float) main_width,
-                Math.max(1, height - 2 * margin) / (float) main_height));
+                Math.max(1, width - margin * 2) / (float) main_width,
+                Math.max(1, height - margin * 2) / (float) main_height));
+        if (firstCenter) {
+            main_posX = Math.max(0, Math.round((width - main_width * viewportScale) / (2 * viewportScale)));
+            main_posY = Math.max(0, Math.round((height - main_height * viewportScale) / (2 * viewportScale)));
+            firstCenter = false;
+            rebuildCategories();
+        }
         float left = main_posX * viewportScale;
         float top = main_posY * viewportScale;
         viewportX = Math.clamp(left, margin, Math.max(margin, width - margin - main_width * viewportScale)) - left;
         viewportY = Math.clamp(top, margin, Math.max(margin, height - margin - main_height * viewportScale)) - top;
     }
 
-    private double toPanelX(double x) {
-        return (x - viewportX) / viewportScale;
-    }
+    private double toPanelX(double x) { return (x - viewportX) / viewportScale; }
+    private double toPanelY(double y) { return (y - viewportY) / viewportScale; }
 
-    private double toPanelY(double y) {
-        return (y - viewportY) / viewportScale;
-    }
-
-    public void renderGui(GuiGraphicsExtractor context, int mouseX, int mouseY, float partialTicks) {
+    private void renderMenu(GuiGraphicsExtractor context, int mx, int my, float delta) {
         if (dragging) {
-            float deltaX = (mouseX - drag_x) - main_posX;
-            float deltaY = (mouseY - drag_y) - main_posY;
+            int oldX = main_posX, oldY = main_posY;
+            main_posX = mx - dragOffsetX;
+            main_posY = my - dragOffsetY;
+            for (CategoryPlate category : categories) category.movePosition(main_posX - oldX, main_posY - oldY);
+        }
+        wavePhase += Math.max(0.1f, delta) * 0.08f;
 
-            main_posX = mouseX - drag_x;
-            main_posY = mouseY - drag_y;
+        // Outer frame and sidebar use low contrast rims in the TF2 Internal glass style.
+        Render2DEngine.drawRound(context.pose(), main_posX, main_posY, main_width, main_height, 18, new Color(0, 0, 0, 105));
+        Render2DEngine.drawRound(context.pose(), main_posX, main_posY, main_width, main_height - 5, 16, SHELL);
+        Render2DEngine.drawRound(context.pose(), main_posX + 1, main_posY + 1, main_width - 2, main_height - 7, 15, LINE);
+        Render2DEngine.drawRound(context.pose(), main_posX + 2, main_posY + 2, main_width - 4, main_height - 9, 14, SHELL);
+        Render2DEngine.drawRound(context.pose(), main_posX + 10, main_posY + 10, 184, main_height - 28, 13, SIDEBAR);
 
-            slider_y += (int) deltaY;
-            slider_x += (int) deltaX;
+        renderSidebar(context, mx, my);
+        renderHeader(context, mx, my);
+        renderTabs(context, mx, my);
+        if (currentMode == CurrentMode.Modules) renderModules(context, mx, my, delta);
+        else renderManager(context, mx, my);
+        renderFooter(context);
+    }
 
-            this.configs.forEach(configComponent -> configComponent.movePosition(deltaX, deltaY));
-            this.friends.forEach(friendComponent -> friendComponent.movePosition(deltaX, deltaY));
-            this.components.forEach(component -> component.movePosition(deltaX, deltaY));
-            this.categories.forEach(category -> category.movePosition(deltaX, deltaY));
+    private void renderSidebar(GuiGraphicsExtractor context, int mx, int my) {
+        int x = main_posX + 25, y = main_posY + 23;
+        Render2DEngine.drawRound(context.pose(), x, y, 34, 34, 10, CARD_RAISED);
+        FontRenderers.thglitch.drawString(context.pose(), "TH", x + 7, y + 11, TEXT.getRGB());
+        FontRenderers.sf_bold.drawString(context.pose(), "THUNDERHACK", x + 44, y + 6, TEXT.getRGB());
+        FontRenderers.sf_medium_mini.drawString(context.pose(), "REVIVE  /  " + ThunderHack.VERSION, x + 44, y + 21, MUTED.getRGB());
+
+        FontRenderers.sf_medium_mini.drawString(context.pose(), "WORKSPACE", x + 2, main_posY + 83, MUTED.getRGB());
+        for (CategoryPlate category : categories) category.render(context.pose(), mx, my);
+        FontRenderers.sf_medium_mini.drawString(context.pose(), "FEEDBACK  ·  DANYAJOJO", x + 2, main_posY + main_height - 35, MUTED.getRGB());
+    }
+
+    private void renderHeader(GuiGraphicsExtractor context, int mx, int my) {
+        int x = main_posX + 220, y = main_posY + 20;
+        String title = currentMode == CurrentMode.Modules ? current_category.getName() : currentMode == CurrentMode.CfgManager ? "Configs" : "Friends";
+        FontRenderers.sf_bold.drawString(context.pose(), title, x, y + 1, TEXT.getRGB());
+        String subtitle = currentMode == CurrentMode.Modules
+                ? visibleModules.size() + " modules  ·  right click a module to inspect settings"
+                : currentMode == CurrentMode.CfgManager ? "Local profiles and saved settings" : "Player list and trusted contacts";
+        FontRenderers.sf_medium.drawString(context.pose(), subtitle, x, y + 20, MUTED.getRGB());
+
+        // Tiny live audio-wave inspired ornament from the TF2 menu preview.
+        int waveX = main_posX + 572, waveY = main_posY + 28;
+        for (int i = 0; i < 28; i++) {
+            float h = 4 + (float) Math.abs(Math.sin(wavePhase + i * 0.31)) * 13;
+            Render2DEngine.drawRound(context.pose(), waveX + i * 5, waveY + (17 - h) / 2, 2.4f, h, 1.2f,
+                    new Color(210, 216, 226, 95 + (int) (Math.abs(Math.sin(wavePhase + i * .31)) * 130)));
         }
 
-        if (rescale) {
-            float deltaY = (mouseY - rescale_y) - main_height;
-            if (main_height + deltaY > 250)
-                main_height += deltaY;
-        }
+        int searchX = main_posX + 756, searchY = main_posY + 20;
+        Render2DEngine.drawRound(context.pose(), searchX, searchY, 190, 30, 8, searchFocused ? CARD_RAISED : CARD);
+        Render2DEngine.drawRound(context.pose(), searchX, searchY, 190, 30, 8, LINE);
+        String shown = currentMode == CurrentMode.Modules
+                ? (searchFocused ? searchText + "_" : (searchText.isEmpty() ? "Search modules" : searchText))
+                : "LOCAL  /  " + (currentMode == CurrentMode.CfgManager ? "CONFIGS" : "FRIENDS");
+        FontRenderers.sf_medium.drawString(context.pose(), shown, searchX + 12, searchY + 11,
+                currentMode != CurrentMode.Modules || searchText.isEmpty() && !searchFocused ? MUTED.getRGB() : TEXT.getRGB());
+        FontRenderers.sf_medium_mini.drawString(context.pose(), "CTRL  K", searchX + 146, searchY + 11, MUTED.getRGB());
+        Render2DEngine.drawRound(context.pose(), main_posX + 958, main_posY + 21, 28, 28, 8,
+                Render2DEngine.isHovered(mx, my, main_posX + 958, main_posY + 21, 28, 28) ? CARD_RAISED : CARD);
+        FontRenderers.sf_medium.drawCenteredString(context.pose(), "×", main_posX + 972, main_posY + 28, TEXT.getRGB());
+    }
 
-        if (current_category != null && current_category != new_category) {
-            prevCategoryY = getCategoryY(current_category);
-            CategoryY = getCategoryY(new_category);
-            current_category = new_category;
-            category_animation = 1;
-            slider_y = 0;
-            search_string = "Search";
-            config_string = "Save config";
-            friend_string = "Add friend";
-            currentMode = CurrentMode.Modules;
-            this.load();
-        }
-
-        manager_animation = fast(manager_animation, 0, 15f);
-        category_animation = fast(category_animation, 0, 15f);
-
-        // Основная плита / Main GUI
-        Render2DEngine.drawRound(context.pose(), main_posX, main_posY, main_width, main_height, 9f, ThunderHackGui.getColorByTheme(0));
-
-        // Плита с лого / Main GUI logo
-        Render2DEngine.drawRound(context.pose(), main_posX + 5, main_posY + 5, 90, 30, 7f, ThunderHackGui.getColorByTheme(1));
-
-        context.pose().pushMatrix();
-        context.pose().scale(0.85f, 0.85f);
-        context.pose().translate((main_posX + 10) / 0.85f, (main_posY + 15) / 0.85f);
-        FontRenderers.thglitch.drawString(context.pose(), "THUNDERHACK", 0, 0, ThunderHackGui.getColorByTheme(2).getRGB());
-        context.pose().translate(-(main_posX + 10) / 0.85f, -(main_posY + 15) / 0.85f);
-        context.pose().scale(1, 1);
-        context.pose().popMatrix();
-
-        String versionLabel = "v" + ThunderHack.VERSION;
-        FontRenderers.settings.drawString(context.pose(), versionLabel, main_posX + 91 - FontRenderers.settings.getStringWidth(versionLabel),
-                main_posY + 30, ThunderHackGui.getColorByTheme(3).getRGB());
-
-        // Левая плита под категриями
-        Render2DEngine.drawRound(context.pose(), main_posX + 5, main_posY + 40, 90, 120, 7f, ThunderHackGui.getColorByTheme(4));
-
-        // Выбор между CfgManager и FriendManager
+    private void renderTabs(GuiGraphicsExtractor context, int mx, int my) {
+        int x = main_posX + 215, y = main_posY + 70;
+        Render2DEngine.drawRound(context.pose(), x, y, 426, 34, 9, CARD);
+        renderTab(context, mx, my, x + 3, y + 3, 137, "Modules", CurrentMode.Modules);
+        renderTab(context, mx, my, x + 143, y + 3, 137, "Configs", CurrentMode.CfgManager);
+        renderTab(context, mx, my, x + 283, y + 3, 140, "Friends", CurrentMode.FriendManager);
         if (currentMode == CurrentMode.Modules) {
-            Render2DEngine.drawRound(context.pose(), main_posX + 20, main_posY + 195, 60, 20, 4f, ThunderHackGui.getColorByTheme(4));
-        } else if (currentMode == CurrentMode.CfgManager) {
-            Render2DEngine.drawGradientRound(context.pose(), main_posX + 20, main_posY + 195, 60, 20, 4f, ThunderHackGui.getColorByTheme(4), ThunderHackGui.getColorByTheme(4), ThunderHackGui.getColorByTheme(5), ThunderHackGui.getColorByTheme(5));
-        } else {
-            Render2DEngine.drawGradientRound(context.pose(), main_posX + 20, main_posY + 195, 60, 20, 4f, ThunderHackGui.getColorByTheme(5), ThunderHackGui.getColorByTheme(5), ThunderHackGui.getColorByTheme(4), ThunderHackGui.getColorByTheme(4));
+            int activeX = x + (currentMode == CurrentMode.Modules ? 3 : currentMode == CurrentMode.CfgManager ? 143 : 283);
+            Render2DEngine.drawRound(context.pose(), activeX, y + 3, 137, 28, 7, CARD_RAISED);
+            FontRenderers.sf_medium.drawCenteredString(context.pose(), "Modules", activeX + 68, y + 13, TEXT.getRGB());
         }
-
-        Render2DEngine.drawRound(context.pose(), main_posX + 49.5f, main_posY + 197, 1, 16, 0.5f, ThunderHackGui.getColorByTheme(6));
-
-        FontRenderers.mid_icons.drawString(context.pose(), "u", main_posX + 20, main_posY + 196, currentMode == CurrentMode.CfgManager ? ThunderHackGui.getColorByTheme(2).getRGB() : new Color(0x8D8D8D).getRGB());
-        FontRenderers.mid_icons.drawString(context.pose(), "v", main_posX + 54, main_posY + 197, currentMode == CurrentMode.FriendManager ? ThunderHackGui.getColorByTheme(2).getRGB() : new Color(0x8D8D8D).getRGB());
-
-        if (isHoveringItem(main_posX + 20, main_posY + 195, 60, 20, mouseX, mouseY)) {
-            //   Render2DEngine.drawRound(context.getMatrices(),main_posX + 20, main_posY + 195, 60, 20, 4f, new Color(76, 56, 93, 31));
-
-            Render2DEngine.addWindow(context.pose(), main_posX + 20, main_posY + 195, main_posX + 20 + 60, main_posY + 195 + 20, 1);
-            Render2DEngine.drawBlurredShadow(context.pose(), mouseX - 20, mouseY - 20, 40, 40, 60, new Color(0xC3555A7E, true));
-            Render2DEngine.popWindow();
-        }
-
-        if (first_open) {
-            category_animation = 1;
-            Render2DEngine.drawRound(context.pose(), (float) (main_posX + 8), (float) CategoryY + slider_y, 84, 15, 2f, ThunderHackGui.getColorByTheme(7));
-            first_open = false;
-        } else {
-            if (currentMode == CurrentMode.Modules)
-                Render2DEngine.drawRound(context.pose(), (float) (main_posX + 8), (float) (Render2DEngine.interpolate(CategoryY, prevCategoryY, category_animation)) + slider_y, 84, 15, 2f, ThunderHackGui.getColorByTheme(7));
-        }
-
-        if (selected_plate != prev_selected_plate) {
-            prev_selected_plate = selected_plate;
-            settings_animation = 1;
-            settings.clear();
-            scroll = 0;
-
-            if (selected_plate != null) {
-                for (Setting<?> setting : selected_plate.getModule().getSettings()) {
-                    if (setting.getValue() instanceof SettingGroup) {
-                        settings.add(new ParentComponent(setting));
-                    }
-                    if (setting.getValue() instanceof Boolean && !setting.getName().equals("Enabled") && !setting.getName().equals("Drawn")) {
-                        settings.add(new BooleanComponent(setting));
-                    }
-                    if (setting.getValue() instanceof BooleanSettingGroup) {
-                        settings.add(new BooleanParentComponent(setting));
-                    }
-                    if (setting.getValue().getClass().isEnum()) {
-                        settings.add(new ModeComponent(setting));
-                    }
-                    if (setting.getValue() instanceof ColorSetting) {
-                        settings.add(new ColorPickerComponent(setting));
-                    }
-                    if (setting.isNumberSetting() && setting.hasRestriction()) {
-                        settings.add(new SliderComponent(setting));
-                    }
-                }
-            }
-        }
-
-        settings_animation = fast(settings_animation, 0, 15f);
-
-        if (currentMode != prevMode) {
-            if (prevMode != CurrentMode.CfgManager) {
-                manager_animation = 1;
-                if (currentMode == CurrentMode.CfgManager) {
-                    loadConfigs();
-                }
-            }
-
-            if (prevMode != CurrentMode.FriendManager) {
-                manager_animation = 1;
-                if (currentMode == CurrentMode.FriendManager) {
-                    loadFriends();
-                }
-            }
-            prevMode = currentMode;
-        }
-
-        if (selected_plate != null) {
-            if (currentMode == CurrentMode.Modules)
-                Render2DEngine.drawRound(context.pose(), (float) Render2DEngine.interpolate(main_posX + 200, selected_plate.getPosX(), settings_animation), (float) Render2DEngine.interpolate(main_posY + 40, selected_plate.getPosY(), settings_animation), (float) Render2DEngine.interpolate(195, 90, settings_animation), (float) Render2DEngine.interpolate(main_height - 45, 30, settings_animation), 4f, ThunderHackGui.getColorByTheme(7));
-        }
-
-
-        if (currentMode != CurrentMode.Modules) {
-            searching = false;
-
-            Render2DEngine.addWindow(context.pose(), (float) Render2DEngine.interpolate(main_posX + 80, main_posX + 200, manager_animation), main_posY + 39, (float) Render2DEngine.interpolate(399, 195, manager_animation) + main_posX + 36, (float) main_height + main_posY - 3, 1d);
-
-            Render2DEngine.drawRound(context.pose(), main_posX + 100, (float) main_posY + 40, (float) 295, (float) main_height - 44, 4f, ThunderHackGui.getColorByTheme(7));
-            this.configs.forEach(components -> components.render(context, mouseX, mouseY));
-            this.friends.forEach(components -> components.render(context, mouseX, mouseY));
-            Render2DEngine.draw2DGradientRect(context.pose(), main_posX + 102, main_posY + 34, main_posX + 393, main_posY + 60, new Color(25, 20, 30, 0), ThunderHackGui.getColorByTheme(7), new Color(25, 20, 30, 0), new Color(37, 27, 41, 245));
-            Render2DEngine.draw2DGradientRect(context.pose(), main_posX + 102, main_posY + main_height - 35, main_posX + 393, main_posY + main_height, ThunderHackGui.getColorByTheme(7), new Color(25, 20, 30, 0), ThunderHackGui.getColorByTheme(7), new Color(37, 27, 41, 0));
-            Render2DEngine.popWindow();
-        }
-
-        Render2DEngine.addWindow(context.pose(), main_posX + 79, main_posY + 35, main_posX + 396 + 40, main_posY + main_height, 1d);
-
-        this.components.forEach(components -> components.render(context.pose(), mouseX, mouseY));
-        Render2DEngine.popWindow();
-        this.categories.forEach(category -> category.render(context.pose(), mouseX, mouseY));
-
-        if (currentMode == CurrentMode.Modules) {
-            Render2DEngine.draw2DGradientRect(context.pose(), main_posX + 98, main_posY + 34, main_posX + 191, main_posY + 50, new Color(37, 27, 41, 0), new Color(37, 27, 41, 245), new Color(37, 27, 41, 0), new Color(37, 27, 41, 245));
-            Render2DEngine.draw2DGradientRect(context.pose(), main_posX + 98, main_posY + main_height - 15, main_posX + 191, main_posY + main_height, new Color(37, 27, 41, 245), new Color(37, 27, 41, 0), new Color(37, 27, 41, 245), new Color(37, 27, 41, 0));
-        }
-
-        Render2DEngine.drawRound(context.pose(), main_posX + 100, main_posY + 5, 295, 30, 7f, new Color(25, 20, 30, 250));
-
-        // Конфиг
-        if (isHoveringItem(main_posX + 105, main_posY + 14, 11, 11, mouseX, mouseY)) {
-            Render2DEngine.drawRound(context.pose(), main_posX + 105, main_posY + 14, 11, 11, 3f, new Color(68, 49, 75, 250));
-        } else {
-            Render2DEngine.drawRound(context.pose(), main_posX + 105, main_posY + 14, 11, 11, 3f, new Color(52, 38, 58, 250));
-        }
-        FontRenderers.modules.drawString(context.pose(), "current cfg: " + Managers.CONFIG.currentConfig.getName(), main_posX + 120, main_posY + 18, new Color(0xCDFFFFFF, true).getRGB());
-        FontRenderers.icons.drawString(context.pose(), "t", main_posX + 106, main_posY + 17, new Color(0xC2FFFFFF, true).getRGB());
-
-        // Поиск
-        Render2DEngine.drawRound(context.pose(), main_posX + 250, main_posY + 15, 140, 10, 3f, new Color(52, 38, 58, 250));
-        if (currentMode == CurrentMode.Modules)
-            FontRenderers.icons.drawString(context.pose(), "s", main_posX + 378, main_posY + 18, searching ? new Color(0xCBFFFFFF, true).getRGB() : new Color(0x83FFFFFF, true).getRGB());
-
-        if (isHoveringItem(main_posX + 250, main_posY + 15, 140, 20, mouseX, mouseY)) {
-            Render2DEngine.addWindow(context.pose(), main_posX + 250, main_posY + 15, main_posX + 250 + 140, main_posY + 15 + 10, 1);
-            //   GL11.glPushMatrix();
-            Render2DEngine.drawRound(context.pose(), main_posX + 250, main_posY + 15, 140, 10, 3f, new Color(84, 63, 94, 36));
-            // Stencil.write(false);
-            // Particles.roundedRect(main_posX + 250, main_posY + 15, 140, 10, 6, new Color(0, 0, 0, 255));
-            //  Stencil.erase(true);
-            Render2DEngine.drawBlurredShadow(context.pose(), mouseX - 20, mouseY - 20, 40, 40, 60, new Color(0xC3555A7E, true));
-            // Stencil.dispose();
-            // GL11.glPopMatrix();
-            Render2DEngine.popWindow();
-        }
-
-        if (currentMode == CurrentMode.Modules)
-            FontRenderers.modules.drawString(context.pose(), search_string, main_posX + 252, main_posY + 19, searching ? new Color(0xCBFFFFFF, true).getRGB() : new Color(0x83FFFFFF, true).getRGB());
         if (currentMode == CurrentMode.CfgManager) {
-            FontRenderers.modules.drawString(context.pose(), config_string, main_posX + 252, main_posY + 19, listening_config ? new Color(0xCBFFFFFF, true).getRGB() : new Color(0x83FFFFFF, true).getRGB());
-            Render2DEngine.drawRound(context.pose(), main_posX + 368, main_posY + 17, 20, 6, 1f, isHoveringItem(main_posX + 368, main_posY + 17, 20, 6, mouseX, mouseY) ? new Color(59, 42, 63, 194) : new Color(33, 23, 35, 194));
-            FontRenderers.modules.drawCenteredString(context.pose(), "+", main_posX + 378, main_posY + 16, ThunderHackGui.getColorByTheme(2).getRGB());
+            Render2DEngine.drawRound(context.pose(), x + 143, y + 3, 137, 28, 7, CARD_RAISED);
+            FontRenderers.sf_medium.drawCenteredString(context.pose(), "Configs", x + 211, y + 13, TEXT.getRGB());
         }
         if (currentMode == CurrentMode.FriendManager) {
-            FontRenderers.modules.drawString(context.pose(), friend_string, main_posX + 252, main_posY + 19, listening_friend ? new Color(0xCBFFFFFF, true).getRGB() : new Color(0x83FFFFFF, true).getRGB());
-            Render2DEngine.drawRound(context.pose(), main_posX + 368, main_posY + 17, 20, 6, 1f, isHoveringItem(main_posX + 368, main_posY + 17, 20, 6, mouseX, mouseY) ? new Color(59, 42, 63, 194) : new Color(33, 23, 35, 194));
-            FontRenderers.modules.drawCenteredString(context.pose(), "+", main_posX + 378, main_posY + 16, ThunderHackGui.getColorByTheme(2).getRGB());
+            Render2DEngine.drawRound(context.pose(), x + 283, y + 3, 140, 28, 7, CARD_RAISED);
+            FontRenderers.sf_medium.drawCenteredString(context.pose(), "Friends", x + 353, y + 13, TEXT.getRGB());
         }
+    }
 
-        if (selected_plate == null) return;
+    private void renderTab(GuiGraphicsExtractor context, int mx, int my, int x, int y, int w, String label, CurrentMode mode) {
+        int color = currentMode == mode ? TEXT.getRGB() : MUTED.getRGB();
+        FontRenderers.sf_medium.drawCenteredString(context.pose(), label, x + w / 2f, y + 10, color);
+    }
 
-        float scissorX1 = (float) Render2DEngine.interpolate(main_posX + 200, selected_plate.getPosX(), settings_animation) - 20;
-        float scissorY1 = (float) Render2DEngine.interpolate(main_posY + 40, selected_plate.getPosY(), settings_animation);
-        float scissorX2 = Math.max((float) Render2DEngine.interpolate(395, 90, settings_animation) + main_posX, main_posX + 205) + 40;
-        float scissorY2 = Math.max((float) Render2DEngine.interpolate(main_height - 5, 30, settings_animation) + main_posY, main_posY + 45);
+    private void renderModules(GuiGraphicsExtractor context, int mx, int my, float delta) {
+        int listX = main_posX + 215, listY = main_posY + 117, listW = 360, listH = 478;
+        int detailX = main_posX + 589, detailY = listY, detailW = 397;
+        drawCard(context, listX, listY, listW, listH);
+        drawCard(context, detailX, detailY, detailW, listH);
+        FontRenderers.sf_bold.drawString(context.pose(), "MODULES", listX + 17, listY + 17, TEXT.getRGB());
+        FontRenderers.sf_medium_mini.drawString(context.pose(), visibleModules.size() + " FOUND", listX + listW - 66, listY + 19, MUTED.getRGB());
 
-        if (scissorX2 < scissorX1) scissorX2 = scissorX1;
-        if (scissorY2 < scissorY1) scissorY2 = scissorY1;
+        float top = listY + 49, bottom = listY + listH - 12;
+        Render2DEngine.addWindow(context.pose(), listX + 8, top, listX + listW - 8, bottom, 1);
+        int rowX = listX + 12;
+        for (int i = 0; i < visibleModules.size(); i++) {
+            Module module = visibleModules.get(i);
+            float rowY = top + i * 43 + moduleScroll;
+            if (rowY + 36 < top || rowY > bottom) continue;
+            boolean selected = module == selectedModule;
+            boolean hovered = Render2DEngine.isHovered(mx, my, rowX, rowY, listW - 24, 36);
+            Render2DEngine.drawRound(context.pose(), rowX, rowY, listW - 24, 36, 8,
+                    selected ? new Color(47, 51, 59, 255) : hovered ? CARD_RAISED : new Color(0, 0, 0, 0));
+            if (selected) Render2DEngine.drawRound(context.pose(), rowX + 1, rowY + 7, 2, 22, 1, ACCENT);
+            FontRenderers.sf_medium.drawString(context.pose(), module.getName(), rowX + 12, rowY + 13, TEXT.getRGB());
+            String state = bindingModule == module ? "PRESS KEY" : module.isEnabled() ? "ON" : "OFF";
+            FontRenderers.sf_medium_mini.drawString(context.pose(), state, rowX + listW - 72, rowY + 14,
+                    module.isEnabled() || bindingModule == module ? new Color(218, 228, 238).getRGB() : MUTED.getRGB());
+            Render2DEngine.drawRound(context.pose(), rowX + listW - 48, rowY + 12, 24, 12, 6,
+                    module.isEnabled() ? new Color(187, 198, 211, 230) : new Color(61, 65, 73, 255));
+            Render2DEngine.drawRound(context.pose(), rowX + listW - (module.isEnabled() ? 32 : 46), rowY + 14, 8, 8, 4,
+                    module.isEnabled() ? new Color(30, 34, 40) : new Color(169, 176, 187));
+        }
+        Render2DEngine.popWindow();
 
-        Render2DEngine.addWindow(context.pose(), scissorX1, scissorY1, scissorX2, scissorY2, 1d);
+        FontRenderers.sf_bold.drawString(context.pose(), selectedModule == null ? "MODULE DETAILS" : selectedModule.getName().toUpperCase(), detailX + 18, detailY + 17, TEXT.getRGB());
+        FontRenderers.sf_medium_mini.drawString(context.pose(), selectedModule == null ? "Choose a module from the list" : "SETTINGS  ·  MIDDLE CLICK TO BIND", detailX + 18, detailY + 36, MUTED.getRGB());
+        Render2DEngine.drawRound(context.pose(), detailX + 15, detailY + 59, detailW - 30, 1, .5f, LINE);
+        if (selectedButton != null) {
+            selectedButton.setX(detailX + 15);
+            selectedButton.setY(detailY + 70);
+            selectedButton.setWidth(detailW - 30);
+            selectedButton.setHeight(28);
+            settingsScroll = Math.clamp(settingsScroll, -Math.max(0, (float) selectedButton.getElementsHeight() - (listH - 120)), 0);
+            selectedButton.setElementScroll(settingsScroll);
+            selectedButton.setClipBounds(detailY + 101, detailY + listH - 12);
+            selectedButton.render(context, mx, my, delta);
+        } else {
+            FontRenderers.sf_medium.drawCenteredString(context.pose(), "No modules in this category", detailX + detailW / 2f, detailY + 230, MUTED.getRGB());
+        }
+    }
 
-        if (!settings.isEmpty()) {
-            float offsetY = 0;
-            for (SettingElement element : settings) {
-                if (!element.isVisible()) {
-                    continue;
+    private void renderManager(GuiGraphicsExtractor context, int mx, int my) {
+        int x = main_posX + 215, y = main_posY + 117, w = 771, h = 478;
+        drawCard(context, x, y, w, h);
+        String label = currentMode == CurrentMode.CfgManager ? "SAVED CONFIGS" : "FRIEND LIST";
+        FontRenderers.sf_bold.drawString(context.pose(), label, x + 18, y + 17, TEXT.getRGB());
+        FontRenderers.sf_medium_mini.drawString(context.pose(), currentMode == CurrentMode.CfgManager
+                ? "Select a profile to load it, or remove old profiles" : "Manage players on your trusted list", x + 18, y + 37, MUTED.getRGB());
+        String field = currentMode == CurrentMode.CfgManager ? configText : friendText;
+        boolean listening = currentMode == CurrentMode.CfgManager ? listeningConfig : listeningFriend;
+        String placeholder = currentMode == CurrentMode.CfgManager ? "New config name" : "Minecraft username";
+        int fieldX = x + w - 260, fieldY = y + 15;
+        Render2DEngine.drawRound(context.pose(), fieldX, fieldY, 175, 31, 8, CARD_RAISED);
+        FontRenderers.sf_medium.drawString(context.pose(), listening ? field + "_" : field.isEmpty() ? placeholder : field, fieldX + 11, fieldY + 11,
+                field.isEmpty() && !listening ? MUTED.getRGB() : TEXT.getRGB());
+        int buttonX = x + w - 76;
+        Render2DEngine.drawRound(context.pose(), buttonX, fieldY, 60, 31, 8, new Color(192, 201, 213, 230));
+        FontRenderers.sf_medium.drawCenteredString(context.pose(), currentMode == CurrentMode.CfgManager ? "SAVE" : "ADD", buttonX + 30, fieldY + 11, new Color(27, 30, 35).getRGB());
+        Render2DEngine.drawRound(context.pose(), x + 16, y + 59, w - 32, 1, .5f, LINE);
+
+        int listTop = y + 72, listBottom = y + h - 12;
+        Render2DEngine.addWindow(context.pose(), x + 8, listTop, x + w - 8, listBottom, 1);
+        if (currentMode == CurrentMode.CfgManager) {
+            List<String> names = Managers.CONFIG.getConfigList();
+            if (names != null) {
+                names.sort(String.CASE_INSENSITIVE_ORDER);
+                for (int i = 0; i < names.size(); i++) {
+                    String name = names.get(i);
+                    float rowY = listTop + i * 52 + managerScroll;
+                    if (rowY + 42 < listTop || rowY > listBottom) continue;
+                    boolean active = Managers.CONFIG.currentConfig != null && (name + ".th").equals(Managers.CONFIG.currentConfig.getName());
+                    drawManagerRow(context, x + 16, rowY, w - 32, 42, active);
+                    FontRenderers.sf_medium.drawString(context.pose(), name, x + 31, rowY + 9, TEXT.getRGB());
+                    FontRenderers.sf_medium_mini.drawString(context.pose(), active ? "CURRENT PROFILE" : "LOCAL PROFILE", x + 31, rowY + 25, MUTED.getRGB());
+                    buttonPill(context, x + w - 141, rowY + 8, 65, "LOAD", mx, my);
+                    buttonPill(context, x + w - 68, rowY + 8, 52, "DELETE", mx, my);
                 }
-                element.setOffsetY(offsetY);
-                element.setX(main_posX + 210);
-                element.setY(main_posY + 45 + scroll);
-                element.setWidth(175);
-                element.setHeight(15);
-
-                if (element instanceof ColorPickerComponent)
-                    if (((ColorPickerComponent) element).isOpen())
-                        element.setHeight(56);
-
-                if (element instanceof ModeComponent) {
-                    ModeComponent component = (ModeComponent) element;
-                    component.setWHeight(15);
-
-                    if (component.isOpen()) {
-                        offsetY += (component.getSetting().getModes().length * 6);
-                        element.setHeight(element.getHeight() + (component.getSetting().getModes().length * 6) + 3);
-                    } else {
-                        element.setHeight(15);
-                    }
-                }
-                element.render(context.pose(), mouseX, mouseY, partialTicks);
-                offsetY += element.getHeight() + 3f;
             }
-        }
-        if (selected_plate != null && settings_animation < 0.99) {
-            // Render2DEngine.drawRound(stack,(float) Render2DEngine.interpolate(main_posX + 200, selected_plate.getPosX(), settings_animation), (float) Render2DEngine.interpolate(main_posY + 40, selected_plate.getPosY(), settings_animation), (float) Render2DEngine.interpolate(195, 90, settings_animation), (float) Render2DEngine.interpolate(main_height - 45, 30, settings_animation), 4f, Render2DEngine.applyOpacity(ThunderHackGui.getColorByTheme(7),  settings_animation));
+        } else {
+            List<String> names = Managers.FRIEND.getFriends();
+            for (int i = 0; i < names.size(); i++) {
+                String name = names.get(i);
+                float rowY = listTop + i * 52 + managerScroll;
+                if (rowY + 42 < listTop || rowY > listBottom) continue;
+                drawManagerRow(context, x + 16, rowY, w - 32, 42, false);
+                Render2DEngine.drawRound(context.pose(), x + 31, rowY + 10, 22, 22, 7, CARD_RAISED);
+                FontRenderers.sf_medium.drawCenteredString(context.pose(), name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(), x + 42, rowY + 17, TEXT.getRGB());
+                FontRenderers.sf_medium.drawString(context.pose(), name, x + 64, rowY + 15, TEXT.getRGB());
+                buttonPill(context, x + w - 88, rowY + 8, 72, "REMOVE", mx, my);
+            }
         }
         Render2DEngine.popWindow();
     }
 
-    private int getCategoryY(Module.Category category) {
-        for (CategoryPlate categoryPlate : categories) {
-            if (categoryPlate.getCategory() == category) {
-                return categoryPlate.getPosY();
-            }
-        }
-        return 0;
+    private void drawManagerRow(GuiGraphicsExtractor context, int x, float y, int w, int h, boolean active) {
+        Render2DEngine.drawRound(context.pose(), x, y, w, h, 9, active ? new Color(43, 48, 56, 255) : CARD_RAISED);
+        if (active) Render2DEngine.drawRound(context.pose(), x + 1, y + 9, 2, 24, 1, ACCENT);
+    }
+
+    private void buttonPill(GuiGraphicsExtractor context, int x, float y, int w, String label, int mx, int my) {
+        boolean hovered = Render2DEngine.isHovered(mx, my, x, y, w, 26);
+        Render2DEngine.drawRound(context.pose(), x, y, w, 26, 7, hovered ? new Color(68, 73, 83, 255) : new Color(47, 51, 59, 255));
+        FontRenderers.sf_medium_mini.drawCenteredString(context.pose(), label, x + w / 2f, y + 9, TEXT.getRGB());
+    }
+
+    private void drawCard(GuiGraphicsExtractor context, int x, int y, int w, int h) {
+        Render2DEngine.drawRound(context.pose(), x, y, w, h, 13, LINE);
+        Render2DEngine.drawRound(context.pose(), x + 1, y + 1, w - 2, h - 2, 12, CARD);
+    }
+
+    private void renderFooter(GuiGraphicsExtractor context) {
+        String config = Managers.CONFIG.currentConfig == null ? "none" : Managers.CONFIG.currentConfig.getName();
+        FontRenderers.sf_medium_mini.drawString(context.pose(), "PROFILE  " + config.toUpperCase(), main_posX + main_width - 184, main_posY + main_height - 24, MUTED.getRGB());
     }
 
     public void onTick() {
         open_animation.update(open_direction);
-        this.components.forEach(ModulePlate::onTick);
-        this.settings.forEach(SettingElement::onTick);
-        this.configs.forEach(ConfigComponent::onTick);
-        this.friends.forEach(FriendComponent::onTick);
+        if (selectedButton != null) selectedButton.tick();
+        for (ConfigComponent component : configs) component.onTick();
+        for (FriendComponent component : friends) component.onTick();
+    }
+
+    @Override
+    public void onClose() {
+        if (selectedButton != null) selectedButton.onGuiClosed();
+        searchFocused = false;
+        listeningConfig = false;
+        listeningFriend = false;
+        bindingModule = null;
+        super.onClose();
     }
 
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-        double mouseX = toPanelX(event.x()), mouseY = toPanelY(event.y());
-        int clickedButton = event.button();
+        int mx = (int) toPanelX(event.x()), my = (int) toPanelY(event.y()), button = event.button();
         mouse_state = true;
-        if (isHoveringItem(main_posX + 368, main_posY + 17, 20, 6, (float) mouseX, (float) mouseY)) {
-            if (listening_config) {
-                Managers.CONFIG.save(config_string);
-                config_string = "Save config";
-                listening_config = false;
-                loadConfigs();
-                return super.mouseClicked(event, doubleClick);
+        if (inside(mx, my, main_posX + 958, main_posY + 21, 28, 28)) {
+            open_direction = false;
+            return true;
+        }
+        if (currentMode == CurrentMode.Modules && inside(mx, my, main_posX + 756, main_posY + 20, 190, 30)) {
+            searchFocused = true;
+            if (currentMode != CurrentMode.Modules) {
+                if (currentMode == CurrentMode.CfgManager) listeningConfig = true;
+                else listeningFriend = true;
             }
-            if (listening_friend) {
-                Managers.FRIEND.addFriend(friend_string);
-                friend_string = "Add friend";
-                listening_friend = false;
-                loadFriends();
-                return super.mouseClicked(event, doubleClick);
-            }
+            return true;
         }
-        if (isHoveringItem(main_posX + 105, main_posY + 14, 11, 11, (float) mouseX, (float) mouseY)) {
-            try {
-                net.minecraft.util.Util.getPlatform().openUri(new File("ThunderHackRecode/configs/").toURI());
-            } catch (Exception e) {
-                Command.sendMessage("Не удалось открыть проводник!");
-            }
-        }
-
-        if (isHoveringItem(main_posX + 20, main_posY + 195, 28, 20, (float) mouseX, (float) mouseY)) {
-            current_category = null;
-            currentMode = CurrentMode.CfgManager;
-            settings.clear();
-            components.clear();
-        }
-        if (isHoveringItem(main_posX + 50, main_posY + 195, 28, 20, (float) mouseX, (float) mouseY)) {
-            current_category = null;
-            currentMode = CurrentMode.FriendManager;
-            settings.clear();
-            components.clear();
-        }
-        if (isHoveringItem(main_posX, main_posY, main_width, 30, (float) mouseX, (float) mouseY)) {
-            drag_x = (int) (mouseX - main_posX);
-            drag_y = (int) (mouseY - main_posY);
+        if (button == 0 && inside(mx, my, main_posX + 8, main_posY + 8, main_width - 16, 54)
+                && !inside(mx, my, main_posX + 756, main_posY + 20, 190, 30)) {
             dragging = true;
+            dragOffsetX = mx - main_posX;
+            dragOffsetY = my - main_posY;
+            return true;
         }
-
-        if (isHoveringItem(main_posX + 250, main_posY + 15, 140, 10, (float) mouseX, (float) mouseY) && currentMode == CurrentMode.Modules) {
-            searching = true;
-            ThunderHack.currentKeyListener = ThunderHack.KeyListening.ThunderGui;
+        if (inside(mx, my, main_posX + 215, main_posY + 70, 426, 34)) {
+            int relative = mx - (main_posX + 215);
+            currentMode = relative < 143 ? CurrentMode.Modules : relative < 283 ? CurrentMode.CfgManager : CurrentMode.FriendManager;
+            searchFocused = false;
+            managerScroll = 0;
+            return true;
         }
-
-        if (isHoveringItem(main_posX + 250, main_posY + 15, 110, 10, (float) mouseX, (float) mouseY) && currentMode == CurrentMode.CfgManager) {
-            listening_config = true;
-            ThunderHack.currentKeyListener = ThunderHack.KeyListening.ThunderGui;
+        if (currentMode == CurrentMode.Modules) {
+            for (CategoryPlate category : categories) {
+                if (inside(mx, my, category.getPosX(), category.getPosY(), 154, 28)) {
+                    current_category = category.getCategory();
+                    new_category = current_category;
+                    searchText = "";
+                    searching = false;
+                    rebuildModules();
+                    return true;
+                }
+            }
+            int listX = main_posX + 227, listY = main_posY + 166, listW = 336;
+            for (int i = 0; i < visibleModules.size(); i++) {
+                float rowY = listY + i * 43 + moduleScroll;
+                if (rowY + 36 < listY || rowY > main_posY + 117 + 466) continue;
+                if (!inside(mx, my, listX, rowY, listW, 36)) continue;
+                Module module = visibleModules.get(i);
+                if (button == 1) selectModule(module);
+                else if (button == 0) module.toggle();
+                else if (button == 2) {
+                    selectModule(module);
+                    bindingModule = module;
+                }
+                return true;
+            }
+            if (selectedButton != null && inside(mx, my, main_posX + 589, main_posY + 117, 397, 478)) {
+                selectedButton.mouseClicked(mx, my, button);
+                return true;
+            }
+        } else {
+            int x = main_posX + 215, y = main_posY + 117, w = 771;
+            int fieldX = x + w - 260, fieldY = y + 15, buttonX = x + w - 76;
+            if (inside(mx, my, fieldX, fieldY, 175, 31)) {
+                if (currentMode == CurrentMode.CfgManager) listeningConfig = true;
+                else listeningFriend = true;
+                return true;
+            }
+            if (inside(mx, my, buttonX, fieldY, 60, 31)) {
+                if (currentMode == CurrentMode.CfgManager) saveConfigFromInput(); else addFriendFromInput();
+                return true;
+            }
+            int listTop = y + 72;
+            if (currentMode == CurrentMode.CfgManager) {
+                List<String> names = Managers.CONFIG.getConfigList();
+                if (names != null) {
+                    names.sort(String.CASE_INSENSITIVE_ORDER);
+                    for (int i = 0; i < names.size(); i++) {
+                    float rowY = listTop + i * 52 + managerScroll;
+                    if (rowY + 42 < listTop || rowY > y + 466) continue;
+                    if (inside(mx, my, x + w - 141, rowY + 8, 65, 26)) Managers.CONFIG.load(names.get(i));
+                    else if (inside(mx, my, x + w - 68, rowY + 8, 52, 26)) { Managers.CONFIG.delete(names.get(i)); loadConfigs(); }
+                    }
+                }
+            } else {
+                List<String> names = Managers.FRIEND.getFriends();
+                for (int i = 0; i < names.size(); i++) {
+                    float rowY = listTop + i * 52 + managerScroll;
+                    if (rowY + 42 < listTop || rowY > y + 466) continue;
+                    if (inside(mx, my, x + w - 88, rowY + 8, 72, 26)) {
+                        Managers.FRIEND.removeFriend(names.get(i));
+                        Managers.FRIEND.saveFriends();
+                        loadFriends();
+                        break;
+                    }
+                }
+            }
         }
-
-        if (isHoveringItem(main_posX + 250, main_posY + 15, 110, 10, (float) mouseX, (float) mouseY) && currentMode == CurrentMode.FriendManager) {
-            listening_friend = true;
-            ThunderHack.currentKeyListener = ThunderHack.KeyListening.ThunderGui;
-        }
-
-        if (isHoveringItem(main_posX, main_posY + main_height - 6, main_width, 12, (float) mouseX, (float) mouseY)) {
-            rescale_y = (int) mouseY - main_height;
-            rescale = true;
-        }
-
-        this.settings.forEach(component -> component.mouseClicked((int) mouseX, (int) mouseY, clickedButton));
-        this.components.forEach(components -> components.mouseClicked((int) mouseX, (int) mouseY, clickedButton));
-        this.categories.forEach(category -> category.mouseClicked((int) mouseX, (int) mouseY, 0));
-        this.configs.forEach(component -> component.mouseClicked((int) mouseX, (int) mouseY, clickedButton));
-        this.friends.forEach(component -> component.mouseClicked((int) mouseX, (int) mouseY, clickedButton));
         return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-        double mouseX = toPanelX(event.x()), mouseY = toPanelY(event.y());
-        int button = event.button();
         mouse_state = false;
         dragging = false;
-        rescale = false;
-        settings.forEach(settingElement -> settingElement.mouseReleased((int) mouseX, (int) mouseY, button));
+        if (selectedButton != null) selectedButton.mouseReleased((int) toPanelX(event.x()), (int) toPanelY(event.y()), event.button());
         return super.mouseReleased(event);
     }
 
     @Override
-    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        int keyCode = event.key(), scanCode = event.scancode(), modifiers = event.modifiers();
-        try {
-            keyTyped(GLFW.glfwGetKeyName(keyCode, scanCode), keyCode);
-        } catch (IOException ignored) {
-        }
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            super.keyPressed(event);
+    public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
+        char character = (char) event.codepoint();
+        if (searchFocused) {
+            if (!Character.isISOControl(character)) {
+                if (currentMode == CurrentMode.Modules) {
+                    searchText += character;
+                    searching = !searchText.isBlank();
+                    rebuildModules();
+                } else if (currentMode == CurrentMode.CfgManager) configText += character;
+                else friendText += character;
+            }
             return true;
         }
-        return false;
+        if (selectedButton != null) selectedButton.charTyped(character, 0);
+        return super.charTyped(event);
     }
 
-    public void keyTyped(String typedChar, int keyCode) throws IOException {
-        if (ThunderHack.currentKeyListener != ThunderHack.KeyListening.Sliders && ThunderHack.currentKeyListener != ThunderHack.KeyListening.ThunderGui)
-            return;
-
-        if (keyCode == 1) {
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        int key = event.key();
+        if (bindingModule != null) {
+            if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_DELETE)
+                bindingModule.setBind(-1, false, false);
+            else
+                bindingModule.setBind(key, false, false);
+            bindingModule = null;
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_ESCAPE) {
+            if (searchFocused || listeningConfig || listeningFriend) {
+                searchFocused = false;
+                listeningConfig = false;
+                listeningFriend = false;
+                return true;
+            }
+            if (selectedButton != null && selectedButton.isCapturingInput()) {
+                selectedButton.keyTyped(key);
+                return true;
+            }
             open_direction = false;
-            searching = false;
+            return true;
         }
-
-        settings.forEach(settingElement -> settingElement.keyTyped(typedChar, keyCode));
-        components.forEach(component -> component.keyTyped(typedChar, keyCode));
-
-        if (searching) {
-            if (keyCode == GLFW.GLFW_KEY_LEFT_SHIFT || keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT)
-                return;
-
-            components.clear();
-
-            if (search_string.equalsIgnoreCase("search"))
-                search_string = "";
-
-            int module_y = 0;
-
-            for (Module module : Managers.MODULE.getModulesSearch(search_string)) {
-                ModulePlate mPlate = new ModulePlate(module, main_posX + 100, main_posY + 40 + module_y, module_y / 35);
-                if (!components.contains(mPlate))
-                    components.add(mPlate);
-                module_y += 35;
-            }
-
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                search_string = "Search";
-                searching = false;
-                return;
-            }
-            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
-                search_string = (removeLastChar(search_string));
-                return;
-            }
-            if (keyCode >= GLFW.GLFW_KEY_A && keyCode <= GLFW.GLFW_KEY_Z || keyCode >= GLFW.GLFW_KEY_0 && keyCode <= GLFW.GLFW_KEY_9)
-                search_string = (search_string + typedChar);
+        if (event.modifiers() == GLFW.GLFW_MOD_CONTROL && key == GLFW.GLFW_KEY_K) {
+            currentMode = CurrentMode.Modules;
+            searchFocused = true;
+            return true;
         }
-        if (listening_config) {
-            if (config_string.equalsIgnoreCase("Save config")) {
-                config_string = "";
+        if (searchFocused) {
+            if (key == GLFW.GLFW_KEY_BACKSPACE) {
+                if (currentMode == CurrentMode.Modules) {
+                    if (!searchText.isEmpty()) searchText = searchText.substring(0, searchText.length() - 1);
+                    searching = !searchText.isBlank();
+                    rebuildModules();
+                } else if (currentMode == CurrentMode.CfgManager && !configText.isEmpty()) configText = configText.substring(0, configText.length() - 1);
+                else if (currentMode == CurrentMode.FriendManager && !friendText.isEmpty()) friendText = friendText.substring(0, friendText.length() - 1);
+                return true;
             }
-            switch (keyCode) {
-                case GLFW.GLFW_KEY_ESCAPE -> {
-                    config_string = "Save config";
-                    listening_config = false;
-                    return;
-                }
-                case GLFW.GLFW_KEY_BACKSPACE -> {
-                    config_string = (removeLastChar(config_string));
-                    return;
-                }
-                case GLFW.GLFW_KEY_ENTER -> {
-                    if (!config_string.equals("Save config") && !config_string.equals("")) {
-                        Managers.CONFIG.save(config_string);
-                        config_string = "Save config";
-                        listening_config = false;
-                        loadConfigs();
-                    }
-                    return;
-                }
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                if (currentMode == CurrentMode.CfgManager) saveConfigFromInput();
+                else if (currentMode == CurrentMode.FriendManager) addFriendFromInput();
+                else searchFocused = false;
+                return true;
             }
-            config_string = (config_string + typedChar);
+            return true;
         }
+        if (selectedButton != null) selectedButton.keyTyped(key);
+        return super.keyPressed(event);
+    }
 
-        if (listening_friend) {
-            if (friend_string.equalsIgnoreCase("Add friend")) {
-                friend_string = "";
-            }
-            switch (keyCode) {
-                case GLFW.GLFW_KEY_ESCAPE -> {
-                    friend_string = "Add friend";
-                    listening_friend = false;
-                    return;
-                }
-                case GLFW.GLFW_KEY_BACKSPACE -> {
-                    friend_string = (removeLastChar(friend_string));
-                    return;
-                }
-                case GLFW.GLFW_KEY_ENTER -> {
-                    if (!friend_string.equals("Add friend") && !config_string.equals("")) {
-                        Managers.FRIEND.addFriend(friend_string);
-                        friend_string = "Add friend";
-                        listening_friend = false;
-                        loadFriends();
-                    }
-                    return;
-                }
-            }
-            friend_string = (friend_string + typedChar);
+    private void saveConfigFromInput() {
+        String name = configText.trim();
+        if (!name.isEmpty()) {
+            Managers.CONFIG.save(name);
+            configText = "";
+            listeningConfig = false;
+            searchFocused = false;
+            loadConfigs();
         }
     }
 
-
-    public boolean isHoveringItem(float x, float y, float x1, float y1, float mouseX, float mouseY) {
-        return (mouseX >= x && mouseY >= y && mouseX <= x1 + x && mouseY <= y1 + y);
+    private void addFriendFromInput() {
+        String name = friendText.trim();
+        if (!name.isEmpty() && !Managers.FRIEND.isFriend(name)) {
+            Managers.FRIEND.addFriend(name);
+            Managers.FRIEND.saveFriends();
+            friendText = "";
+            listeningFriend = false;
+            searchFocused = false;
+            loadFriends();
+        }
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        final float dWheel = (int) (verticalAmount * 10D);
-        settings.forEach(component -> component.checkMouseWheel(dWheel));
-        if (scroll_lock) {
-            scroll_lock = false;
-        } else {
-            if (isHoveringItem(main_posX + 200, main_posY + 40, 195, main_height - 45, (float) toPanelX(mouseX), (float) toPanelY(mouseY)))
-                scroll += dWheel * ThunderHackGui.scrollSpeed.getValue();
-            else {
-                components.forEach(component -> component.scrollElement(dWheel * ThunderHackGui.scrollSpeed.getValue()));
-            }
-            configs.forEach(component -> component.scrollElement(dWheel * ThunderHackGui.scrollSpeed.getValue()));
-            friends.forEach(component -> component.scrollElement(dWheel * ThunderHackGui.scrollSpeed.getValue()));
+        float amount = (float) (verticalAmount * 35);
+        int x = (int) toPanelX(mouseX), y = (int) toPanelY(mouseY);
+        if (currentMode == CurrentMode.Modules && inside(x, y, main_posX + 215, main_posY + 117, 360, 478)) {
+            float max = Math.max(0, visibleModules.size() * 43 - 415);
+            moduleScroll = Math.clamp(moduleScroll + amount, -max, 0);
+        } else if (currentMode == CurrentMode.Modules && inside(x, y, main_posX + 589, main_posY + 117, 397, 478)) {
+            settingsScroll = Math.min(0, settingsScroll + amount);
+        } else if (currentMode != CurrentMode.Modules) {
+            List<String> configs = currentMode == CurrentMode.CfgManager ? Managers.CONFIG.getConfigList() : null;
+            int count = currentMode == CurrentMode.CfgManager ? (configs == null ? 0 : configs.size()) : Managers.FRIEND.getFriends().size();
+            managerScroll = Math.clamp(managerScroll + amount, -Math.max(0, count * 52 - (main_height - 190)), 0);
         }
-
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        return true;
     }
 
-    public enum CurrentMode {
-        Modules,
-        CfgManager,
-        FriendManager,
-        WayPointManager,
-        MacroManager
+    private boolean inside(float x, float y, float left, float top, float w, float h) {
+        return x >= left && y >= top && x <= left + w && y <= top + h;
     }
+
+    public boolean isHoveringItem(float x, float y, float w, float h, float mouseX, float mouseY) {
+        return inside(mouseX, mouseY, x, y, w, h);
+    }
+
+    public enum CurrentMode { Modules, CfgManager, FriendManager }
 }

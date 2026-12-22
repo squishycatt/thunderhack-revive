@@ -49,6 +49,7 @@ public class ModuleButton extends AbstractButton {
     private float clipBottom = Float.POSITIVE_INFINITY;
     private float visibleTop = Float.NEGATIVE_INFINITY;
     private float visibleBottom = Float.POSITIVE_INFINITY;
+    private float elementScroll;
 
     public ModuleButton(Module module) {
         this.module = module;
@@ -139,7 +140,7 @@ public class ModuleButton extends AbstractButton {
 
                 element.setOffsetY(offsetY);
                 element.setX(x);
-                element.setY(y + height + 2);
+                element.setY(y + height + 2 + elementScroll);
                 element.setWidth(width);
                 element.setHeight(13);
 
@@ -363,6 +364,10 @@ public class ModuleButton extends AbstractButton {
                         || element instanceof BindElement bind && bind.isListening);
     }
 
+    public boolean isCapturingInput() {
+        return isCapturingKeys();
+    }
+
     public List<AbstractElement> getElements() {
         return elements;
     }
@@ -372,6 +377,10 @@ public class ModuleButton extends AbstractButton {
         clipBottom = bottom;
         visibleTop = top;
         visibleBottom = bottom;
+    }
+
+    public void setElementScroll(float elementScroll) {
+        this.elementScroll = elementScroll;
     }
 
     public double getElementsHeight() {
