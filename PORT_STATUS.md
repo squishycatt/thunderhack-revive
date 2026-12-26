@@ -237,3 +237,10 @@ JAR собран на Fabric 26.2. Поведение новых режимов 
 Режимы `FunTime` приведены ближе к публичному конфигу LiquidBounce `funtime.json` (LiquidCloud): `NoFall` — `SpoofGround` со Smart-дистанцией и сбросом fallDistance; `NoSlow` — поведение `Grim2360` (offhand use-item / смена слота); `AntiWeb` — jump+strafe в паутине как у `Grim2365`/`NewGrim`; `Speed` — BlocksMC-подобный разгон с timer 1.05/0.98 и 1.2 на земле; `Velocity` — `ExemptGrim117` с отменой knockback и отправкой 4×PosRot + STOP_DESTROY_BLOCK через случайные 36–40 тиков. `Scaffold` FunTime остаётся приближением через рандомизацию safewalk; полноценный `GodBridge` из конфига не портирован. `Flight` FunTime оставлен экспериментальным и конфигом не подтверждён.
 
 Сборка и JAR-проверка beta.26 прошли, игровой автотест прошёл. На play.funtime.su поведение не проверялось.
+
+
+## 1.7.0-beta.27 — TargetStrafe под FunTime
+
+В `TargetStrafe` добавлен режим `Mode = FunTime` (по умолчанию) по образцу `Motion` из конфига FunTime: движение вокруг цели использует текущую горизонтальную скорость игрока вместо собственной формулы разгона, требует ввода движения и не блокируется при включённом Speed. Автопрыжок в этом режиме не дублируется, если Speed уже включён. Старый режим сохранён как `Legacy`.
+
+Сборка, JAR-проверка и игровой автотест beta.27 прошли. На play.funtime.su не проверялось.

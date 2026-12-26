@@ -20,6 +20,7 @@ import thunder.hack.utility.player.InventoryUtility;
 import static thunder.hack.utility.player.MovementUtility.isMoving;
 
 public class TargetStrafe extends Module {
+    public Setting<Mode> mode = new Setting<>("Mode", Mode.FunTime);
     public Setting<Boolean> jump = new Setting<>("Jump", true);
     public Setting<Float> distance = new Setting<>("Distance", 1.3F, 0.2F, 7f);
 
@@ -55,7 +56,7 @@ public class TargetStrafe extends Module {
         if (mc.player.isShiftKeyDown()) return false;
         if (mc.player.isInLava()) return false;
         if (ModuleManager.scaffold.isEnabled()) return false;
-        if (ModuleManager.speed.isEnabled()) return false;
+        if (mode.getValue() != Mode.FunTime && ModuleManager.speed.isEnabled()) return false;
         if (mc.player.isUnderWater() || waterTicks > 0) return false;
         return !mc.player.getAbilities().flying;
     }
@@ -175,6 +176,33 @@ public class TargetStrafe extends Module {
     public void onMove(EventMove event) {
         int elytraSlot = InventoryUtility.getElytra();
 
+        if (mode.getValue() == Mode.FunTime) {
+            if (canStrafe() && Aura.target != null && isMoving()) {
+                double speed = Math.hypot(mc.player.getDeltaMovement().x, mc.player.getDeltaMovement().z);
+                if (speed <= 0.0) return;
+
+                double wrap = Math.atan2(mc.player.getZ() - Aura.target.getZ(), mc.player.getX() - Aura.target.getX());
+                wrap += switchDir ? speed / Math.sqrt(mc.player.distanceToSqr(Aura.target)) : -(speed / Math.sqrt(mc.player.distanceToSqr(Aura.target)));
+
+                double x = Aura.target.getX() + distance.getValue() * Math.cos(wrap);
+                double z = Aura.target.getZ() + distance.getValue() * Math.sin(wrap);
+
+                if (needToSwitch(x, z)) {
+                    switchDir = !switchDir;
+                    wrap += 2 * (switchDir ? speed / Math.sqrt(mc.player.distanceToSqr(Aura.target)) : -(speed / Math.sqrt(mc.player.distanceToSqr(Aura.target))));
+                    x = Aura.target.getX() + distance.getValue() * Math.cos(wrap);
+                    z = Aura.target.getZ() + distance.getValue() * Math.sin(wrap);
+                }
+
+                event.setX(speed * -Math.sin(Math.toRadians(wrapDS(x, z))));
+                event.setZ(speed * Math.cos(Math.toRadians(wrapDS(x, z))));
+                event.cancel();
+            } else {
+                oldSpeed = 0;
+            }
+            return;
+        }
+
         if (boost.getValue() == Boost.Elytra && elytraSlot != -1) {
             if (isMoving() && !mc.player.onGround() && mc.level.getBlockCollisions(mc.player, mc.player.getBoundingBox().move(0.0, event.getY(), 0.0f)).iterator().hasNext() && disabled) {
                 oldSpeed = setSpeed.getValue();
@@ -212,7 +240,8 @@ public class TargetStrafe extends Module {
     public void updateValues(EventSync e) {
         oldSpeed = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * contextFriction;
 
-        if (mc.player.onGround() && jump.getValue() && Aura.target != null) {
+        if (mc.player.onGround() && jump.getValue() && Aura.target != null
+                && !(mode.getValue() == Mode.FunTime && ModuleManager.speed.isEnabled())) {
             mc.player.jumpFromGround();
         }
 
@@ -269,5 +298,9 @@ public class TargetStrafe extends Module {
 
     private enum Boost {
         None, Elytra, Damage
+    }
+
+    public enum Mode {
+        Legacy, FunTime
     }
 }
