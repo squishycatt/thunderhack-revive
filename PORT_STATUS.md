@@ -260,3 +260,10 @@ JAR собран на Fabric 26.2. Поведение новых режимов 
 Ограничены разрастающиеся кэши: `NoCommentExploit` больше не хранит всю спираль координат (генерирует последовательно) и ограничивает `dots`/`consoleout`; `BreadCrumbs` по умолчанию хранит 300 точек (максимум 2000 вместо 99999); `LogoutSpots` ограничивает число запомненных вышедших игроков; `Trails` и `HitParticles` ограничивают число частиц и очищают данные при выключении/выходе; `KillEffect` очищает карты сущностей при выключении/выходе.
 
 Сборка, JAR-проверка и игровой автотест beta.29 прошли.
+
+
+## 1.7.0-beta.30 — дописаны LiquidAura и LiquidTargetStrafe
+
+`LiquidAura`: фильтр `HurtTime`, `IgnoreShield`, `AttackCooldown`, `AutoJump`, режимы ротаций `Smooth/Snap`, базовый `AutoBlock` щитом и `UnpressShield` (снятие блока перед ударом и возврат после). `LiquidTargetStrafe`: `ControlDirection` (стрейф по A/D), `EdgeCheck` с `MaxFallHeight`, `VoidCheck`, `AdaptiveRange` (уменьшение радиуса при опасной точке) и fallback цели по дистанции.
+
+Сборка, JAR-проверка и игровой автотест beta.30 прошли. Поведение на сервере не проверялось.
