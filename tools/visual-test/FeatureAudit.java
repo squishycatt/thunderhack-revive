@@ -20,10 +20,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import thunder.hack.core.manager.client.ModuleManager;
+import thunder.hack.features.modules.Module;
 import thunder.hack.gui.mainmenu.MainMenuScreen;
 import thunder.hack.injection.accesors.IExplosionS2CPacket;
 import thunder.hack.injection.accesors.IPlayerPositionLookS2CPacket;
 import thunder.hack.injection.accesors.ISPacketEntityVelocity;
+import thunder.hack.setting.Setting;
 import java.util.Optional;
 import java.util.Set;
 
@@ -69,6 +71,26 @@ public final class FeatureAudit implements FabricClientGameTest {
                 require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.misc.Spammer), "Spammer registered");
                 require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.client.UnHook), "UnHook registered");
                 require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.movement.Velocity), "Velocity registered");
+                require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.combat.LiquidAura), "LiquidAura registered");
+                require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.movement.LiquidTargetStrafe), "LiquidTargetStrafe registered");
+
+                int settingCount = 0;
+                for (Module module : thunder.hack.core.Managers.MODULE.modules) {
+                    require(module.getName() != null && !module.getName().isBlank(), "module name");
+                    require(net.minecraft.locale.Language.getInstance().has(module.getDescription()),
+                            "missing description: " + module.getDescription());
+                    for (Class<?> owner = module.getClass(); owner != null && owner != Object.class; owner = owner.getSuperclass()) {
+                        for (Field settingField : owner.getDeclaredFields()) {
+                            if (!Setting.class.isAssignableFrom(settingField.getType())) continue;
+                            settingField.setAccessible(true);
+                            Setting<?> setting = (Setting<?>) read(settingField, module);
+                            require(setting != null, "null setting in " + module.getName());
+                            require(setting.getValue() != null, "null value in " + module.getName() + "." + settingField.getName());
+                            settingCount++;
+                        }
+                    }
+                }
+                mark("modules=" + thunder.hack.core.Managers.MODULE.modules.size() + " settings=" + settingCount);
 
                 var motion = new ClientboundSetEntityMotionPacket(0, new Vec3(1, 2, 3));
                 ((ISPacketEntityVelocity) (Object) motion).setMovement(new Vec3(4, 5, 6));

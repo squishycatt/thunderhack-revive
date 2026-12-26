@@ -31,6 +31,10 @@ public final class LiquidTargetStrafe extends Module {
     private final Setting<Float> maxFallHeight = new Setting<>("MaxFallHeight", 1.2f, 0.1f, 4.0f, v -> edgeCheck.getValue());
     private final Setting<Boolean> voidCheck = new Setting<>("VoidCheck", true);
     private final Setting<Boolean> adaptiveRange = new Setting<>("AdaptiveRange", false);
+    private final Setting<Boolean> requireSpace = new Setting<>("RequireSpace", false);
+    private final Setting<Boolean> requireSpeed = new Setting<>("RequireSpeed", false);
+    private final Setting<Boolean> requireKillAura = new Setting<>("RequireKillAura", false);
+    private final Setting<Boolean> requireGround = new Setting<>("RequireGround", false);
 
     private Entity target;
     private boolean direction = true;
@@ -70,6 +74,10 @@ public final class LiquidTargetStrafe extends Module {
         if (ModuleManager.scaffold.isEnabled()) return false;
         if (onlySpeed.getValue() && !ModuleManager.speed.isEnabled()) return false;
         if (onlyOnGround.getValue() && !mc.player.onGround()) return false;
+        if (requireSpace.getValue() && !mc.options.keyJump.isDown()) return false;
+        if (requireSpeed.getValue() && !ModuleManager.speed.isEnabled()) return false;
+        if (requireKillAura.getValue() && !ModuleManager.aura.isEnabled() && !ModuleManager.liquidAura.isEnabled()) return false;
+        if (requireGround.getValue() && !mc.player.onGround()) return false;
         return !mc.player.getAbilities().flying;
     }
 

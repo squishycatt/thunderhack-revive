@@ -457,16 +457,14 @@ public class AutoCrystal extends Module {
         }
 
         if (render.getValue()) {
-            Map<BlockPos, Long> cache = new ConcurrentHashMap<>(renderPositions);
-
-            cache.forEach((pos, time) -> {
+            renderPositions.forEach((pos, time) -> {
                 if (System.currentTimeMillis() - time > 500) renderPositions.remove(pos);
             });
 
             String dmg = MathUtility.round2(renderDamage) + (rselfDamage.getValue() ? " / " + MathUtility.round2(renderSelfDamage) : "");
 
             if (renderMode.is(Render.Fade)) {
-                cache.forEach((pos, time) -> {
+                renderPositions.forEach((pos, time) -> {
                     if (System.currentTimeMillis() - time < 500) {
                         int alpha = (int) (100f * (1f - ((System.currentTimeMillis() - time) / 500f)));
 

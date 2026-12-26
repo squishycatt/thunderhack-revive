@@ -42,7 +42,7 @@ public class Scaffold extends Module {
     private final Setting<Boolean> autoJump = new Setting<>("AutoJump", false);
     private final Setting<Boolean> allowShift = new Setting<>("WorkWhileSneaking", false);
     private final Setting<Boolean> tower = new Setting<>("Tower", true, v -> !mode.is(Mode.Grim));
-    private final Setting<Boolean> safewalk = new Setting<>("SafeWalk", true, v -> !mode.is(Mode.Grim));
+    private final Setting<Boolean> safewalk = new Setting<>("SafeWalk", true, v -> !mode.is(Mode.Grim) && !mode.is(Mode.GodBridge));
     private final Setting<Boolean> echestholding = new Setting<>("EchestHolding", false);
     private final Setting<SettingGroup> renderCategory = new Setting<>("Render", new SettingGroup(false, 0));
     private final Setting<Boolean> render = new Setting<>("Render", true).addToGroup(renderCategory);
@@ -53,7 +53,7 @@ public class Scaffold extends Module {
     private final Setting<Integer> renderLineWidth = new Setting<>("RenderLineWidth", 2, 1, 5).addToGroup(renderCategory);
 
     private enum Mode {
-        NCP, StrictNCP, Grim, Polar, FunTime
+        NCP, StrictNCP, Grim, Polar, FunTime, GodBridge
     }
 
     private enum Switch {
@@ -76,7 +76,7 @@ public class Scaffold extends Module {
     @EventHandler
     public void onMove(EventMove event) {
         if (fullNullCheck()) return;
-        if (safewalk.getValue() && !mode.is(Mode.Grim)) {
+        if (safewalk.getValue() && !mode.is(Mode.Grim) && !mode.is(Mode.GodBridge)) {
             double x = event.getX();
             double y = event.getY();
             double z = event.getZ();
@@ -182,7 +182,7 @@ public class Scaffold extends Module {
     }
 
     public void postAction() {
-        float offset = mode.is(Mode.Grim) ? 0.3f : 0.2f;
+        float offset = mode.is(Mode.Grim) || mode.is(Mode.GodBridge) ? 0.3f : 0.2f;
 
         if (mc.level.getBlockCollisions(mc.player, mc.player.getBoundingBox().inflate(-offset, 0, -offset).move(0, -0.5, 0)).iterator().hasNext())
             return;

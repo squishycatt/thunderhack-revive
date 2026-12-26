@@ -267,3 +267,16 @@ JAR собран на Fabric 26.2. Поведение новых режимов 
 `LiquidAura`: фильтр `HurtTime`, `IgnoreShield`, `AttackCooldown`, `AutoJump`, режимы ротаций `Smooth/Snap`, базовый `AutoBlock` щитом и `UnpressShield` (снятие блока перед ударом и возврат после). `LiquidTargetStrafe`: `ControlDirection` (стрейф по A/D), `EdgeCheck` с `MaxFallHeight`, `VoidCheck`, `AdaptiveRange` (уменьшение радиуса при опасной точке) и fallback цели по дистанции.
 
 Сборка, JAR-проверка и игровой автотест beta.30 прошли. Поведение на сервере не проверялось.
+
+
+## 1.7.0-beta.31 — LiquidAura/TargetStrafe, Scaffold, память и автотест
+
+`LiquidAura`: добавлены `AutoWeapon` (Smart/Sword/Axe), `FailSwing` с отдельным радиусом, режимы `AutoBlock` (`Basic/Interact/Fake/Blink`, `Blink` пока использует пакетный путь `Basic`), `PauseOnUnblock`, режимы ротаций `Smooth/Snap/Linear/Acceleration/Sigmoid`, вторичная сортировка цели (`TargetSort2`), `SimulateInventoryClosing`, а также требования `RequireSpace/RequireSpeed/RequireGround`. `LiquidTargetStrafe`: требования `RequireSpace/RequireSpeed/RequireKillAura/RequireGround`.
+
+`Scaffold`: добавлен режим `GodBridge` — отключает safewalk и использует более осторожный offset; это упрощённая реализация, без полного порта LB-ротаций/ledge-логики.
+
+Производительность: `Aura` и `AimBot` больше не создают `CopyOnWriteArrayList` для промежуточного списка целей, `AutoCrystal` не копирует карту renderPositions каждый кадр, `HoleFill` переиспользует список дыр.
+
+Тесты/UX: добавлены недостающие описания для 45 модулей (включая все HUD-элементы). `tools/visual-test/FeatureAudit.java` теперь проверяет регистрацию `LiquidAura`/`LiquidTargetStrafe`, наличие описания у каждого модуля и читаемость всех настроек. На beta.31 аудит прошёл: 231 модуль, 2519 настроек.
+
+Сборка, JAR-проверка и игровой автотест beta.31 прошли. На сервере не проверялось.

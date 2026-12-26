@@ -69,10 +69,10 @@ import thunder.hack.utility.render.Render2DEngine;
 import thunder.hack.utility.render.Render3DEngine;
 import thunder.hack.utility.render.animation.CaptureMark;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import static net.minecraft.world.item.ItemUseAnimation.BLOCK;
 import static net.minecraft.util.Mth.wrapDegrees;
@@ -754,7 +754,7 @@ public class Aura extends Module {
     }
 
     public Entity findTarget() {
-        List<LivingEntity> first_stage = new CopyOnWriteArrayList<>();
+        List<LivingEntity> first_stage = new ArrayList<>();
         for (Entity ent : mc.level.entitiesForRendering()) {
             if ((ent instanceof ShulkerBullet || ent instanceof LargeFireball)
                     && ent.isAlive()

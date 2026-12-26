@@ -57,6 +57,7 @@ public final class HoleFill extends Module {
     private final Setting<Float> rangeToTarget = new Setting<>("Range To Target", 2f, 1f, 5f, v -> mode.getValue() == Mode.Target);
     private final Setting<Boolean> autoDisable = new Setting<>("Auto Disable", false);
     private final Setting<InteractionUtility.PlaceMode> placeMode = new Setting<>("Place Mode", InteractionUtility.PlaceMode.Packet);
+    private final List<BlockPos> holeCache = new ArrayList<>();
 
     private final Setting<SettingGroup> renderCategory = new Setting<>("Render", new SettingGroup(false, 0));
     private final Setting<BlockAnimationUtility.BlockRenderMode> renderMode = new Setting<>("Render Mode", BlockAnimationUtility.BlockRenderMode.All).addToGroup(renderCategory);
@@ -272,7 +273,7 @@ public final class HoleFill extends Module {
     }
 
     private @NotNull List<BlockPos> findHoles() {
-        List<BlockPos> positions = new ArrayList<>();
+        holeCache.clear();
         BlockPos centerPos = mc.player.blockPosition();
         int r = (int) Math.ceil(placeRange.getValue()) + 1;
         int h = placeRange.getValue().intValue();
@@ -298,13 +299,13 @@ public final class HoleFill extends Module {
                         if (wallCheck != null && wallCheck.getType() == HitResult.Type.BLOCK && wallCheck.getBlockPos() != pos)
                             if (InteractionUtility.squaredDistanceFromEyes(Vec3.atCenterOf(pos)) > placeWallRange.getPow2Value())
                                 continue;
-                        positions.add(pos);
+                        holeCache.add(pos);
                     }
                 }
             }
         }
 
-        return positions;
+        return holeCache;
     }
 
 

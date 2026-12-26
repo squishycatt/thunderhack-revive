@@ -23,8 +23,8 @@ import thunder.hack.utility.math.PredictUtility;
 import thunder.hack.utility.render.Render2DEngine;
 import thunder.hack.utility.render.Render3DEngine;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import static net.minecraft.world.phys.HitResult.Type.ENTITY;
 import static net.minecraft.util.Mth.wrapDegrees;
@@ -238,7 +238,7 @@ public final class AimBot extends Module {
     }
 
     public void findTarget() {
-        List<Entity> first_stage = new CopyOnWriteArrayList<>();
+        List<Entity> first_stage = new ArrayList<>();
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (skipEntity(entity)) continue;
             first_stage.add(entity);
