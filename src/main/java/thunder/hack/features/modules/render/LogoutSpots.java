@@ -19,7 +19,7 @@ public class LogoutSpots extends Module {
     private final Setting<Boolean> notifications = new Setting<>("Notifications", true);
     private final Setting<Boolean> ignoreBots = new Setting<>("IgnoreBots", true);
     private record Spot(String name, AABB box, net.minecraft.world.entity.player.Player player, net.minecraft.client.renderer.entity.state.AvatarRenderState state) {}
-    private final Map<UUID, Spot> seen = new HashMap<>(), left = new HashMap<>();
+    private final Map<UUID, Spot> seen = new HashMap<>(), left = new LinkedHashMap<>();
     public void onUpdate() {
         if (mc.getConnection() == null) return;
         for (var player : mc.level.players()) {
@@ -45,6 +45,13 @@ public class LogoutSpots extends Module {
                         spot = new Spot(spot.name, spot.box, null, avatar);
                     }
                     left.put(id, spot);
+                    if (left.size() > 128) {
+                        Iterator<Map.Entry<UUID, Spot>> iterator = left.entrySet().iterator();
+                        if (iterator.hasNext()) {
+                            iterator.next();
+                            iterator.remove();
+                        }
+                    }
                     if (notifications.getValue()) sendMessage(spot.name + " logged out at " + spot.box.getCenter());
                 }
             });

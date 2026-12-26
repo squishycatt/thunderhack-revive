@@ -15,6 +15,7 @@ import thunder.hack.utility.render.Render3DEngine;
 import thunder.hack.utility.render.animation.AnimationUtility;
 
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.BlockPos;
@@ -46,10 +47,16 @@ public class HitParticles extends Module {
 
     private final HashMap<Integer, Float> healthMap = new HashMap<>();
     private final CopyOnWriteArrayList<Particle> particles = new CopyOnWriteArrayList<>();
+    private static final int MAX_PARTICLES = 2048;
 
     @Override
     public void onUpdate() {
         particles.removeIf(Particle::update);
+        if (particles.size() > MAX_PARTICLES) {
+            ArrayList<Particle> kept = new ArrayList<>(particles.subList(particles.size() - MAX_PARTICLES, particles.size()));
+            particles.clear();
+            particles.addAll(kept);
+        }
 
         if (mode.is(Mode.Text)) {
             for (Entity entity : mc.level.entitiesForRendering()) {
@@ -91,6 +98,18 @@ public class HitParticles extends Module {
                 particle.render(stack);
             }
         }
+    }
+
+    @Override
+    public void onDisable() {
+        particles.clear();
+        healthMap.clear();
+    }
+
+    @Override
+    public void onLogout() {
+        particles.clear();
+        healthMap.clear();
     }
 
     public class Particle {

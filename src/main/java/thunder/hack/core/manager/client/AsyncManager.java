@@ -75,7 +75,7 @@ public class AsyncManager implements IManager {
             while (!isInterrupted()) {
                 try {
                     if (!Module.fullNullCheck()) {
-                        for (var module : new java.util.ArrayList<>(Managers.MODULE.modules)) {
+                        for (var module : Managers.MODULE.modules) {
                             if (!module.isEnabled()) continue;
                             try {
                                 module.onThread();

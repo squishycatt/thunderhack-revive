@@ -101,4 +101,22 @@ public class KillEffect extends Module {
     private double calculateSpeed() {
         return (double) speed.getValue() / 100;
     }
+
+    @Override
+    public void onEnable() {
+        renderEntities.clear();
+        lightingEntities.clear();
+    }
+
+    @Override
+    public void onDisable() {
+        renderEntities.clear();
+        lightingEntities.clear();
+    }
+
+    @Override
+    public void onLogout() {
+        renderEntities.clear();
+        lightingEntities.clear();
+    }
 }

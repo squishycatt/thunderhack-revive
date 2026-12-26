@@ -56,6 +56,7 @@ public class Trails extends Module {
     private final Setting<ColorSetting> lcolor = new Setting<>("Color2", new ColorSetting(0x2250b4b4), v -> lmode.getValue() == Mode.Custom);
 
     private List<Particle> particles = new ArrayList<>();
+    private static final int MAX_PARTICLES = 2048;
 
     public void onRender3D(PoseStack stack) {
         for (Entity en : Managers.ASYNC.getAsyncEntities()) {
@@ -247,6 +248,25 @@ public class Trails extends Module {
             }
         }
         particles.removeIf(particle -> System.currentTimeMillis() - particle.time > 1000f * lifeTime.getValue());
+        if (particles.size() > MAX_PARTICLES)
+            particles.subList(0, particles.size() - MAX_PARTICLES).clear();
+    }
+
+    @Override
+    public void onDisable() {
+        clearTrails();
+    }
+
+    @Override
+    public void onLogout() {
+        clearTrails();
+    }
+
+    private void clearTrails() {
+        particles.clear();
+        if (mc.level != null)
+            for (Player player : mc.level.players())
+                ((IEntity) player).getTrails().clear();
     }
 
     public static class Trail {

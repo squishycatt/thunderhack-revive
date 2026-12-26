@@ -1,6 +1,5 @@
 package thunder.hack.core.manager.client;
 
-import com.google.common.collect.Lists;
 import thunder.hack.core.manager.IManager;
 import thunder.hack.features.cmd.Command;
 import thunder.hack.gui.notification.Notification;
@@ -40,7 +39,7 @@ public class NotificationManager implements IManager {
 
         notifications.removeIf(Notification::shouldDelete);
 
-        for (Notification n : Lists.newArrayList(notifications)) {
+        for (Notification n : notifications) {
             startY = (float) (startY - n.getHeight() - 3f);
             n.renderShaders(context.pose(), startY + (isDefault() ? 0 : notifications.size() * 16));
             n.render(context.pose(), startY + (isDefault() ? 0 : notifications.size() * 16));

@@ -21,7 +21,7 @@ public class BreadCrumbs extends Module {
     }
 
     private final Setting<Boolean> throughWalls = new Setting<>("ThroughWalls", true);
-    private final Setting<Integer> limit = new Setting<>("ListLimit", 1000, 10, 99999);
+    private final Setting<Integer> limit = new Setting<>("ListLimit", 300, 10, 2000);
     private final List<Vec3> positions = new CopyOnWriteArrayList<>();
     private final Setting<Mode> lmode = new Setting<>("ColorMode", Mode.Sync);
     private final Setting<ColorSetting> color = new Setting<>("Color", new ColorSetting(3649978), v -> lmode.getValue() == Mode.Custom);

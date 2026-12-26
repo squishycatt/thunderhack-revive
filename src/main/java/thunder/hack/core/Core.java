@@ -82,10 +82,12 @@ public final class Core {
         if (!Objects.equals(Managers.COMMAND.getPrefix(), ClientSettings.prefix.getValue()))
             Managers.COMMAND.setPrefix(ClientSettings.prefix.getValue());
 
-        new HashMap<>(InteractionUtility.awaiting).forEach((bp, time) -> {
-            if (System.currentTimeMillis() - time > Managers.SERVER.getPing() * 2f)
-                InteractionUtility.awaiting.remove(bp);
-        });
+        long now = System.currentTimeMillis();
+        for (Iterator<Map.Entry<BlockPos, Long>> iterator = InteractionUtility.awaiting.entrySet().iterator(); iterator.hasNext(); ) {
+            Map.Entry<BlockPos, Long> entry = iterator.next();
+            if (now - entry.getValue() > Managers.SERVER.getPing() * 2f)
+                iterator.remove();
+        }
 
         if (autoSave.every(600000)) {
             Managers.FRIEND.saveFriends();
@@ -142,8 +144,10 @@ public final class Core {
             }
         }
 
-        if (e.getPacket() instanceof ClientboundLoginPacket)
+        if (e.getPacket() instanceof ClientboundLoginPacket) {
+            deadPlayers.clear();
             Managers.MODULE.onLogin();
+        }
 
         if (e.getPacket() instanceof ClientboundPlayerPositionPacket) {
             setBackTimer.reset();
