@@ -29,6 +29,8 @@ public class ModuleManager implements IManager {
     public List<Integer> activeMouseKeys = new ArrayList<>();
 
     public static UnHook unHook = new UnHook();
+    public static LiquidAura liquidAura = new LiquidAura();
+    public static LiquidTargetStrafe liquidTargetStrafe = new LiquidTargetStrafe();
     public static BowPop bowPop = new BowPop();
     public static ChorusExploit chorusExploit = new ChorusExploit();
     public static EbatteSratte ebatteSratte = new EbatteSratte();
