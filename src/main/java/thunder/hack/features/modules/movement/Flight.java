@@ -71,6 +71,15 @@ public class Flight extends Module {
                 if (mc.player.tickCount % 60 == 0)
                     sendMessage(ChatFormatting.RED + (isRu() ? "В этом режиме нужно ломать блоки!" : "In this mode you need to break blocks!"));
             }
+            case Polar -> {
+                double vertical = mc.options.keyJump.isDown() ? 0.22 : mc.options.keyShift.isDown() ? -0.22 : -0.04;
+                if (MovementUtility.isMoving()) {
+                    double[] dir = MovementUtility.forward(0.3);
+                    mc.player.setDeltaMovement(dir[0], vertical, dir[1]);
+                } else {
+                    mc.player.setDeltaMovement(0.0, vertical, 0.0);
+                }
+            }
         }
 
         if (antiKick.getValue() && (mode.is(Mode.Creative) || mode.is(Mode.Vanilla)))
@@ -152,6 +161,6 @@ public class Flight extends Module {
     }
 
     private enum Mode {
-        Vanilla, MatrixJump, AirJump, MatrixGlide, StormBreak, Damage, Creative
+        Vanilla, MatrixJump, AirJump, MatrixGlide, StormBreak, Damage, Creative, Polar
     }
 }

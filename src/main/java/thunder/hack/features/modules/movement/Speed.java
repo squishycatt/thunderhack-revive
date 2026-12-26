@@ -65,7 +65,7 @@ public class Speed extends Module {
     private thunder.hack.utility.Timer startDelay = new thunder.hack.utility.Timer();
 
     public enum Mode {
-        StrictStrafe, MatrixJB, NCP, ElytraLowHop, MatrixDamage, GrimEntity, GrimEntity2, FireWork, Vanilla, GrimIce, GrimCombo
+        StrictStrafe, MatrixJB, NCP, ElytraLowHop, MatrixDamage, GrimEntity, GrimEntity2, FireWork, Vanilla, GrimIce, GrimCombo, Polar
     }
 
     @Override
@@ -221,6 +221,20 @@ public class Speed extends Module {
                 if (isMoving())
                     MovementUtility.setMotion(0.85);
                 elytraDelay.reset();
+            }
+        }
+
+        if (mode.getValue() == Mode.Polar) {
+            if (mc.player.isInLiquid() || Managers.PLAYER.isInWeb() || mc.player.onClimbable() || !MovementUtility.isMoving()) {
+                ThunderHack.TICK_TIMER = 1f;
+                return;
+            }
+            if (mc.player.onGround()) {
+                mc.player.jumpFromGround();
+                MovementUtility.setMotion(0.33f);
+                ThunderHack.TICK_TIMER = 1.05f;
+            } else if (mc.player.getDeltaMovement().y < 0) {
+                ThunderHack.TICK_TIMER = 1f;
             }
         }
     }

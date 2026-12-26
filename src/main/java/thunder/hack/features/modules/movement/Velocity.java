@@ -124,6 +124,13 @@ public class Velocity extends Module {
                             grimBypassPending = true;
                         }
                     }
+                    case PolarBlock -> {
+                        if (mc.player.onGround()) {
+                            var box = mc.player.getBoundingBox().move(0.0, (2.0 - mc.player.getBbHeight()) + 0.05, 0.0);
+                            if (mc.level.getBlockCollisions(mc.player, box).iterator().hasNext())
+                                velocity.setMovement(new Vec3(0.0, movement.y, 0.0));
+                        }
+                    }
                 }
             }
         }
@@ -252,7 +259,7 @@ public class Velocity extends Module {
     }
 
     public enum modeEn {
-        Matrix, Cancel, Sunrise, Custom, Redirect, OldGrim, Jump, GrimNew, Reversal, Grim2344
+        Matrix, Cancel, Sunrise, Custom, Redirect, OldGrim, Jump, GrimNew, Reversal, Grim2344, PolarBlock
     }
 
     public enum jumpModeEn {

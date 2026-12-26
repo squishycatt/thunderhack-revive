@@ -38,11 +38,22 @@ public class NoFall extends Module {
     private boolean spoofGroundPending;
     private boolean fallPacketSent;
     private boolean rescueUsedThisFall;
+    private boolean polarSpoof;
 
     @EventHandler
     public void onSync(EventSync e) {
         if (fullNullCheck())
             return;
+
+        if (mode.is(Mode.Polar)) {
+            if (mc.player.fallDistance - mc.player.getDeltaMovement().y > 2.5f) {
+                mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, 0.0, mc.player.getDeltaMovement().z);
+                mc.player.resetFallDistance();
+                polarSpoof = true;
+            }
+            if (retrieveFlag) retrieveWaterBucket();
+            return;
+        }
 
         if (!isFalling()) {
             cancelGround = false;
@@ -224,6 +235,9 @@ public class NoFall extends Module {
                 ((IPlayerMoveC2SPacket) pac).setOnGround(true);
                 mc.player.resetFallDistance();
                 mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, 0.0, mc.player.getDeltaMovement().z);
+            } else if (mc.player != null && mode.is(Mode.Polar) && polarSpoof) {
+                ((IPlayerMoveC2SPacket) pac).setOnGround(true);
+                polarSpoof = false;
             }
         }
     }
@@ -235,6 +249,7 @@ public class NoFall extends Module {
         fallPacketSent = false;
         rescueUsedThisFall = false;
         retrieveFlag = false;
+        polarSpoof = false;
         pearlCooldown.setMs(5000);
     }
 
@@ -245,10 +260,11 @@ public class NoFall extends Module {
         fallPacketSent = false;
         rescueUsedThisFall = false;
         retrieveFlag = false;
+        polarSpoof = false;
     }
 
     private enum Mode {
-        Rubberband, SpoofGround, MLGAssist, Items, MatrixOffGround, Vanilla, Grim2b2t, Vulcan, Verus
+        Rubberband, SpoofGround, MLGAssist, Items, MatrixOffGround, Vanilla, Grim2b2t, Vulcan, Verus, Polar
     }
 
     private enum FallDistance {

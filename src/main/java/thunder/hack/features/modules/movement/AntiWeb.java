@@ -22,14 +22,22 @@ public class AntiWeb extends Module {
     public Setting<Float> speed = new Setting<>("Speed", 0.3f, 0.0f, 10.0f, v -> mode.getValue() == Mode.Fly);
 
     private boolean timerEnabled = false;
+    private int webTicks;
 
     public enum Mode {
-        Timer, Solid, Ignore, Fly
+        Timer, Solid, Ignore, Fly, Polar
     }
 
     @EventHandler
     public void onPlayerUpdate(PlayerUpdateEvent e) {
         if (Managers.PLAYER.isInWeb()) {
+            if (mode.getValue() == Mode.Polar) {
+                webTicks++;
+                if (mc.player.onGround() && webTicks >= 2 && mc.options.keyUp.isDown()) {
+                    mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, 1.0E-5, mc.player.getDeltaMovement().z);
+                    MovementUtility.setMotion(0.34f);
+                }
+            }
             if (mode.getValue() == Mode.Timer) {
                 if (mc.player.onGround()) {
                     ThunderHack.TICK_TIMER = 1f;
@@ -50,6 +58,7 @@ public class AntiWeb extends Module {
             timerEnabled = false;
             ThunderHack.TICK_TIMER = 1f;
         }
+        if (!Managers.PLAYER.isInWeb()) webTicks = 0;
     }
 
     @EventHandler
