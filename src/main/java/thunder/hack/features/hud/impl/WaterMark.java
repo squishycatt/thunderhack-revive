@@ -51,7 +51,7 @@ public class WaterMark extends HudElement {
         if (mode.getValue() == Mode.Big) {
             Render2DEngine.drawHudBase(context.pose(), getPosX(), getPosY(), 106, 30, HudEditor.hudRound.getValue());
             FontRenderers.thglitch.drawString(context.pose(), "THUNDERHACK", getPosX() + 5.5, getPosY() + 5, -1);
-            FontRenderers.monsterrat.drawGradientString(context.pose(), "recode", getPosX() + 35.5f, getPosY() + 21f, 1);
+            FontRenderers.monsterrat.drawGradientString(context.pose(), "revive", getPosX() + 35.5f, getPosY() + 21f, 1);
             setBounds(getPosX(), getPosY(), 106, 30);
         } else if (mode.getValue() == Mode.Small) {
             if (HudEditor.hudStyle.is(HudEditor.HudStyle.Blurry)) {
@@ -66,7 +66,7 @@ public class WaterMark extends HudElement {
 
                 Render2DEngine.drawRect(context.pose(), getPosX() + 13, getPosY() + 1.5f, 0.5f, 11, new Color(0x44FFFFFF, true));
 
-                FontRenderers.sf_bold.drawGradientString(context.pose(), "Recode", getPosX() + 18, getPosY() + 5, 20);
+                FontRenderers.sf_bold.drawGradientString(context.pose(), "Revive", getPosX() + 18, getPosY() + 5, 20);
 
                 Render2DEngine.setTexture(TextureStorage.miniLogo);
                 Render2DEngine.renderGradientTexture(context.pose(), getPosX() + 1, getPosY() + 2, 11, 11, 0, 0, 128, 128, 128, 128,
