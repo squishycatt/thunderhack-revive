@@ -48,8 +48,9 @@ public class Velocity extends Module {
 
     private boolean doJump, failJump, skip, flag;
     private boolean reversalHandling, grimCanCancel, grimBypassPending;
+    private boolean funTimeCanCancel, funTimePending;
     private int reversalTicks;
-    private int grimTicks, ccCooldown;
+    private int grimTicks, ccCooldown, funTimeTicks;
 
     @EventHandler
     public void onPacketReceive(PacketEvent.Receive e) {
@@ -62,8 +63,10 @@ public class Velocity extends Module {
         if (mc.player.isOnFire() && fire.getValue() && mc.player.hurtTime > 0)
             return;
 
-        if (e.getPacket() instanceof ClientboundDamageEventPacket damage && damage.entityId() == mc.player.getId())
+        if (e.getPacket() instanceof ClientboundDamageEventPacket damage && damage.entityId() == mc.player.getId()) {
             grimCanCancel = true;
+            funTimeCanCancel = true;
+        }
 
         if (ccCooldown > 0) {
             ccCooldown--;
@@ -131,6 +134,14 @@ public class Velocity extends Module {
                                 velocity.setMovement(new Vec3(0.0, movement.y, 0.0));
                         }
                     }
+                    case FunTime -> {
+                        if (funTimeCanCancel) {
+                            e.cancel();
+                            funTimeCanCancel = false;
+                            funTimePending = true;
+                            funTimeTicks = 36 + new java.util.Random().nextInt(5);
+                        }
+                    }
                 }
             }
         }
@@ -179,6 +190,14 @@ public class Velocity extends Module {
                 reversalHandling = false;
                 reversalTicks = 0;
             }
+        }
+        if (mode.getValue() == modeEn.FunTime && funTimePending && --funTimeTicks <= 0) {
+            funTimePending = false;
+            for (int i = 0; i < 4; i++)
+                sendPacket(new ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(),
+                        mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround(), mc.player.horizontalCollision));
+            sendPacket(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK,
+                    mc.player.blockPosition(), mc.player.getDirection().getOpposite()));
         }
         if (mode.getValue() == modeEn.Grim2344 && grimBypassPending && mc.player != null) {
             grimBypassPending = false;
@@ -256,10 +275,13 @@ public class Velocity extends Module {
         reversalTicks = 0;
         grimCanCancel = false;
         grimBypassPending = false;
+        funTimeCanCancel = false;
+        funTimePending = false;
+        funTimeTicks = 0;
     }
 
     public enum modeEn {
-        Matrix, Cancel, Sunrise, Custom, Redirect, OldGrim, Jump, GrimNew, Reversal, Grim2344, PolarBlock
+        Matrix, Cancel, Sunrise, Custom, Redirect, OldGrim, Jump, GrimNew, Reversal, Grim2344, PolarBlock, FunTime
     }
 
     public enum jumpModeEn {

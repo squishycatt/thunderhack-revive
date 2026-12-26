@@ -54,7 +54,6 @@ public class NoFall extends Module {
             if (retrieveFlag) retrieveWaterBucket();
             return;
         }
-
         if (!isFalling()) {
             cancelGround = false;
             spoofGroundPending = false;
@@ -80,6 +79,10 @@ public class NoFall extends Module {
                 }
             }
             case SpoofGround -> {
+                cancelGround = false;
+                if (!fallPacketSent) spoofGroundPending = true;
+            }
+            case FunTime -> {
                 cancelGround = false;
                 if (!fallPacketSent) spoofGroundPending = true;
             }
@@ -238,6 +241,11 @@ public class NoFall extends Module {
             } else if (mc.player != null && mode.is(Mode.Polar) && polarSpoof) {
                 ((IPlayerMoveC2SPacket) pac).setOnGround(true);
                 polarSpoof = false;
+            } else if (mc.player != null && mode.is(Mode.FunTime) && spoofGroundPending) {
+                ((IPlayerMoveC2SPacket) pac).setOnGround(true);
+                spoofGroundPending = false;
+                fallPacketSent = true;
+                mc.player.resetFallDistance();
             }
         }
     }
@@ -264,7 +272,7 @@ public class NoFall extends Module {
     }
 
     private enum Mode {
-        Rubberband, SpoofGround, MLGAssist, Items, MatrixOffGround, Vanilla, Grim2b2t, Vulcan, Verus, Polar
+        Rubberband, SpoofGround, MLGAssist, Items, MatrixOffGround, Vanilla, Grim2b2t, Vulcan, Verus, Polar, FunTime
     }
 
     private enum FallDistance {

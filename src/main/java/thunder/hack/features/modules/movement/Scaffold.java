@@ -53,7 +53,7 @@ public class Scaffold extends Module {
     private final Setting<Integer> renderLineWidth = new Setting<>("RenderLineWidth", 2, 1, 5).addToGroup(renderCategory);
 
     private enum Mode {
-        NCP, StrictNCP, Grim, Polar
+        NCP, StrictNCP, Grim, Polar, FunTime
     }
 
     private enum Switch {
@@ -82,7 +82,8 @@ public class Scaffold extends Module {
             double z = event.getZ();
 
             if (mc.player.onGround() && !mc.player.noPhysics) {
-                double increment = mode.is(Mode.Polar) ? 0.03D + Math.random() * 0.04D : 0.05D;
+                double increment = mode.is(Mode.FunTime) ? 0.02D + Math.random() * 0.06D
+                        : mode.is(Mode.Polar) ? 0.03D + Math.random() * 0.04D : 0.05D;
                 for (; x != 0.0D && isOffsetBBEmpty(x, 0.0D); ) {
                     if (x < increment && x >= -increment) {
                         x = 0.0D;

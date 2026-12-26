@@ -25,7 +25,7 @@ public class AntiWeb extends Module {
     private int webTicks;
 
     public enum Mode {
-        Timer, Solid, Ignore, Fly, Polar
+        Timer, Solid, Ignore, Fly, Polar, FunTime
     }
 
     @EventHandler
@@ -36,6 +36,12 @@ public class AntiWeb extends Module {
                 if (mc.player.onGround() && webTicks >= 2 && mc.options.keyUp.isDown()) {
                     mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, 1.0E-5, mc.player.getDeltaMovement().z);
                     MovementUtility.setMotion(0.34f);
+                }
+            }
+            if (mode.getValue() == Mode.FunTime) {
+                if (mc.player.onGround() && MovementUtility.isMoving()) {
+                    mc.player.jumpFromGround();
+                    MovementUtility.setMotion(0.28f);
                 }
             }
             if (mode.getValue() == Mode.Timer) {

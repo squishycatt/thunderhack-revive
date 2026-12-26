@@ -230,3 +230,10 @@ JAR собран на Fabric 26.2. Поведение новых режимов 
 Добавлены режимы под античит Polar по мотивам открытых реализаций FDPClient/LiquidBounce: `NoFall` — `Polar` (сброс падения и spoof onGround на один пакет), `Speed` — `Polar` (прыжок + strafe 0.33, timer 1.05 на земле), `AntiWeb` — `Polar` (микропрыжок и ускорение в паутине), `Flight` — `Polar` (плавный вертикальный полёт с горизонтальным strafe), `Velocity` — `PolarBlock` (сброс горизонтального knockback при блоке над головой на земле), `Scaffold` — `Polar` (рандомизация шага safewalk от 0.03 до 0.07). Остальные режимы сохранены.
 
 Сборка и JAR-проверка beta.25 прошли, игровой автотест прошёл. Работоспособность Polar-режимов на реальном сервере с Polar не проверялась.
+
+
+## 1.7.0-beta.26 — FunTime-профиль по публичному конфигу LiquidBounce
+
+Режимы `FunTime` приведены ближе к публичному конфигу LiquidBounce `funtime.json` (LiquidCloud): `NoFall` — `SpoofGround` со Smart-дистанцией и сбросом fallDistance; `NoSlow` — поведение `Grim2360` (offhand use-item / смена слота); `AntiWeb` — jump+strafe в паутине как у `Grim2365`/`NewGrim`; `Speed` — BlocksMC-подобный разгон с timer 1.05/0.98 и 1.2 на земле; `Velocity` — `ExemptGrim117` с отменой knockback и отправкой 4×PosRot + STOP_DESTROY_BLOCK через случайные 36–40 тиков. `Scaffold` FunTime остаётся приближением через рандомизацию safewalk; полноценный `GodBridge` из конфига не портирован. `Flight` FunTime оставлен экспериментальным и конфигом не подтверждён.
+
+Сборка и JAR-проверка beta.26 прошли, игровой автотест прошёл. На play.funtime.su поведение не проверялось.

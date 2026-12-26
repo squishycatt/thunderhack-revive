@@ -65,7 +65,7 @@ public class Speed extends Module {
     private thunder.hack.utility.Timer startDelay = new thunder.hack.utility.Timer();
 
     public enum Mode {
-        StrictStrafe, MatrixJB, NCP, ElytraLowHop, MatrixDamage, GrimEntity, GrimEntity2, FireWork, Vanilla, GrimIce, GrimCombo, Polar
+        StrictStrafe, MatrixJB, NCP, ElytraLowHop, MatrixDamage, GrimEntity, GrimEntity2, FireWork, Vanilla, GrimIce, GrimCombo, Polar, FunTime
     }
 
     @Override
@@ -235,6 +235,36 @@ public class Speed extends Module {
                 ThunderHack.TICK_TIMER = 1.05f;
             } else if (mc.player.getDeltaMovement().y < 0) {
                 ThunderHack.TICK_TIMER = 1f;
+            }
+        }
+
+        if (mode.getValue() == Mode.FunTime) {
+            if (mc.player.isInLiquid() || Managers.PLAYER.isInWeb() || mc.player.onClimbable()) {
+                ThunderHack.TICK_TIMER = 1f;
+                return;
+            }
+
+            ThunderHack.TICK_TIMER = mc.player.tickCount % 20 <= 9 ? 1.05f : 0.98f;
+            int speedAmp = mc.player.hasEffect(MobEffects.SPEED)
+                    ? mc.player.getEffect(MobEffects.SPEED).getAmplifier() + 1 : 0;
+            double threshold = 0.277 + 0.015 * speedAmp;
+
+            if (MovementUtility.isMoving()) {
+                if (mc.player.onGround()) {
+                    ThunderHack.TICK_TIMER = 1.2f;
+                    mc.player.jumpFromGround();
+                    double current = Math.hypot(mc.player.getDeltaMovement().x, mc.player.getDeltaMovement().z);
+                    MovementUtility.setMotion((float) current);
+                    if (speedAmp > 0)
+                        MovementUtility.setMotion((float) (current * (1.0 + 0.15 * speedAmp)));
+                }
+
+                double current = Math.hypot(mc.player.getDeltaMovement().x, mc.player.getDeltaMovement().z);
+                MovementUtility.setMotion((float) (current * (1.06 + 0.1 * speedAmp)));
+                if (current < threshold)
+                    MovementUtility.setMotion((float) threshold);
+            } else {
+                mc.player.setDeltaMovement(0.0, mc.player.getDeltaMovement().y, 0.0);
             }
         }
     }
