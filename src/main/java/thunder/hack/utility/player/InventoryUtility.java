@@ -46,7 +46,7 @@ public final class InventoryUtility {
 
         int counter = 0;
 
-        for (int i = 0; i <= 44; ++i) {
+        for (int i = 0; i < mc.player.getInventory().getContainerSize(); ++i) {
             ItemStack itemStack = mc.player.getInventory().getItem(i);
             if (itemStack.getItem() != item) continue;
             counter += itemStack.getCount();
@@ -391,9 +391,10 @@ public final class InventoryUtility {
     public static SearchInvResult findBed() {
         if (mc.player == null) return SearchInvResult.notFound();
         for (int b1 = 9; b1 < 45; b1++) {
-            ItemStack itemStack = mc.player.getInventory().getItem(b1 >= 36 ? b1 - 36 : b1);
+            int slot = b1 >= 36 ? b1 - 36 : b1;
+            ItemStack itemStack = mc.player.getInventory().getItem(slot);
             if (itemStack != null && itemStack.getItem() instanceof BedItem)
-                return new SearchInvResult(b1, true, mc.player.getInventory().getItem(b1));
+                return new SearchInvResult(slot, true, itemStack);
         }
         return SearchInvResult.notFound();
     }
@@ -414,7 +415,7 @@ public final class InventoryUtility {
 
         int counter = 0;
 
-        for (int i = 0; i <= 44; ++i) {
+        for (int i = 0; i < mc.player.getInventory().getContainerSize(); ++i) {
             ItemStack itemStack = mc.player.getInventory().getItem(i);
             if (!(itemStack.getItem() instanceof BedItem)) continue;
             counter += itemStack.getCount();

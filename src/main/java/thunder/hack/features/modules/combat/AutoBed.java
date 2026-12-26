@@ -84,6 +84,7 @@ public final class AutoBed extends Module {
 
     private final Timer placeTimer = new Timer();
     private final Timer explodeTimer = new Timer();
+    private final Timer calcTimer = new Timer();
 
     public AutoBed() {
         super("AutoBed", Category.COMBAT);
@@ -111,8 +112,10 @@ public final class AutoBed extends Module {
             return;
         }
 
-        bestBed = findBedToExplode();
-        bestPos = findBlockToPlace();
+        if (calcTimer.every(100)) {
+            bestBed = findBedToExplode();
+            bestPos = findBlockToPlace();
+        }
 
         if (bestBed != null || bestPos != null) {
             float[] angle;
@@ -392,4 +395,3 @@ public final class AutoBed extends Module {
     }
 
 }
-

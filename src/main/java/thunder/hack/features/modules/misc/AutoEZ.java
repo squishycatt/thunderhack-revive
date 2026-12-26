@@ -19,7 +19,7 @@ import java.util.Random;
 import static thunder.hack.features.modules.client.ClientSettings.isRu;
 
 public final class AutoEZ extends Module {
-    public static ArrayList<String> EZWORDS = new ArrayList<>();
+    public static volatile ArrayList<String> EZWORDS = new ArrayList<>();
     public Setting<Boolean> global = new Setting<>("global", true);
 
     String[] EZ = new String[]{

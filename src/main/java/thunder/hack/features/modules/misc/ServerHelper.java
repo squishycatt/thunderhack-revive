@@ -167,7 +167,7 @@ public class ServerHelper extends Module {
         }
 
         if (mc.player.containerMenu instanceof ChestMenu chest && aucHelper.getValue()) {
-            if (mc.gui.screen().getTitle().getString().contains("Аукцион") || mc.gui.screen().getTitle().getString().contains("Поиск")) {
+            if (mc.gui.screen() != null && (mc.gui.screen().getTitle().getString().contains("Аукцион") || mc.gui.screen().getTitle().getString().contains("Поиск"))) {
 
                 result.clear();
                 Map<String, Integer> itemMap = new HashMap<>();
@@ -249,7 +249,7 @@ public class ServerHelper extends Module {
 
     public void onRenderChest(GuiGraphicsExtractor context, Slot slot) {
         if (mc.player.containerMenu instanceof ChestMenu chest)
-            if (mc.gui.screen().getTitle().getString().contains("Аукцион") || mc.gui.screen().getTitle().getString().contains("Поиск"))
+            if (mc.gui.screen() != null && (mc.gui.screen().getTitle().getString().contains("Аукцион") || mc.gui.screen().getTitle().getString().contains("Поиск")))
                 for (AucItem item : result)
                     if (item.id == slot.index && slot.index <= 44 && !slot.getItem().isEmpty()) {
                         float ratio = (float) (Math.pow(item.lowestPrice, contrast.getValue()) / Math.pow(item.price, contrast.getValue()));

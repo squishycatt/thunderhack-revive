@@ -53,7 +53,9 @@ public final class TriggerBot extends Module {
             mc.player.swing(InteractionHand.MAIN_HAND);
 
             // Set delay for the next hit (10 to 20 ms)
-            delay = random.nextInt(minDelay.getValue(), maxDelay.getValue() + 1) ; // (20ms / 50ms per tick = ~0.4 ticks, 10ms / 50ms = ~0.2 ticks)
+            int min = Math.min(minDelay.getValue(), maxDelay.getValue());
+            int max = Math.max(minDelay.getValue(), maxDelay.getValue());
+            delay = random.nextInt(min, max + 1); // (20ms / 50ms per tick = ~0.4 ticks, 10ms / 50ms = ~0.2 ticks)
             // ulybaka1337: am i cooking???
             // default delay is calculated with
             // nextInt(11) + 2
@@ -93,4 +95,3 @@ public final class TriggerBot extends Module {
         return true;
     }
 }
-

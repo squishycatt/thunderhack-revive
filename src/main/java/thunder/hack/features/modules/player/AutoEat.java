@@ -66,8 +66,10 @@ public class AutoEat extends Module {
     public void stopEating() {
         eating = false;
         mc.options.keyUse.setDown(false);
-        if (swapBack.getValue())
+        if (swapBack.getValue()) {
             mc.player.getInventory().setSelectedSlot(prevSlot);
+            sendPacket(new ServerboundSetCarriedItemPacket(prevSlot));
+        }
 
         if (pauseBaritone.getValue() && ThunderHack.baritone)
             BaritoneAPI.getProvider().getPrimaryBaritone().getCommandManager().execute("resume");

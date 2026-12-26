@@ -66,6 +66,10 @@ public class HitParticles extends Module {
                 particles.add(new Particle((float) lent.getX(), MathUtility.random((float) (lent.getY() + lent.getBbHeight()), (float) lent.getY()), (float) lent.getZ(), c,
                         MathUtility.random(0, 180), MathUtility.random(10f, 60f), health - lastHealth));
             }
+            healthMap.keySet().removeIf(id -> {
+                Entity entity = mc.level.getEntity(id);
+                return entity == null || !entity.isAlive() || mc.player.distanceToSqr(entity) > 256f;
+            });
             return;
         }
 

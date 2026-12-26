@@ -393,7 +393,7 @@ public final class AutoTotem extends Module {
             for (int x = -6; x <= 6; x++)
                 for (int y = -6; y <= 6; y++)
                     for (int z = -6; z <= 6; z++) {
-                        BlockPos bp = new BlockPos(x, y, z);
+                        BlockPos bp = mc.player.blockPosition().offset(x, y, z);
                         if (mc.level.getBlockState(bp).getBlock() == Blocks.RESPAWN_ANCHOR) {
                             item = Items.TOTEM_OF_UNDYING;
                             break;

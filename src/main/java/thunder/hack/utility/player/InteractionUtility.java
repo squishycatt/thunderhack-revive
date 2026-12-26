@@ -370,9 +370,11 @@ public final class InteractionUtility {
                             continue;
                         BlockHitResult result = ExplosionUtility.rayCastBlock(new ClipContext(InteractionUtility.getEyesPos(mc.player), point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player), bp);
 
-                        if (squaredDistanceFromEyes(point) < bestDistance)
-                            if (result != null && result.getType() == HitResult.Type.BLOCK)
+                        float pointDistance = squaredDistanceFromEyes(point);
+                        if (pointDistance < bestDistance && result != null && result.getType() == HitResult.Type.BLOCK) {
+                            bestDistance = pointDistance;
                                 bestData = new BreakData(result.getDirection(), result.getLocation());
+                        }
                     }
                 }
             }

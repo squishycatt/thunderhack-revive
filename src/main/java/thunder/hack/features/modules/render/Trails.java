@@ -215,7 +215,8 @@ public class Trails extends Module {
         Color c = lmode.getValue() == Mode.Sync ? HudEditor.getColor(mc.player.tickCount % 360) : lcolor.getValue().getColorObject();
 
         for (Player player : mc.level.players()) {
-            if (player.position().z() != player.zo || player.position().x() != player.xo && (!onlySelf.getValue())) {
+            if (onlySelf.getValue() && player != mc.player) continue;
+            if (player.position().z() != player.zo || player.position().x() != player.xo) {
                 ((IEntity) player).getTrails().add(new Trail(new Vec3(player.xo, player.yo, player.zo), player.position(), c));
                 if (players.is(Players.Particles)) {
                     for (int i = 0; i < amount.getValue(); i++) {

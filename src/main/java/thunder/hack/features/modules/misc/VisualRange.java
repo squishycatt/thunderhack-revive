@@ -28,6 +28,11 @@ public class VisualRange extends Module {
         super("VisualRange", Category.MISC);
     }
 
+    @Override
+    public void onDisable() {
+        entities.clear();
+    }
+
     @EventHandler
     public void onEntityAdded(EventEntitySpawn event) {
         if (!isValid(event.getEntity())) return;

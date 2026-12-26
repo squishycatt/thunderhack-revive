@@ -20,7 +20,7 @@ import java.util.Random;
 import static thunder.hack.features.modules.client.ClientSettings.isRu;
 
 public class Spammer extends Module {
-    public static ArrayList<String> SpamList = new ArrayList<>();
+    public static volatile ArrayList<String> SpamList = new ArrayList<>();
     public Setting<Mode> mode = new Setting<>("mode", Mode.Chat);
     public Setting<Messages> messages = new Setting<>("messages", Messages.File);
     public Setting<WhisperPrefix> whisper_prefix = new Setting<>("prefix", WhisperPrefix.W, v -> mode.getValue() == Mode.Whispers);

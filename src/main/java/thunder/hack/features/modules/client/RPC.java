@@ -119,16 +119,18 @@ public final class RPC extends Module {
                                 presence.largeImageKey = "https://media1.tenor.com/images/6bcbfcc0be97d029613b54f97845bc59/tenor.gif?itemid=26823781";
                         case Custom -> {
                             readFile();
-                            presence.largeImageKey = String1.split("SEPARATOR")[0];
-                            if (!Objects.equals(String1.split("SEPARATOR")[1], "none")) {
-                                presence.smallImageKey = String1.split("SEPARATOR")[1];
-                            }
+                            String[] parts = String1.split("SEPARATOR", 2);
+                            presence.largeImageKey = parts[0];
+                            if (parts.length > 1 && !Objects.equals(parts[1], "none"))
+                                presence.smallImageKey = parts[1];
                         }
                     }
                     rpc.Discord_UpdatePresence(presence);
                     try {
                         Thread.sleep(2000L);
                     } catch (InterruptedException ignored) {
+                        Thread.currentThread().interrupt();
+                        break;
                     }
                 }
             }, "TH-RPC-Handler");

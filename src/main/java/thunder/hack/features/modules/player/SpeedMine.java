@@ -439,7 +439,7 @@ public final class SpeedMine extends Module {
                 int delay = doubleMine.getValue() ? 100 : swapDelay.getValue();
 
                 if (delay != 0)
-                    Managers.ASYNC.run(() -> switchTo(prevSlot, pickSlot), delay);
+                    Managers.ASYNC.run(() -> mc.execute(() -> switchTo(prevSlot, pickSlot)), delay);
                 else
                     switchTo(prevSlot, pickSlot);
 

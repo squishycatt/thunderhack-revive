@@ -139,6 +139,7 @@ public final class AutoAnchor extends Module {
     private final Timer placeTimer = new Timer();
     private final Timer breakTimer = new Timer();
     private final Timer pauseTimer = new Timer();
+    private final Timer calcTimer = new Timer();
 
     private final Map<BlockPos, Long> placedAnchors = new HashMap<>();
 
@@ -191,10 +192,12 @@ public final class AutoAnchor extends Module {
         if (mc.player == null || mc.level == null) return;
 
         long currentTime = System.currentTimeMillis();
-        final List<PlaceData> blocks = getPossibleBlocks(target, mc.player.position(), placeRange.getValue());
-        calcPosition(blocks);
-        getAnchorToExplode(blocks);
-        calcTime = System.currentTimeMillis() - currentTime;
+        if (calcTimer.every(50)) {
+            final List<PlaceData> blocks = getPossibleBlocks(target, mc.player.position(), placeRange.getValue());
+            calcPosition(blocks);
+            getAnchorToExplode(blocks);
+            calcTime = System.currentTimeMillis() - currentTime;
+        }
 
         if (timing.is(Timing.NORMAL)) {
             if (bestPosition != null && placeTimer.passedMs(facePlacing ? lowPlaceDelay.getValue() : (placeDelay.getValue())))

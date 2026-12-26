@@ -219,7 +219,7 @@ public class XRay extends Module {
 
             Render2DEngine.renderRoundedGradientRect(context.pose(), HudEditor.getColor(270), HudEditor.getColor(0), HudEditor.getColor(0), HudEditor.getColor(270), posX + 4, posY + 32, (int) Mth.clamp((129 * ((float) done / Math.max((float) all, 1))), 8, 129), 11, 4f);
 
-            FontRenderers.sf_bold.drawCenteredString(context.pose(), (int) ((float) done / (float) all * 100) + "%", posX + 68, posY + 35f, -1);
+            FontRenderers.sf_bold.drawCenteredString(context.pose(), (int) ((float) done / Math.max((float) all, 1f) * 100) + "%", posX + 68, posY + 35f, -1);
             FontRenderers.sf_bold.drawCenteredString(context.pose(), "XRay", posX + 68, posY + 7, -1);
             double time = 0;
             try {

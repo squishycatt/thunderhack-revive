@@ -17,7 +17,7 @@ abstract class MixinRemoteResolver implements IOtherClientPlayerEntity {
     @Unique private final ArrayDeque<PositionSample> thunderhack$history = new ArrayDeque<>();
     @Unique private Vec3 thunderhack$previous, thunderhack$latest, thunderhack$backup;
 
-    @Override public void thunderhack$recordPosition(Vec3 previous, Vec3 next) {
+    @Override public synchronized void thunderhack$recordPosition(Vec3 previous, Vec3 next) {
         var self = (RemotePlayer)(Object)this;
         if (self == FakePlayer.fakePlayer || previous == null || next == null || next.equals(previous)) return;
         thunderhack$previous = previous;
@@ -28,7 +28,7 @@ abstract class MixinRemoteResolver implements IOtherClientPlayerEntity {
             thunderhack$history.removeFirst();
     }
 
-    @Override public void resolve(Aura.Resolver mode) {
+    @Override public synchronized void resolve(Aura.Resolver mode) {
         var self = (RemotePlayer)(Object)this;
         if (self == FakePlayer.fakePlayer || Module.mc.player == null || thunderhack$backup != null || thunderhack$latest == null) return;
         Vec3 chosen = thunderhack$latest;
@@ -49,7 +49,7 @@ abstract class MixinRemoteResolver implements IOtherClientPlayerEntity {
         if (Aura.target == self) ModuleManager.aura.resolvedBox = self.getBoundingBox();
     }
 
-    @Override public void releaseResolver() {
+    @Override public synchronized void releaseResolver() {
         if (thunderhack$backup == null) return;
         var self = (RemotePlayer)(Object)this;
         self.setPos(thunderhack$backup);

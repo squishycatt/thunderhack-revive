@@ -48,7 +48,7 @@ public class ChestStealer extends Module {
                 Slot slot = chest.getSlot(i);
                 if (slot.hasItem() && isAllowed(slot.getItem())
                         && timer.every(delay.getValue() + (random.getValue() && delay.getValue() != 0 ? rnd.nextInt(delay.getValue()) : 0))
-                        && !(mc.gui.screen().getTitle().getString().contains("Аукцион") || mc.gui.screen().getTitle().getString().contains("покупки"))) {
+                        && (mc.gui.screen() == null || !(mc.gui.screen().getTitle().getString().contains("Аукцион") || mc.gui.screen().getTitle().getString().contains("покупки")))) {
                     mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, i, 0, ContainerInput.QUICK_MOVE, mc.player);
                     autoMystDelay.reset();
                 }
@@ -83,7 +83,7 @@ public class ChestStealer extends Module {
     }
 
     private boolean isContainerEmpty(ChestMenu container) {
-        for (int i = 0; i < (container.getContainer().getContainerSize() == 90 ? 54 : 27); i++)
+        for (int i = 0; i < container.getContainer().getContainerSize(); i++)
             if (container.getSlot(i).hasItem()) return false;
         return true;
     }

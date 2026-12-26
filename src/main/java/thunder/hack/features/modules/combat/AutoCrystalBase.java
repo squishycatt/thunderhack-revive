@@ -84,7 +84,7 @@ public class AutoCrystalBase extends Module {
         }
 
         if (calcTimer.every(calcDelay.getValue()))
-            Managers.ASYNC.run(() -> calcPosition(range.getValue(), mc.player.position()));
+            mc.execute(() -> calcPosition(range.getValue(), mc.player.position()));
     }
 
     @EventHandler

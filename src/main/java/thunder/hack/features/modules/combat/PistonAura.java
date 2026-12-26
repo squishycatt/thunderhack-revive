@@ -881,15 +881,17 @@ public final class PistonAura extends Module {
             List<BlockPos> tempRed = Arrays.stream(redStonePos)
                     .map(blockPos -> targetPos.offset(blockPos.getX(), blockPos.getY() + 1, blockPos.getZ()))
                     .toList();
-            BlockState preState = mc.level.getBlockState(pistonPos);
-            mc.level.setBlockAndUpdate(pistonPos, Blocks.PISTON.defaultBlockState());
-            for (BlockPos pos : tempRed) {
-                if (canPlace(pos)) {
-                    this.redStonePos = pos;
-                    break;
+            if (this.pistonPos != null) {
+                BlockState preState = mc.level.getBlockState(this.pistonPos);
+                mc.level.setBlockAndUpdate(this.pistonPos, Blocks.PISTON.defaultBlockState());
+                for (BlockPos pos : tempRed) {
+                    if (canPlace(pos)) {
+                        this.redStonePos = pos;
+                        break;
+                    }
                 }
+                mc.level.setBlockAndUpdate(this.pistonPos, preState);
             }
-            mc.level.setBlockAndUpdate(pistonPos, preState);
 
             this.firePos = null;
             List<BlockPos> tempFire = Arrays.stream(firePos)

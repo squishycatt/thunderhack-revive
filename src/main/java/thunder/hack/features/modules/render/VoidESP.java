@@ -39,6 +39,9 @@ public class VoidESP extends Module {
 
     @Override
     public void onThread() {
-        holes = calcHoles();
+        mc.execute(() -> {
+            if (!fullNullCheck())
+                holes = calcHoles();
+        });
     }
 }

@@ -33,6 +33,7 @@ public class BreakHighLight extends Module {
     private float prevProgress;
 
     public void onRender3D(PoseStack stack) {
+        if (fullNullCheck() || mc.gameMode == null) return;
         if (mc.gameMode.isDestroying() && mc.hitResult != null && mc.hitResult instanceof BlockHitResult bhr && !mc.level.isEmptyBlock(bhr.getBlockPos())) {
             AABB shrunkMineBox = new AABB(bhr.getBlockPos().getX(), bhr.getBlockPos().getY(), bhr.getBlockPos().getZ(), bhr.getBlockPos().getX(), bhr.getBlockPos().getY(), bhr.getBlockPos().getZ());
 

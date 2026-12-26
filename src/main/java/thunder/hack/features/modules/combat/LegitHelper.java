@@ -94,24 +94,27 @@ public class LegitHelper extends Module {
 
             int prevSlot = mc.player.getInventory().getSelectedSlot();
 
-            Managers.ASYNC.run(() -> {
+            Managers.ASYNC.run(() -> mc.execute(() -> {
+                if (mc.player == null || mc.getConnection() == null) return;
                 mc.player.getInventory().setSelectedSlot(anchorSlot);
                 mc.getConnection().send(new ServerboundSetCarriedItemPacket(anchorSlot));
-            });
+            }));
 
             Managers.ASYNC.run(() -> mc.executeIfPossible(() -> ((IMinecraftClient) mc).idoItemUse()), anchorDelay.getValue());
 
-            Managers.ASYNC.run(() -> {
+            Managers.ASYNC.run(() -> mc.execute(() -> {
+                if (mc.player == null || mc.getConnection() == null) return;
                 mc.player.getInventory().setSelectedSlot(glowSlot);
                 mc.getConnection().send(new ServerboundSetCarriedItemPacket(glowSlot));
-            }, anchorDelay.getValue() * 2);
+            }), anchorDelay.getValue() * 2);
 
             Managers.ASYNC.run(() -> mc.executeIfPossible(() -> ((IMinecraftClient) mc).idoItemUse()), anchorDelay.getValue() * 3L);
 
-            Managers.ASYNC.run(() -> {
+            Managers.ASYNC.run(() -> mc.execute(() -> {
+                if (mc.player == null || mc.getConnection() == null) return;
                 mc.player.getInventory().setSelectedSlot(prevSlot);
                 mc.getConnection().send(new ServerboundSetCarriedItemPacket(prevSlot));
-            }, anchorDelay.getValue() * 4);
+            }), anchorDelay.getValue() * 4);
 
             Managers.ASYNC.run(() -> mc.executeIfPossible(() -> ((IMinecraftClient) mc).idoItemUse()), anchorDelay.getValue() * 5L);
 
@@ -140,21 +143,23 @@ public class LegitHelper extends Module {
                 ((IMinecraftClient) mc).idoItemUse();
             }
 
-            Managers.ASYNC.run(() -> {
-                if (!obbyAtCrosshair)
-                    AsyncManager.sleep(crystalDelay.getValue());
-
+            long crystalStart = obbyAtCrosshair ? 0L : crystalDelay.getValue();
+            Managers.ASYNC.run(() -> mc.execute(() -> {
+                if (mc.player == null || mc.getConnection() == null) return;
                 mc.player.getInventory().setSelectedSlot(crystalSlot);
                 mc.getConnection().send(new ServerboundSetCarriedItemPacket(crystalSlot));
-                AsyncManager.sleep(crystalDelay.getValue());
+            }), crystalStart);
+            Managers.ASYNC.run(() -> mc.execute(() -> {
+                if (mc.player == null || mc.hitResult == null) return;
                 ((IMinecraftClient) mc).idoItemUse();
                 lastCrystalVec = mc.hitResult.getLocation();
-                if (switchBack.getValue()) {
-                    AsyncManager.sleep(crystalDelay.getValue());
+            }), crystalStart + crystalDelay.getValue());
+            if (switchBack.getValue())
+                Managers.ASYNC.run(() -> mc.execute(() -> {
+                    if (mc.player == null || mc.getConnection() == null) return;
                     mc.player.getInventory().setSelectedSlot(prevSlot);
                     mc.getConnection().send(new ServerboundSetCarriedItemPacket(prevSlot));
-                }
-            });
+                }), crystalStart + crystalDelay.getValue() * 2L);
         }
 
 
@@ -171,21 +176,23 @@ public class LegitHelper extends Module {
 
             int prevSlot = mc.player.getInventory().getSelectedSlot();
 
-            Managers.ASYNC.run(() -> {
-                AsyncManager.sleep(breakerDelay.getValue());
+            Managers.ASYNC.run(() -> mc.execute(() -> {
+                if (mc.player == null || mc.getConnection() == null) return;
                 mc.player.getInventory().setSelectedSlot(axeSlot);
                 mc.getConnection().send(new ServerboundSetCarriedItemPacket(axeSlot));
-                AsyncManager.sleep(breakerDelay.getValue());
+            }), breakerDelay.getValue());
+            Managers.ASYNC.run(() -> mc.execute(() -> {
+                if (mc.player == null || mc.gameMode == null) return;
                 if (mc.hitResult instanceof EntityHitResult ehr2)
                     mc.gameMode.attack(mc.player, ehr2.getEntity());
                 mc.player.swing(InteractionHand.MAIN_HAND);
-
-                if (swapBack.getValue()) {
-                    AsyncManager.sleep(breakerDelay.getValue());
+            }), breakerDelay.getValue() * 2L);
+            if (swapBack.getValue())
+                Managers.ASYNC.run(() -> mc.execute(() -> {
+                    if (mc.player == null || mc.getConnection() == null) return;
                     mc.player.getInventory().setSelectedSlot(prevSlot);
                     mc.getConnection().send(new ServerboundSetCarriedItemPacket(prevSlot));
-                }
-            });
+                }), breakerDelay.getValue() * 3L);
         }
 
         if (minecarts.getValue().isEnabled() && refill.getValue())

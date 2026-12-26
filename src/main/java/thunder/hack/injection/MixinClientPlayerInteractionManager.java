@@ -44,6 +44,7 @@ public class MixinClientPlayerInteractionManager {
 
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
     private void interactBlock(LocalPlayer player, InteractionHand hand, BlockHitResult hitResult, CallbackInfoReturnable<InteractionResult> cir) {
+        if (mc.player == null || mc.level == null) return;
         Block bs = mc.level.getBlockState(hitResult.getBlockPos()).getBlock();
         if (ModuleManager.noInteract.isEnabled() && (
                 bs == Blocks.CHEST ||

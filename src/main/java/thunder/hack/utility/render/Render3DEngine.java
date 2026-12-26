@@ -100,8 +100,11 @@ public final class Render3DEngine {
 
         for (FadeAction a : FADE_QUEUE) {
             AABB b = a.box;
+            double minY = b.minY;
+            double ySize = b.getYsize();
             for (int i = 0; i < 12; i++) {
-                AABB strip = b.setMinY(b.minY + b.getYsize() * i / 12).setMaxY(b.minY + b.getYsize() * (i + 1) / 12);
+                AABB strip = new AABB(b.minX, minY + ySize * i / 12, b.minZ,
+                        b.maxX, minY + ySize * (i + 1) / 12, b.maxZ);
                 int c = Render2DEngine.interpolateColorC(a.color, a.color2, i / 11f).getRGB();
                 for (Direction side : Direction.Plane.HORIZONTAL)
                     RectGizmo.fromCuboidFace(strip.getMinPosition(), strip.getMaxPosition(), side, GizmoStyle.fill(c)).emit(out, 1);

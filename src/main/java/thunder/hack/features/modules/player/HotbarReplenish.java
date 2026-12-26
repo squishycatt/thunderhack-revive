@@ -45,9 +45,9 @@ public class HotbarReplenish extends Module {
             ItemStack item = mc.player.getInventory().getItem(i);
             if (item.isEmpty() || !canMerge(stack, item)) continue;
 
-            boolean swap = mode.is(Mode.QUICK_MOVE);
+            boolean quickMove = mode.is(Mode.QUICK_MOVE);
 
-            clickSlot(i, swap ? slot : 0, swap ? ContainerInput.SWAP : ContainerInput.QUICK_MOVE);
+            clickSlot(i, quickMove ? 0 : slot, quickMove ? ContainerInput.QUICK_MOVE : ContainerInput.SWAP);
             return true;
         }
         return false;

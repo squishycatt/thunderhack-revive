@@ -897,21 +897,22 @@ public class ElytraPlus extends Module {
         started = false;
         if (keepFlying.getValue()) return;
         mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y(), 0);
-        new Thread(() -> {
+        Managers.ASYNC.run(() -> mc.execute(() -> {
+            if (mc.player == null || mc.getConnection() == null) return;
             sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
             ThunderHack.TICK_TIMER = 0.1f;
             returnItem();
             reset();
-            try {
-                Thread.sleep(200L);
-            } catch (InterruptedException interruptedException) {
+        }));
+        Managers.ASYNC.run(() -> mc.execute(() -> {
+            if (mc.player == null) {
                 ThunderHack.TICK_TIMER = 1f;
-                interruptedException.printStackTrace();
+                return;
             }
             returnChestPlate();
             resetPrevItems();
             ThunderHack.TICK_TIMER = 1f;
-        }).start();
+        }), 200L);
     }
 
     private boolean isBoxCollidingGround() {

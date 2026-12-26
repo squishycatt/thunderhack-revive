@@ -171,7 +171,8 @@ public class Blink extends Module {
                 lastPos = new Vec3(((ServerboundMovePlayerPacket) packet).getX(mc.player.getX()), ((ServerboundMovePlayerPacket) packet).getY(mc.player.getY()), ((ServerboundMovePlayerPacket) packet).getZ(mc.player.getZ()));
 
                 if (renderMode.getValue() == RenderMode.Model || renderMode.getValue() == RenderMode.Both) {
-                    blinkPlayer.deSpawn();
+                    if (blinkPlayer != null)
+                        blinkPlayer.deSpawn();
                     blinkPlayer = new PlayerEntityCopy();
                     blinkPlayer.spawn();
                 }
@@ -214,4 +215,3 @@ public class Blink extends Module {
         }
     }
 }
-

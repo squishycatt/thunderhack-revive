@@ -6,6 +6,7 @@ import thunder.hack.gui.notification.Notification;
 import thunder.hack.features.modules.Module;
 import thunder.hack.features.modules.render.StorageEsp;
 import thunder.hack.setting.Setting;
+import thunder.hack.utility.Timer;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -26,6 +27,7 @@ public class StashLogger extends Module {
     private final Setting<Integer> minShulkers = new Setting<>("MinShulkers", 0, 0, 100);
 
     private List<LevelChunk> savedChunks = new ArrayList<>();
+    private final Timer scanTimer = new Timer();
 
     public StashLogger() {
         super("StashLogger", Category.MISC);
@@ -38,6 +40,7 @@ public class StashLogger extends Module {
 
     @Override
     public void onUpdate() {
+        if (!scanTimer.every(500)) return;
         for (LevelChunk chunk : StorageEsp.getLoadedChunks()) {
             if (savedChunks.contains(chunk))
                 continue;

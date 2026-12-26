@@ -3,6 +3,7 @@ package thunder.hack.core.manager.client;
 import com.mojang.logging.LogUtils;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelOption;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.ChannelInitializer;
@@ -103,12 +104,12 @@ public class ProxyManager implements IManager {
         long now = System.currentTimeMillis();
         proxy.setPing(-2);
         new Thread(() -> {
+            NioEventLoopGroup group = new NioEventLoopGroup();
             try {
-                NioEventLoopGroup group = new NioEventLoopGroup();
-
                 Bootstrap bootstrap = new Bootstrap();
                 bootstrap.group(group)
                         .channel(NioSocketChannel.class)
+                        .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 5000)
                         .handler(new ChannelInitializer<SocketChannel>() {
                             @Override
                             protected void initChannel(SocketChannel ch) {
@@ -126,9 +127,10 @@ public class ProxyManager implements IManager {
                 if (future.isSuccess()) proxy.setPing((int) (System.currentTimeMillis() - now));
                 else proxy.setPing(-1);
 
-                group.shutdownGracefully();
             } catch (Exception e) {
                 proxy.setPing(-1);
+            } finally {
+                group.shutdownGracefully();
             }
         }).start();
     }

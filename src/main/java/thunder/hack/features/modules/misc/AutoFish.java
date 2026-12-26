@@ -88,21 +88,27 @@ public class AutoFish extends Module {
 
     private void catchFish() {
         Managers.ASYNC.run(() -> {
-
-            mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-            sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
-
-            if (autoSell.getValue() && timeout.passedMs(1000)) mc.player.connection.sendCommand("sellfish");
+            mc.execute(() -> {
+                if (mc.player == null || mc.gameMode == null) return;
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                if (autoSell.getValue() && timeout.passedMs(1000) && mc.player.connection != null)
+                    mc.player.connection.sendCommand("sellfish");
+            });
 
             try {
                 Thread.sleep((int) MathUtility.random(899, 1399));
             } catch (InterruptedException e) {
-                throw new RuntimeException(e);
+                Thread.currentThread().interrupt();
+                return;
             }
 
-            mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-            sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
-            timeout.reset();
+            mc.execute(() -> {
+                if (mc.player == null || mc.gameMode == null) return;
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                timeout.reset();
+            });
         }, (int) MathUtility.random(199, 349));
     }
 

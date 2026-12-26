@@ -21,6 +21,7 @@ public class LogoutSpots extends Module {
     private record Spot(String name, AABB box, net.minecraft.world.entity.player.Player player, net.minecraft.client.renderer.entity.state.AvatarRenderState state) {}
     private final Map<UUID, Spot> seen = new HashMap<>(), left = new HashMap<>();
     public void onUpdate() {
+        if (mc.getConnection() == null) return;
         for (var player : mc.level.players()) {
             if (player == mc.player || ignoreBots.getValue() && thunder.hack.features.modules.combat.AntiBot.bots.contains(player)) continue;
             var id = player.getUUID();

@@ -330,7 +330,7 @@ public final class ExplosionUtility {
 
             BlockState blockState;
 
-            if (!pos.equals(bPos)) blockState = mc.level.getBlockState(bPos);
+            if (!pos.equals(bPos)) blockState = mc.level.getBlockState(pos);
             else blockState = Blocks.OBSIDIAN.defaultBlockState();
 
             VoxelShape voxelShape = innerContext.getBlockShape(blockState, mc.level, pos);

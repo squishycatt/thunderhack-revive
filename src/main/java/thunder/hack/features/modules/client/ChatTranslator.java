@@ -35,7 +35,7 @@ public class ChatTranslator extends Module {
     private final Setting<Lang> outMessages = new Setting<>("OutMessages", Lang.uk);
 
     private List<String> exceptions = Arrays.asList("was killed by", "was destroyed by", "has joined a game", "has left the game");
-    private String skip;
+    private volatile String skip;
 
     @EventHandler
     public void onPacketReceive(PacketEvent.Receive e) {
@@ -72,14 +72,12 @@ public class ChatTranslator extends Module {
             Managers.ASYNC.run(() -> {
                 try {
                     String outMessage = translate(pac.message(), outMessages.getValue().name());
-
-                    if (Objects.equals(pac.message(), outMessage)) {
-                        skip = pac.message();
-                        mc.player.connection.sendChat(pac.message());
-                    } else {
-                        skip = outMessage;
-                        mc.player.connection.sendChat(outMessage);
-                    }
+                    String message = "translation failed".equals(outMessage) ? pac.message() : outMessage;
+                    skip = message;
+                    mc.execute(() -> {
+                        if (mc.player != null && mc.player.connection != null)
+                            mc.player.connection.sendChat(message);
+                    });
                 } catch (Exception exc) {
                     exc.printStackTrace();
                 }
@@ -102,7 +100,8 @@ public class ChatTranslator extends Module {
         }
 
         Matcher matcher = Pattern.compile("class=\"result-container\">([^<]*)<\\/div>", Pattern.MULTILINE).matcher(response);
-        matcher.find();
+        if (!matcher.find())
+            return "translation failed";
         String match = matcher.group(1);
         if (match == null || match.isEmpty())
             return "translation failed";

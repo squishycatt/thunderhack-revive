@@ -385,7 +385,7 @@ public class AutoCrystal extends Module {
             attackCrystal(crystal);
 
             if (sequential.is(Sequential.Strong) && placeTimer.passedTicks(facePlacing ? lowPlaceDelay.getValue() : placeDelay.getValue())) {
-                Managers.ASYNC.run(()-> {
+                mc.execute(() -> {
                     calcPosition(placeRange.getValue(), mc.player.position());
                     if (bestPosition != null) placeCrystal(bestPosition, false, true);
                 });
@@ -1010,7 +1010,9 @@ public class AutoCrystal extends Module {
 
         AABB box = new AABB(base.above());
 
-        if (!(mc.getConnection() != null && mc.getConnection().getServerData() != null && mc.getConnection().getServerData().ip.contains("crystalpvp.cc")))
+        if (!(mc.getConnection() != null && mc.getConnection().getServerData() != null
+                && mc.getConnection().getServerData().ip != null
+                && mc.getConnection().getServerData().ip.contains("crystalpvp.cc")))
             box = box.inflate(0, 1f, 0);
 
         for (Entity ent : Lists.newArrayList(mc.level.entitiesForRendering())) {

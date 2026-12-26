@@ -27,8 +27,9 @@ public final class WayPoints extends Module {
         if (!Managers.WAYPOINT.getWayPoints().isEmpty() && !fullNullCheck()) {
             for (WayPointManager.WayPoint wp : Managers.WAYPOINT.getWayPoints()) {
                 if (wp.getName() == null) continue;
-                if ((mc.isLocalServer() && wp.getServer().equals("SinglePlayer"))
-                        || (mc.getConnection().getServerData() != null && !mc.getConnection().getServerData().ip.contains(wp.getServer()))) continue;
+                if (mc.isLocalServer()
+                        ? !wp.getServer().equals("SinglePlayer")
+                        : (mc.getConnection().getServerData() != null && !mc.getConnection().getServerData().ip.contains(wp.getServer()))) continue;
                 if (!mc.level.dimension().identifier().getPath().equals(wp.getDimension())) continue;
                 double difX = wp.getX() - mc.player.position().x;
                 double difZ = wp.getZ() - mc.player.position().z;

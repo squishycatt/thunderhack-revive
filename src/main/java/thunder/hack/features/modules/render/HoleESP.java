@@ -117,8 +117,8 @@ public class HoleESP extends Module {
     public void onThread() {
         if (fullNullCheck() || !logicTimer.passedMs(500))
             return;
-        findHoles();
         logicTimer.reset();
+        mc.execute(this::findHoles);
     }
 
     private void findHoles() {

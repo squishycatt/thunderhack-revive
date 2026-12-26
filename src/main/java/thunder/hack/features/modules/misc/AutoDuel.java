@@ -49,7 +49,7 @@ public final class AutoDuel extends Module {
                     LOGGER.info(message);
 
                     if (message.contains("[duels]")
-                            && message.contains(nickname.toString().toLowerCase())
+                            && message.contains(nickname.getValue().toLowerCase())
                             && message.contains(mc.getUser().getName().toLowerCase())) {
                         sendChatCommand("duel " + nickname.getValue());
                         waiting = true;

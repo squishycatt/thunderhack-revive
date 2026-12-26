@@ -72,7 +72,7 @@ public class StorageEsp extends Module {
     @Override
     public void onUpdate() {
         if (!fullNullCheck() && (snapshotWorld != mc.level || mc.player.tickCount < snapshotTick
-                || mc.player.tickCount - snapshotTick >= 5)) {
+                || mc.player.tickCount - snapshotTick >= 10)) {
             refreshSnapshot();
         }
     }

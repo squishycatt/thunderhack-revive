@@ -35,7 +35,7 @@ public class ElytraSwap extends Module {
     private final Timer switchTimer = new Timer();
     private final Timer fireworkTimer = new Timer();
 
-    public static boolean swapping = false;
+    public static volatile boolean swapping = false;
 
     private enum Mode {
         Enable, Bind
@@ -118,22 +118,7 @@ public class ElytraSwap extends Module {
             int slot = getChestPlateSlot();
             if (slot != -1) {
                 if (delay.getValue())
-                    Managers.ASYNC.run(() -> {
-                        swapping = true;
-                        clickSlot(slot);
-                        try {
-                            Thread.sleep(200);
-                        } catch (Exception ignored) {
-                        }
-                        clickSlot(6);
-                        try {
-                            Thread.sleep(200);
-                        } catch (Exception ignored) {
-                        }
-                        clickSlot(slot);
-                        sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
-                        swapping = false;
-                    });
+                    scheduleSwap(slot, -1);
                 else {
                     clickSlot(slot);
                     clickSlot(6);
@@ -147,24 +132,7 @@ public class ElytraSwap extends Module {
             }
         } else if (result.found()) {
             if (delay.getValue())
-                new Thread(() -> {
-                    swapping = true;
-                    clickSlot(result.slot());
-                    try {
-                        Thread.sleep(200);
-                    } catch (Exception ignored) {
-                    }
-                    clickSlot(6);
-                    try {
-                        Thread.sleep(200);
-                    } catch (Exception ignored) {
-                    }
-                    clickSlot(result.slot());
-                    sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
-                    if (startFireWork.getValue() && mc.player.fallDistance > 0)
-                        sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
-                    swapping = false;
-                }).start();
+                scheduleSwap(result.slot(), 400);
             else {
                 clickSlot(result.slot());
                 clickSlot(6);
@@ -181,5 +149,25 @@ public class ElytraSwap extends Module {
 
         if (disable)
             disable(isRu() ? "Свапнул! Отключаю.." : "Swapped! Disabling..");
+    }
+
+    private void scheduleSwap(int slot, int fireworkDelay) {
+        swapping = true;
+        Managers.ASYNC.run(() -> mc.execute(() -> {
+            if (mc.player == null) return;
+            clickSlot(slot);
+        }), 0);
+        Managers.ASYNC.run(() -> mc.execute(() -> {
+            if (mc.player == null) return;
+            clickSlot(6);
+        }), 200);
+        Managers.ASYNC.run(() -> mc.execute(() -> {
+            if (mc.player == null) return;
+            clickSlot(slot);
+            sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
+            if (fireworkDelay > 0 && startFireWork.getValue() && mc.player.fallDistance > 0)
+                sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+            swapping = false;
+        }), 400);
     }
 }

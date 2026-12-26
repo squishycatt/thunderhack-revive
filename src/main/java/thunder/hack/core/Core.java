@@ -53,6 +53,7 @@ public final class Core {
     private final Timer lastPacket = new Timer();
     private final Timer autoSave = new Timer();
     private final Timer setBackTimer = new Timer();
+    private final Set<UUID> deadPlayers = new HashSet<>();
 
     @EventHandler
     @SuppressWarnings("unused")
@@ -70,8 +71,12 @@ public final class Core {
         }
 
         for (Player p : mc.level.players()) {
-            if (p.isDeadOrDying() || p.getHealth() == 0)
-                ThunderHack.EVENT_BUS.post(new EventDeath(p));
+            if (p.isDeadOrDying() || p.getHealth() == 0) {
+                if (deadPlayers.add(p.getUUID()))
+                    ThunderHack.EVENT_BUS.post(new EventDeath(p));
+            } else {
+                deadPlayers.remove(p.getUUID());
+            }
         }
 
         if (!Objects.equals(Managers.COMMAND.getPrefix(), ClientSettings.prefix.getValue()))

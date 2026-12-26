@@ -149,21 +149,37 @@ public class MiddleClick extends Module {
         @Override
         public void run() {
             if (!inv) {
-                InventoryUtility.switchTo(epSlot);
+                mc.execute(() -> {
+                    if (mc.player != null) InventoryUtility.switchTo(epSlot);
+                });
                 AsyncManager.sleep(delay);
-                InteractionUtility.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
-                mc.player.connection.send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                mc.execute(() -> {
+                    if (mc.player == null || mc.player.connection == null) return;
+                    InteractionUtility.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
+                    mc.player.connection.send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                });
                 AsyncManager.sleep(delay);
-                InventoryUtility.switchTo(originalSlot);
+                mc.execute(() -> {
+                    if (mc.player != null) InventoryUtility.switchTo(originalSlot);
+                });
             } else {
-                mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, epSlot, originalSlot, ContainerInput.SWAP, mc.player);
+                mc.execute(() -> {
+                    if (mc.player == null || mc.gameMode == null) return;
+                    mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, epSlot, originalSlot, ContainerInput.SWAP, mc.player);
+                });
                 AsyncManager.sleep(delay);
-                if (ModuleManager.aura.isEnabled() && Aura.target != null)
-                    mc.player.connection.send(new ServerboundMovePlayerPacket.Rot(mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround(), mc.player.horizontalCollision));
-                InteractionUtility.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
-                mc.player.connection.send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                mc.execute(() -> {
+                    if (mc.player == null || mc.player.connection == null) return;
+                    if (ModuleManager.aura.isEnabled() && Aura.target != null)
+                        mc.player.connection.send(new ServerboundMovePlayerPacket.Rot(mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround(), mc.player.horizontalCollision));
+                    InteractionUtility.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
+                    mc.player.connection.send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                });
                 AsyncManager.sleep(delay);
-                mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, epSlot, originalSlot, ContainerInput.SWAP, mc.player);
+                mc.execute(() -> {
+                    if (mc.player == null || mc.gameMode == null) return;
+                    mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, epSlot, originalSlot, ContainerInput.SWAP, mc.player);
+                });
             }
             super.run();
         }

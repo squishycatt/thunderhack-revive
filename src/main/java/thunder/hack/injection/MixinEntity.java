@@ -60,7 +60,7 @@ public abstract class MixinEntity implements IEntity {
     private void thunderhack$blockSpeed(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> result) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         var mod = thunder.hack.core.manager.client.ModuleManager.noSlow;
-        if ((Object)this != mc.player || mc.player == null || !mod.isEnabled()) return;
+        if ((Object)this != mc.player || mc.player == null || mc.level == null || !mod.isEnabled()) return;
         var here = mc.level.getBlockState(mc.player.blockPosition());
         var below = mc.level.getBlockState(mc.player.getBlockPosBelowThatAffectsMyMovement());
         if (mod.soulSand.getValue() && (here.is(net.minecraft.world.level.block.Blocks.SOUL_SAND) || below.is(net.minecraft.world.level.block.Blocks.SOUL_SAND))

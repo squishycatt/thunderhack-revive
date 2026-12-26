@@ -25,6 +25,7 @@ public class UnHook extends Module {
     public int code = 0;
     private Boolean previousCustomMainMenu;
     private File backupFolder;
+    private volatile boolean cancelled;
 
     @Override
     public void onEnable() {
@@ -35,13 +36,16 @@ public class UnHook extends Module {
                     : ChatFormatting.RED + "It's all close now, write to the chat " + ChatFormatting.WHITE + code + ChatFormatting.RED + " to return everything!");
 
         list = Managers.MODULE.getEnabledModules();
+        List<Module> targets = new ArrayList<>(list);
+        cancelled = false;
         previousCustomMainMenu = ClientSettings.customMainMenu.getValue();
         backupFolder = new File(mc.gameDirectory, "XaeroWaypoints_BACKUP092738");
 
         mc.gui.setScreen(null);
 
         Managers.ASYNC.run(() -> mc.execute(() -> {
-            for (Module module : list) {
+            if (cancelled) return;
+            for (Module module : targets) {
                 if (module.equals(this))
                     continue;
                 module.disable();
@@ -87,6 +91,7 @@ public class UnHook extends Module {
         if (list == null)
             return;
 
+        cancelled = true;
         for (Module module : list) {
             if (module.equals(this))
                 continue;
