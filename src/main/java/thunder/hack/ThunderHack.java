@@ -38,6 +38,8 @@ public class ThunderHack implements ClientModInitializer {
     public static Color copy_color = new Color(-1);
     public static KeyListening currentKeyListener;
     public static boolean isOutdated = false;
+    public static volatile boolean updateReady = false;
+    public static volatile String latestVersion = null;
     public static BlockPos gps_position;
     public static float TICK_TIMER = 1f;
     public static Minecraft mc;

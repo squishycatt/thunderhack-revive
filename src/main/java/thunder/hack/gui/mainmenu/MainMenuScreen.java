@@ -2,6 +2,7 @@ package thunder.hack.gui.mainmenu;
 
 import org.jetbrains.annotations.NotNull;
 import thunder.hack.api.IAddon;
+import thunder.hack.ThunderHack;
 import thunder.hack.core.Managers;
 import thunder.hack.core.manager.client.ModuleManager;
 import thunder.hack.gui.font.FontRenderers;
@@ -102,27 +103,13 @@ public class MainMenuScreen extends Screen {
         boolean hovered = Render2DEngine.isHovered(mouseX, mouseY, halfOfWidth - 70, halfOfHeight + 93, 140, 12);
 
         FontRenderers.sf_medium.drawCenteredString(context.pose(), "<-- Back to Minecraft menu", halfOfWidth, halfOfHeight + 93, hovered ? -1 : Render2DEngine.applyOpacity(-1, 0.6f));
+        if (ThunderHack.updateReady && ThunderHack.latestVersion != null)
+            FontRenderers.sf_medium.drawCenteredString(context.pose(),
+                    "Update " + ThunderHack.latestVersion + " installed - restart game",
+                    halfOfWidth, halfOfHeight * 2 - 15, Color.GREEN.getRGB());
         FontRenderers.sf_medium.drawString(context.pose(), "Feedback on Discord: danyajojo", 10,
                 mc.getWindow().getGuiScaledHeight() - 14, Render2DEngine.applyOpacity(-1, 0.65f));
         //  FontRenderers.sf_medium.drawString(context.getMatrices(), "By Pan4ur & 06ED", halfOfWidth * 2 - FontRenderers.sf_medium.getStringWidth("By Pan4ur & 06ED") - 5f, halfOfHeight * 2 - 10, Render2DEngine.applyOpacity(-1, 0.4f));
-
-        onlineText:
-        {
-            String onlineUsers = String.format("online: %s%s", ChatFormatting.DARK_GREEN, Managers.TELEMETRY.getOnlinePlayers().size());
-
-            FontRenderers.sf_bold.drawCenteredString(context.pose(), onlineUsers, halfOfWidth, halfOfHeight * 2 - 15, Color.GREEN);
-
-            context.pose().pushMatrix();
-            context.pose().translate(halfOfWidth - 10 - FontRenderers.sf_medium.getStringWidth(onlineUsers) / 2f, halfOfHeight * 2 - 17);
-            Render2DEngine.drawBloom(context.pose(), Render2DEngine.applyOpacity(Color.GREEN, 0.6f), 9f);
-            context.pose().popMatrix();
-
-            context.pose().pushMatrix();
-            context.pose().translate(halfOfWidth - 10 - FontRenderers.sf_medium.getStringWidth(onlineUsers) / 2f, halfOfHeight * 2 - 17);
-            Render2DEngine.drawBloom(context.pose(), Render2DEngine.applyOpacity(Color.GREEN, (float) (0.5f + (Math.sin((double) System.currentTimeMillis() / 500)) / 2f)), 9f);
-            context.pose().popMatrix();
-
-        }
 
         Render2DEngine.drawHudBase(context.pose(), mc.getWindow().getGuiScaledWidth() - 40, mc.getWindow().getGuiScaledHeight() - 40, 30, 30, 5, Render2DEngine.isHovered(mouseX, mouseY, mc.getWindow().getGuiScaledWidth() - 40, mc.getWindow().getGuiScaledHeight() - 40, 30, 30) ? 0.7f : 1f);
         Render2DEngine.setColor(1f, 1f, 1f, Render2DEngine.isHovered(mouseX, mouseY, mc.getWindow().getGuiScaledWidth() - 40, mc.getWindow().getGuiScaledHeight() - 40, 30, 30) ? 0.7f : 1f);

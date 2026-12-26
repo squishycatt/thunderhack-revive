@@ -4,6 +4,7 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.common.ClientboundPingPacket;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -39,8 +40,15 @@ public class Velocity extends Module {
     public Setting<Boolean> fail = new Setting<>("SmartFail", true, v -> mode.getValue() == modeEn.Jump);
     public Setting<Float> failRate = new Setting<>("FailRate", 0.3f, 0.0f, 1.0f, v -> mode.getValue() == modeEn.Jump && fail.getValue());
     public Setting<Float> jumpRate = new Setting<>("FailJumpRate", 0.25f, 0.0f, 1.0f, v -> mode.getValue() == modeEn.Jump && fail.getValue());
+    public Setting<Integer> reversalDelay = new Setting<>("ReversalDelay", 2, 1, 5, v -> mode.getValue() == modeEn.Reversal);
+    public Setting<Float> reversalX = new Setting<>("ReversalX", 0.5f, 0.0f, 1.0f, v -> mode.getValue() == modeEn.Reversal);
+    public Setting<Float> reversalZ = new Setting<>("ReversalZ", 0.5f, 0.0f, 1.0f, v -> mode.getValue() == modeEn.Reversal);
+    public Setting<Boolean> reversalOnlyMoving = new Setting<>("ReversalOnlyMoving", false, v -> mode.getValue() == modeEn.Reversal);
+    public Setting<Boolean> grimAlternateBypass = new Setting<>("GrimAlternateBypass", true, v -> mode.getValue() == modeEn.Grim2344);
 
     private boolean doJump, failJump, skip, flag;
+    private boolean reversalHandling, grimCanCancel, grimBypassPending;
+    private int reversalTicks;
     private int grimTicks, ccCooldown;
 
     @EventHandler
@@ -53,6 +61,9 @@ public class Velocity extends Module {
 
         if (mc.player.isOnFire() && fire.getValue() && mc.player.hurtTime > 0)
             return;
+
+        if (e.getPacket() instanceof ClientboundDamageEventPacket damage && damage.entityId() == mc.player.getId())
+            grimCanCancel = true;
 
         if (ccCooldown > 0) {
             ccCooldown--;
@@ -100,6 +111,19 @@ public class Velocity extends Module {
                         e.cancel();
                         flag = true;
                     }
+                    case Reversal -> {
+                        if (!reversalOnlyMoving.getValue() || MovementUtility.isMoving()) {
+                            reversalHandling = true;
+                            reversalTicks = 0;
+                        }
+                    }
+                    case Grim2344 -> {
+                        if (grimCanCancel) {
+                            e.cancel();
+                            grimCanCancel = false;
+                            grimBypassPending = true;
+                        }
+                    }
                 }
             }
         }
@@ -137,6 +161,27 @@ public class Velocity extends Module {
     public void onUpdate() {
         if ((mc.player.isInWater() || mc.player.isUnderWater()) && pauseInWater.getValue())
             return;
+
+        if (mode.getValue() == modeEn.Reversal && reversalHandling) {
+            if (mc.player.getDeltaMovement().lengthSqr() == 0.0) {
+                reversalHandling = false;
+                reversalTicks = 0;
+            } else if (++reversalTicks >= reversalDelay.getValue()) {
+                Vec3 velocity = mc.player.getDeltaMovement();
+                mc.player.setDeltaMovement(velocity.x * -reversalX.getValue(), velocity.y, velocity.z * -reversalZ.getValue());
+                reversalHandling = false;
+                reversalTicks = 0;
+            }
+        }
+        if (mode.getValue() == modeEn.Grim2344 && grimBypassPending && mc.player != null) {
+            grimBypassPending = false;
+            int count = grimAlternateBypass.getValue() ? 4 : 1;
+            for (int i = 0; i < count; i++)
+                sendPacket(new ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(),
+                        mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround(), mc.player.horizontalCollision));
+            sendPacket(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK,
+                    mc.player.blockPosition(), mc.player.getDirection().getOpposite()));
+        }
 
         switch (mode.getValue()) {
             case Matrix -> {
@@ -200,10 +245,14 @@ public class Velocity extends Module {
     @Override
     public void onEnable() {
         grimTicks = 0;
+        reversalHandling = false;
+        reversalTicks = 0;
+        grimCanCancel = false;
+        grimBypassPending = false;
     }
 
     public enum modeEn {
-        Matrix, Cancel, Sunrise, Custom, Redirect, OldGrim, Jump, GrimNew
+        Matrix, Cancel, Sunrise, Custom, Redirect, OldGrim, Jump, GrimNew, Reversal, Grim2344
     }
 
     public enum jumpModeEn {

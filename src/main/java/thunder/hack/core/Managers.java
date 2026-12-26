@@ -41,8 +41,8 @@ public class Managers {
     public static final ServerManager SERVER = new ServerManager();
 
     public static final SoundManager SOUND = new SoundManager();
-    public static final TelemetryManager TELEMETRY = new TelemetryManager();
     public static final CommandManager COMMAND = new CommandManager();
+    public static final UpdateManager UPDATE = new UpdateManager();
 
     public static void init() {
         ADDON.initAddons();
@@ -53,6 +53,7 @@ public class Managers {
         WAYPOINT.onLoad();
         PROXY.onLoad();
         SOUND.registerSounds();
+        UPDATE.checkForUpdates();
 
 
     }
@@ -63,6 +64,5 @@ public class Managers {
         EVENT_BUS.subscribe(PLAYER);
         EVENT_BUS.subscribe(COMBAT);
         EVENT_BUS.subscribe(ASYNC);
-        EVENT_BUS.subscribe(TELEMETRY);
     }
 }

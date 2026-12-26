@@ -163,9 +163,6 @@ public class NameTags extends Module {
                 g.pose().translate((float) pos.x, (float) pos.y - 6.5f);
                 g.pose().scale(size, size);
                 int halfWidth = drawLabel(g, label(player, range, life, friend), friend);
-                if (Managers.TELEMETRY.isOnline(player.getGameProfile().name()))
-                    g.blit(RenderPipelines.GUI_TEXTURED, thunder.hack.utility.render.TextureStorage.miniLogo,
-                            -halfWidth - 12, -6, 0, 0, 11, 11, 11, 11);
                 if (hp.getValue() && health.not(Health.Number)) drawHealth(g, player, life);
                 int top = drawEquipment(g, player);
                 if (potions.getValue() && !player.getActiveEffects().isEmpty()) {

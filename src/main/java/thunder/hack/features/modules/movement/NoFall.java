@@ -88,6 +88,10 @@ public class NoFall extends Module {
                 cancelGround = false;
                 spoofGroundPending = false;
             }
+            case Vulcan, Verus -> {
+                cancelGround = false;
+                spoofGroundPending = false;
+            }
         }
     }
 
@@ -211,6 +215,16 @@ public class NoFall extends Module {
                 spoofGroundPending = false;
                 fallPacketSent = true;
             }
+
+            if (mc.player != null && mode.is(Mode.Vulcan) && mc.player.fallDistance > 7.0f) {
+                ((IPlayerMoveC2SPacket) pac).setOnGround(true);
+                mc.player.resetFallDistance();
+                mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, 0.0, mc.player.getDeltaMovement().z);
+            } else if (mc.player != null && mode.is(Mode.Verus) && mc.player.fallDistance > 3.35f) {
+                ((IPlayerMoveC2SPacket) pac).setOnGround(true);
+                mc.player.resetFallDistance();
+                mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, 0.0, mc.player.getDeltaMovement().z);
+            }
         }
     }
 
@@ -234,7 +248,7 @@ public class NoFall extends Module {
     }
 
     private enum Mode {
-        Rubberband, SpoofGround, MLGAssist, Items, MatrixOffGround, Vanilla, Grim2b2t
+        Rubberband, SpoofGround, MLGAssist, Items, MatrixOffGround, Vanilla, Grim2b2t, Vulcan, Verus
     }
 
     private enum FallDistance {

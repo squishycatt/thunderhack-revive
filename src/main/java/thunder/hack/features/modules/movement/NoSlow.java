@@ -93,6 +93,13 @@ public class NoSlow extends Module {
                     if (mc.player.getTicksUsingItem() <= 3)
                         sendSequencedPacket(id -> new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK, mc.player.blockPosition().above(), Direction.NORTH, id));
                 }
+                case Intave -> {
+                    sendPacket(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM, mc.player.blockPosition(), Direction.UP));
+                    if (mc.player.getTicksUsingItem() >= 3) {
+                        mc.player.releaseUsingItem();
+                        sendPacket(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM, mc.player.blockPosition(), Direction.UP));
+                    }
+                }
             }
         }
     }
@@ -166,6 +173,6 @@ public class NoSlow extends Module {
     }
 
     public enum Mode {
-        NCP, StrictNCP, Matrix, Grim, MusteryGrief, GrimNew, Matrix2, LFCraft, Matrix3
+        NCP, StrictNCP, Matrix, Grim, MusteryGrief, GrimNew, Matrix2, LFCraft, Matrix3, Intave
     }
 }

@@ -74,7 +74,6 @@ public class AsyncManager implements IManager {
             long lastWarning = 0;
             while (!isInterrupted()) {
                 try {
-                    if (thunder.hack.features.modules.client.ClientSettings.telemetry.getValue()) Managers.TELEMETRY.onUpdate();
                     if (!Module.fullNullCheck()) {
                         for (var module : new java.util.ArrayList<>(Managers.MODULE.modules)) {
                             if (!module.isEnabled()) continue;

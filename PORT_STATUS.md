@@ -212,3 +212,14 @@ JAR собран на Fabric 26.2. Поведение новых режимов 
 В клиенте исправлены разбор `RPC.txt`, остановка потока RPC, однорежимные вейпоинты, аварийный путь `ChatTranslator` и гонка `UnHook` при быстром выключении. В утилитах исправлены мутация `AABB` в Fade-рендере, неверный слот `findBed`, чтение слотов за границей инвентаря, `bestDistance` в `LegitHelper`-расчёте, `raycastGhost`, гонка списка модулей в `AsyncManager`, повторная рассылка `EventDeath`, таймаут проверки прокси. В миксинах добавлены недостающие null-проверки, синхронизирован резолвер Aura. В misc исправлены спираль и проверка чанков `NoCommentExploit`, null-состояния `ServerHelper`/`ChestStealer`/`ChorusExploit`, очистка `VisualRange`, потоки `AutoFish`/`MiddleClick`, троттлинг `StashLogger` и видимость списков `Spammer`/`AutoEZ`. В рендере исправлены null в `LogoutSpots`, деление на ноль в `XRay`, `OnlySelf` в `Trails`, утечка `HitParticles`, null-проверка `BreakHighLight`, троттлинг `StorageEsp`, а `HoleESP`/`VoidESP` выполняют чтение мира в главном потоке.
 
 Чистая сборка beta.23 и проверка JAR прошли; игровой автотест (`REVIVE_VISUAL_TEST PASSED`) продолжает проходить. Часть найденных medium-замечаний (тяжёлые per-tick/per-frame сканы `HoleFill`, `Breaker`, `Speed`, `HoleSnap`, `Trails`/`Trajectories`, аллокации `AutoCrystal`/`Aura` и др.) в эту бету не включалась и оставлена для отдельной оптимизации. Аудит не покрывал `hud`, `gui` и `commands` — их сабагенты не завершились из-за лимита.
+
+
+## 1.7.0-beta.24 — автообновление и обновлённые обходы
+
+Система онлайна и телеметрии удалена: `TelemetryManager`, настройка `Telemetry`, вызовы из `AsyncManager`/`Managers`, счётчик в главном меню и зависевшие от него значки в `NameTags`/Friends убраны.
+
+Добавлен `UpdateManager`: при запуске клиент читает список GitHub-релизов `squishycatt/thunderhack-revive`, выбирает более новую версию с SHA-256, скачивает JAR и `SHA256SUMS`, сверяет контрольную сумму, сохраняет бэкап старого JAR в `ThunderHackRecode/updates/` и подменяет файл мода. После установки в главном меню появляется строка об обновлении и необходимости перезапуска. В dev-окружении и при недоступности GitHub обновление не применяется.
+
+Добавлены новые режимы обходов по мотивам LiquidBounce: `NoFall` — `Vulcan` и `Verus`; `NoSlow` — `Intave` (release-use-item); `Velocity` — `Reversal` и `Grim2344`. Поведение этих режимов на живых серверах и актуальных античитах не проверялось.
+
+Сборка и JAR-проверка beta.24 прошли; игровой автотест прошёл. Автообновление в реальном запуске (с заменой JAR) и новые обходы на play.6b6t требуют отдельной проверки.
