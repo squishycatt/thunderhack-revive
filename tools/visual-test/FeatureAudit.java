@@ -73,6 +73,7 @@ public final class FeatureAudit implements FabricClientGameTest {
                 require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.movement.Velocity), "Velocity registered");
                 require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.combat.LiquidAura), "LiquidAura registered");
                 require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.movement.LiquidTargetStrafe), "LiquidTargetStrafe registered");
+                require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.combat.ElytraTarget), "ElytraTarget registered");
 
                 int settingCount = 0;
                 for (Module module : thunder.hack.core.Managers.MODULE.modules) {

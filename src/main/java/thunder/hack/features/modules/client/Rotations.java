@@ -46,27 +46,33 @@ public class Rotations extends Module {
     }
 
     public void modifyVelocity(EventPlayerTravel e) {
-        if (ModuleManager.aura.isEnabled() && ModuleManager.aura.target != null && ModuleManager.aura.rotationMode.not(Aura.Mode.None)
-                && ModuleManager.aura.elytraTarget.getValue() && Managers.PLAYER.ticksElytraFlying > 5) {
-            if (e.isPre()) {
-                prevYaw = mc.player.getYRot();
-                prevPitch = mc.player.getXRot();
+        boolean handledByElytraTarget = ModuleManager.elytraTarget.isEnabled()
+                && ModuleManager.elytraTarget.hasTarget()
+                && ModuleManager.elytraTarget.ignoreKillAuraRotation.getValue();
 
-                mc.player.setYRot(fixRotation);
-                mc.player.setXRot(ModuleManager.aura.rotationPitch);
-            } else {
-                mc.player.setYRot(prevYaw);
-                mc.player.setXRot(prevPitch);
+        if (!handledByElytraTarget) {
+            if (ModuleManager.aura.isEnabled() && ModuleManager.aura.target != null && ModuleManager.aura.rotationMode.not(Aura.Mode.None)
+                    && ModuleManager.aura.elytraTarget.getValue() && Managers.PLAYER.ticksElytraFlying > 5) {
+                if (e.isPre()) {
+                    prevYaw = mc.player.getYRot();
+                    prevPitch = mc.player.getXRot();
+
+                    mc.player.setYRot(fixRotation);
+                    mc.player.setXRot(ModuleManager.aura.rotationPitch);
+                } else {
+                    mc.player.setYRot(prevYaw);
+                    mc.player.setXRot(prevPitch);
+                }
+                return;
             }
-            return;
-        }
 
-        if (moveFix.getValue() == MoveFix.Focused && !Float.isNaN(fixRotation) && !mc.player.isHandsBusy()) {
-            if (e.isPre()) {
-                prevYaw = mc.player.getYRot();
-                mc.player.setYRot(fixRotation);
-            } else {
-                mc.player.setYRot(prevYaw);
+            if (moveFix.getValue() == MoveFix.Focused && !Float.isNaN(fixRotation) && !mc.player.isHandsBusy()) {
+                if (e.isPre()) {
+                    prevYaw = mc.player.getYRot();
+                    mc.player.setYRot(fixRotation);
+                } else {
+                    mc.player.setYRot(prevYaw);
+                }
             }
         }
     }

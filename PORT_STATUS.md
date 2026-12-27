@@ -287,3 +287,15 @@ JAR собран на Fabric 26.2. Поведение новых режимов 
 В `WaterMark` заменено отображение `recode`/`Recode` на `revive`/`Revive`: большой режим теперь показывает `THUNDERHACK revive`, малый Blurry-режим — `Revive`.
 
 Сборка, JAR-проверка и игровой автотест beta.32 прошли.
+
+
+## 1.7.0-beta.33 — качественный ElytraTarget
+
+Добавлен отдельный модуль `ElytraTarget` (COMBAT) по мотивам LiquidBounce:
+- выбор цели: `Range`, `FOV`, `Players`, `Mobs`, `IgnoreInvisible`, `HurtTime`, `OnlyVisible`, `LockTarget`; приоритет берётся из Aura/LiquidAura, иначе ищется ближайшая подходящая цель;
+- ротации: `Rotate`, `Sharp`, `YawSpeed`, `PitchSpeed`, `MicroAdjust`, `Look`, `IgnoreKillAuraRotation`, `AutoDistance` + `IdealDistance`, `Prediction` (`Simple/WithGravity`), `PredictionMultiplier`, `GlidingOnly`, `RotateAt` (`Eyes/Center`);
+- безопасность: `Safe` (подъём при предсказанной коллизии) и `AlwaysGlide`;
+- авто-фейерверк: `AutoFirework`, `FireworkMode` (`Normal/Packet`), `ExtraDistance`, `CooldownMin/Max`, `SlotResetDelay`;
+- `Rotations` больше не применяет ротацию Aura/Focused, пока ElytraTarget ведёт цель и включён `IgnoreKillAuraRotation`.
+
+Сборка, JAR-проверка и игровой автотест beta.33 прошли; аудит: 232 модуля, 2554 настройки.

@@ -1,5 +1,6 @@
 {
   "descriptions.combat.aimbot": "Плавная наводка на цель.",
+  "descriptions.combat.elytratarget": "Плавно ведёт цель в полёте на элитре: предикция, безопасный полёт и авто-фейерверк.",
   "descriptions.combat.antibot": "Удаляет ботов, созданных античитом.",
   "descriptions.combat.antilegitmiss": "Отменяет удар, если он не направлен на сущность.",
   "descriptions.combat.aura": "Автоматически атакует сущности.",

@@ -254,6 +254,7 @@ public class ModuleManager implements IManager {
     public static XRay xray = new XRay();
     public static Step step = new Step();
     public static Aura aura = new Aura();
+    public static ElytraTarget elytraTarget = new ElytraTarget();
     public static FOV fov = new FOV();
     public static WorldTweaks worldTweaks = new WorldTweaks();
     public static Shaders shaders = new Shaders();

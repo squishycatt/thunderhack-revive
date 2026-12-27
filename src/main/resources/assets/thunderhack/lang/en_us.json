@@ -1,5 +1,6 @@
 {
   "descriptions.combat.aimbot": "Smooth legit aiming.",
+  "descriptions.combat.elytratarget": "Follows the target smoothly while flying with an elytra, with prediction, safe glide and auto firework.",
   "descriptions.combat.antibot": "Removes the bots created by Matrix.",
   "descriptions.combat.antilegitmiss": "Cancels a hit if you're not aiming at the object you're trying to hit.",
   "descriptions.combat.aura": "Automatically attacks entities.",
