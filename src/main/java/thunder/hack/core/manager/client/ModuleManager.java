@@ -190,6 +190,7 @@ public class ModuleManager implements IManager {
     public static AutoBuff autoBuff = new AutoBuff();
     public static ArmorHud armorHud = new ArmorHud();
     public static AirPlace airPlace = new AirPlace();
+    public static MapArt mapArt = new MapArt();
     public static SelfTrap selfTrap = new SelfTrap();
     public static AntiVoid antiVoid = new AntiVoid();
     public static KillFeed killFeed = new KillFeed();

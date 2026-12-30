@@ -37,6 +37,9 @@ public class StorageEsp extends Module {
 
     public final Setting<Boolean> outline = new Setting<>("Outline", true);
     public final Setting<Boolean> fill = new Setting<>("Fill", true);
+    public final Setting<Float> range = new Setting<>("Range", 256f, 16f, 512f);
+    public final Setting<Float> outlineWidth = new Setting<>("OutlineWidth", 1f, 0.5f, 5f, v -> outline.getValue());
+    public final Setting<Boolean> distanceFade = new Setting<>("DistanceFade", false);
 
     public final Setting<Boolean> chest = new Setting<>("Chest", true);
     public final Setting<Boolean> trappedChest = new Setting<>("Trapped Chest", true);
@@ -99,7 +102,10 @@ public class StorageEsp extends Module {
         if (fullNullCheck()) return;
         snapshotWorld = mc.level;
         snapshotTick = mc.player.tickCount;
-        snapshot = getBlockEntities();
+        List<BlockEntity> found = getBlockEntities();
+        double max = range.getValue();
+        found.removeIf(be -> be.getBlockPos().distSqr(mc.player.blockPosition()) > max * max);
+        snapshot = found;
     }
 
     public void onRender3D(PoseStack stack) {
@@ -118,32 +124,50 @@ public class StorageEsp extends Module {
                     (blockEntity.getBlockPos().getY() - 0.125 + 1),
                     (blockEntity.getBlockPos().getZ() + 0.94)
             ) : new AABB(blockEntity.getBlockPos());
-            if (fill.getValue()) Render3DEngine.drawFilledBox(stack, box, color);
-            if (outline.getValue()) Render3DEngine.drawBoxOutline(box, Render2DEngine.injectAlpha(color, 255), 1f);
+            Color rendered = fadeColor(color, box.getCenter());
+            if (fill.getValue()) Render3DEngine.drawFilledBox(stack, box, rendered);
+            if (outline.getValue()) {
+                Color outlineColor = distanceFade.getValue() ? rendered : Render2DEngine.injectAlpha(rendered, 255);
+                Render3DEngine.drawBoxOutline(box, outlineColor, outlineWidth.getValue());
+            }
         }
 
         if (!frame.getValue() && !cart.getValue()) return;
         for (Entity ent : Managers.ASYNC.getAsyncEntities()) {
-            if (ent instanceof ItemFrame iframe && frame.getValue()) {
+            if (ent instanceof ItemFrame iframe && frame.getValue() && inRange(iframe)) {
                 Color frameColor1 = frameColor.getValue().getColorObject();
                 if (iframe.getItem().getItem() instanceof BlockItem bitem && bitem.getBlock() instanceof ShulkerBoxBlock)
                     frameColor1 = shulkerframeColor.getValue().getColorObject();
+                frameColor1 = fadeColor(frameColor1, iframe.getBoundingBox().getCenter());
 
                 if (fill.getValue())
                     Render3DEngine.drawFilledBox(stack, iframe.getBoundingBox(), frameColor1);
 
                 if (outline.getValue())
-                    Render3DEngine.drawBoxOutline(iframe.getBoundingBox(), Render2DEngine.injectAlpha(frameColor1, 255), 1f);
+                    Render3DEngine.drawBoxOutline(iframe.getBoundingBox(), distanceFade.getValue() ? frameColor1 : Render2DEngine.injectAlpha(frameColor1, 255), outlineWidth.getValue());
             }
 
-            if (ent instanceof MinecartChest mcart && cart.getValue()) {
+            if (ent instanceof MinecartChest mcart && cart.getValue() && inRange(mcart)) {
+                Color cartColor = fadeColor(minecartColor.getValue().getColorObject(), mcart.getBoundingBox().getCenter());
                 if (fill.getValue())
-                    Render3DEngine.drawFilledBox(stack, mcart.getBoundingBox(), minecartColor.getValue().getColorObject());
+                    Render3DEngine.drawFilledBox(stack, mcart.getBoundingBox(), cartColor);
 
                 if (outline.getValue())
-                    Render3DEngine.drawBoxOutline(mcart.getBoundingBox(), Render2DEngine.injectAlpha(minecartColor.getValue().getColorObject(), 255), 1f);
+                    Render3DEngine.drawBoxOutline(mcart.getBoundingBox(), distanceFade.getValue() ? cartColor : Render2DEngine.injectAlpha(cartColor, 255), outlineWidth.getValue());
             }
         }
+    }
+
+    private Color fadeColor(Color color, net.minecraft.world.phys.Vec3 pos) {
+        if (!distanceFade.getValue()) return color;
+        double distance = mc.player.position().distanceTo(pos);
+        double factor = Math.max(0.15, Math.min(1.0, 1.0 - distance / range.getValue()));
+        return Render2DEngine.injectAlpha(color, (int) (color.getAlpha() * factor));
+    }
+
+    private boolean inRange(Entity entity) {
+        double max = range.getValue();
+        return mc.player.distanceToSqr(entity) <= max * max;
     }
 
     @Nullable

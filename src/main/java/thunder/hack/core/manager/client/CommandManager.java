@@ -43,6 +43,7 @@ public class CommandManager implements IManager {
         add(new FriendCommand());
         add(new ModuleCommand());
         add(new PrefixCommand());
+        add(new MapArtCommand());
         add(new TrackerCommand());
         add(new GamemodeCommand());
         add(new DropAllCommand());

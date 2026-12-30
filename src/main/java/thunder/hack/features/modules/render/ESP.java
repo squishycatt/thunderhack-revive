@@ -27,6 +27,7 @@ import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 import org.joml.Vector4d;
 import thunder.hack.core.Managers;
+import thunder.hack.core.manager.client.ModuleManager;
 import thunder.hack.gui.font.FontRenderers;
 import thunder.hack.injection.accesors.IAreaEffectCloudEntity;
 import thunder.hack.injection.accesors.IBeaconBlockEntity;
@@ -167,7 +168,7 @@ public class ESP extends Module {
                 for (Player pl : Managers.ASYNC.getAsyncPlayers()) {
                     if (mc.player.distanceToSqr(pl.position()) > 100 || pl == mc.player)
                         continue;
-                    Render3DEngine.drawTargetEsp(stack, pl);
+                    Render3DEngine.drawTargetEsp(stack, pl, ModuleManager.aura.targetEspOptions());
                 }
             }
         }

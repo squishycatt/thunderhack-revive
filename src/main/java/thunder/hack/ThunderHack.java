@@ -66,6 +66,7 @@ public class ThunderHack implements ClientModInitializer {
 
         Managers.init();
         Managers.subscribe();
+        thunder.hack.core.manager.client.ModuleManager.mapArt.registerLifecycle();
 
         thunder.hack.utility.render.Render3DEngine.register();
 

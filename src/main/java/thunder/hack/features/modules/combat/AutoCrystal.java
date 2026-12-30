@@ -453,7 +453,7 @@ public class AutoCrystal extends Module {
             case NurikZapen -> CaptureMark.render(target);
             case ThunderHackV2 ->
                     Render3DEngine.renderGhosts(espLength.getValue(), espFactor.getValue(), espShaking.getValue(), espAmplitude.getValue(), target);
-            case ThunderHack -> Render3DEngine.drawTargetEsp(stack, target);
+            case ThunderHack -> Render3DEngine.drawTargetEsp(stack, target, ModuleManager.aura.targetEspOptions());
         }
 
         if (render.getValue()) {

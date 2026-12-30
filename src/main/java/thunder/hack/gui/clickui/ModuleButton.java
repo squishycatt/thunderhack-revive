@@ -16,10 +16,8 @@ import thunder.hack.gui.misc.DialogScreen;
 import thunder.hack.setting.Setting;
 import thunder.hack.setting.impl.*;
 import thunder.hack.utility.render.Render2DEngine;
-import thunder.hack.utility.render.Render3DEngine;
 import thunder.hack.utility.render.TextureStorage;
 import thunder.hack.utility.render.animation.AnimationUtility;
-import thunder.hack.utility.render.animation.GearAnimation;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -40,8 +38,6 @@ public class ModuleButton extends AbstractButton {
     private float animation, animation2;
     float category_animation = 0f;
     int ticksOpened;
-
-    private final GearAnimation gearAnimation = new GearAnimation();
 
     private boolean binding = false;
     private boolean holdbind = false;
@@ -97,7 +93,7 @@ public class ModuleButton extends AbstractButton {
 
         prevHovered = hovered;
 
-        float ix = x + 5;
+        float ix = x + 7;
         float iy = y + height / 2f - 3f;
 
         float offsetY = 0;
@@ -109,34 +105,9 @@ public class ModuleButton extends AbstractButton {
                 Render2DEngine.drawRound(context.pose(), x + 3, y + 1, width - 6, height + (float) getElementsHeight() + 1,
                         10, new Color(255, 255, 255, 24));
             } else {
-                Render2DEngine.drawGuiBase(context.pose(), x + 4, y + 2f, width - 8, height + (float) getElementsHeight(), 1f, 0);
+                Render2DEngine.drawGuiBase(context.pose(), x + 4, y + 2f, width - 8, height + (float) getElementsHeight(), 4f, 0);
             }
             Render2DEngine.addWindow(context.pose(), new Render2DEngine.Rectangle(x + 1, y + height - 2, width + x - 2, (float) (height + y + 1f + getElementsHeight())));
-
-            if (!glassStyle && mc.player != null && ModuleManager.clickGui.gear.getValue().isEnabled()) {
-                Render2DEngine.addWindow(context.pose(), new Render2DEngine.Rectangle(x, y + height + 1, (width) + x + 6, (float) ((height) + y + 1f + getElementsHeight())));
-                float px = x + 4 + (width - 8) / 2f;
-                float py = y + 12f + (height + (float) getElementsHeight()) / 2f;
-                int gScale = ModuleManager.clickGui.gearScale.getValue();
-                context.pose().pushMatrix();
-                context.pose().translate(px, py);
-                context.pose().rotate((float) Math.toRadians(gearAnimation.getValue()));
-                context.pose().translate(-px, -py);
-                Render2DEngine.setTexture(TextureStorage.Gear);
-
-
-                Render2DEngine.renderGradientTexture(context.pose(), px - gScale / 2f, py - gScale / 2f, gScale, gScale, 0, 0, gScale, gScale, gScale, gScale,
-                        Render2DEngine.injectAlpha(HudEditor.getColor(270).darker(), 110),
-                        Render2DEngine.injectAlpha(HudEditor.getColor(0).darker(), 110),
-                        Render2DEngine.injectAlpha(HudEditor.getColor(180).darker(), 110),
-                        Render2DEngine.injectAlpha(HudEditor.getColor(90).darker(), 110));
-
-                context.pose().translate(px, py);
-                context.pose().rotate((float) Math.toRadians((float) Render2DEngine.interpolate(mc.player.tickCount - 1, mc.player.tickCount, Render3DEngine.getTickDelta()) * -4f));
-                context.pose().translate(-px, -py);
-                context.pose().popMatrix();
-                Render2DEngine.popWindow();
-            }
 
             if (Render2DEngine.isHovered(mouseX, mouseY, x + 4, y + height - 12f, width - 8, height + (float) getElementsHeight())) {
                 /* blurred decorative shadow removed for responsiveness */
@@ -197,32 +168,43 @@ public class ModuleButton extends AbstractButton {
             Render2DEngine.drawRound(context.pose(), x + 4, y + 1, width - 8, height - 2, 10,
                     new Color(255, 255, 255, module.isEnabled() ? 130 : 27));
         } else if (animation < 0.05)
-            Render2DEngine.drawRect(context.pose(), x + 4f, y + 1f, width - 8, height - 2, Render2DEngine.applyOpacity(HudEditor.plateColor.getValue().getColorObject().darker(), 0.15f));
+            Render2DEngine.drawRound(context.pose(), x + 4f, y + 1f, width - 8, height - 2, 4f, Render2DEngine.applyOpacity(HudEditor.plateColor.getValue().getColorObject().darker(), 0.15f));
         else {
 
             switch (ModuleManager.clickGui.gradientMode.getValue()) {
                 case both -> {
-                    Render2DEngine.draw2DGradientRect(context.pose(), x + 4, y + 1f, x + 4 + width - 8, y + 1f + height - 2,
+                    Render2DEngine.drawGradientRound(context.pose(), x + 4, y + 1f, width - 8, height - 2, 4f,
                             Render2DEngine.applyOpacity(HudEditor.getColor(270), animation * 2f),
-                            Render2DEngine.applyOpacity(HudEditor.getColor(0), animation * 2f),
                             Render2DEngine.applyOpacity(HudEditor.getColor(180), animation),
-                            Render2DEngine.applyOpacity(HudEditor.getColor(90), animation));
+                            Render2DEngine.applyOpacity(HudEditor.getColor(90), animation),
+                            Render2DEngine.applyOpacity(HudEditor.getColor(0), animation * 2f));
                 }
                 case UpsideDown -> {
-                    Render2DEngine.draw2DGradientRect(context.pose(), x + 4, y + 1f, x + 4 + width - 8, y + 1f + height - 2,
+                    Render2DEngine.drawGradientRound(context.pose(), x + 4, y + 1f, width - 8, height - 2, 4f,
                             Render2DEngine.applyOpacity(HudEditor.getColor(270), animation * 2f),
-                            Render2DEngine.applyOpacity(HudEditor.getColor(0), animation * 2f),
                             Render2DEngine.applyOpacity(HudEditor.getColor(270), animation),
-                            Render2DEngine.applyOpacity(HudEditor.getColor(0), animation));
+                            Render2DEngine.applyOpacity(HudEditor.getColor(0), animation),
+                            Render2DEngine.applyOpacity(HudEditor.getColor(0), animation * 2f));
                 }
                 case LeftToRight -> {
-                    Render2DEngine.draw2DGradientRect(context.pose(), x + 4, y + 1f, x + 4 + width - 8, y + 1f + height - 2,
-                            Render2DEngine.applyOpacity(HudEditor.getColor(270), animation * 2f),
+                    Render2DEngine.drawGradientRound(context.pose(), x + 4, y + 1f, width - 8, height - 2, 4f,
                             Render2DEngine.applyOpacity(HudEditor.getColor(270), animation * 2f),
                             Render2DEngine.applyOpacity(HudEditor.getColor(0), animation),
-                            Render2DEngine.applyOpacity(HudEditor.getColor(0), animation));
+                            Render2DEngine.applyOpacity(HudEditor.getColor(0), animation),
+                            Render2DEngine.applyOpacity(HudEditor.getColor(270), animation * 2f));
                 }
             }
+        }
+
+        if (!glassStyle && hovered)
+            Render2DEngine.drawRound(context.pose(), x + 4f, y + 1f, width - 8, height - 2, 4f, new Color(255, 255, 255, 14));
+
+        if (!glassStyle && isOpen())
+            Render2DEngine.drawRound(context.pose(), x + 5.5f, y + 3f, 1.5f, height - 6, 1f, Render2DEngine.applyOpacity(HudEditor.getColor(0), 0.95f));
+
+        if (hovered) {
+            ClickGUI.anyHovered = true;
+            Render2DEngine.graphics().requestCursor(com.mojang.blaze3d.platform.cursor.CursorTypes.POINTING_HAND);
         }
 
         if (!module.getBind().getBind().equalsIgnoreCase("none") && !binding)
@@ -319,9 +301,13 @@ public class ModuleButton extends AbstractButton {
             }
 
             if (button == 0) {
+                if (module == ModuleManager.mapArt) {
+                    ModuleManager.mapArt.open();
+                    return;
+                }
                 if (module.isToggleable())
                     module.toggle();
-            } else if (button == 1 && (module.getSettings().size() > 3)) {
+            } else if (button == 1 && !elements.isEmpty()) {
                 setOpen(!isOpen());
 
                 if (open) Managers.SOUND.playSwipeIn();
@@ -426,7 +412,6 @@ public class ModuleButton extends AbstractButton {
 
     public void tick() {
         if (isOpen()) {
-            gearAnimation.tick();
             ticksOpened++;
         } else {
             ticksOpened = 0;

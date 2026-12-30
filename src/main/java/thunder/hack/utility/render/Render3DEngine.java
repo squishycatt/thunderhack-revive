@@ -176,15 +176,39 @@ public final class Render3DEngine {
         drawLine(box.getMinPosition(), new Vec3(box.maxX, box.minY, box.maxZ), color, width, true);
     }
 
+    public record TargetEspOptions(boolean useHudColors, Color color1, Color color2, float opacity,
+                                   float scale, float speed, boolean reverse, float glow) {
+        public static TargetEspOptions defaults() {
+            return new TargetEspOptions(true, Color.WHITE, Color.WHITE, 1f, 1f, 1f, false, 1f);
+        }
+    }
+
     public static void drawTargetEsp(PoseStack stack, Entity target) {
+        drawTargetEsp(stack, target, TargetEspOptions.defaults());
+    }
+
+    public static void drawTargetEsp(PoseStack stack, Entity target, TargetEspOptions options) {
         Vec3 base = target.getPosition(getTickDelta());
-        double angle = System.currentTimeMillis() / 300.0;
+        double angle = System.currentTimeMillis() / 300.0 * options.speed();
+        if (options.reverse()) angle = -angle;
+        double radius = 0.5 * options.scale();
+        float lineWidth = Math.max(0.5f, 3f * options.glow());
+
         for (int spiral = 0; spiral < 3; spiral++) {
             Vec3 previous = null;
             for (int i = 0; i <= 60; i++) {
                 double a = angle + spiral * 2 * Math.PI / 3 + i * Math.PI / 30;
-                Vec3 next = base.add(Math.cos(a) * 0.5, target.getBbHeight() - i * 0.024, Math.sin(a) * 0.5);
-                if (previous != null) drawLine(previous, next, Render2DEngine.injectAlpha(HudEditor.getColor(spiral * 120 + i), 255 - 4 * i), 3f, true);
+                Vec3 next = base.add(Math.cos(a) * radius, target.getBbHeight() - i * 0.024 * options.scale(), Math.sin(a) * radius);
+                if (previous != null) {
+                    Color color = options.useHudColors()
+                            ? HudEditor.getColor(spiral * 120 + i)
+                            : Render2DEngine.interpolateColorC(options.color1(), options.color2(),
+                                    ((i / 60f) + spiral / 3f) % 1f);
+                    int alpha = (int) ((255 - 4 * i) * options.opacity());
+                    if (options.glow() > 1f)
+                        drawLine(previous, next, Render2DEngine.injectAlpha(color, (int) (alpha * 0.35f)), lineWidth * 1.8f, true);
+                    drawLine(previous, next, Render2DEngine.injectAlpha(color, alpha), lineWidth, true);
+                }
                 previous = next;
             }
         }

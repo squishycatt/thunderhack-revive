@@ -49,20 +49,15 @@ public class BooleanParentElement extends AbstractElement {
         matrixStack.translate(-(x + width - 14), -(y + 4.5f));
         matrixStack.popMatrix();
 
-        FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), x + 6, y + height / 2 - 1f, new Color(-1).getRGB());
+        FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), x + 8, y + height / 2 - 1f, new Color(-1).getRGB());
         animation = fast(animation, getParentSetting().getValue().isEnabled() ? 1 : 0, 15f);
-        float paddingX = 7f * animation;
-        Color color = HudEditor.getColor(0);
-        Render2DEngine.drawRound(context.pose(), x + width - 36, y + height / 2 - 4, 15, 8, 1, paddingX > 4 ? color : new Color(0x28FFFFFF, true));
-        Render2DEngine.drawRound(context.pose(), x + width - 35f + paddingX, y + height / 2 - 3, 6, 6, 1, new Color(-1));
+        float toggleX = x + width - 38;
+        float toggleY = y + height / 2f - 5f;
+        Render2DEngine.drawRound(context.pose(), toggleX, toggleY, 18, 10, 5,
+                Render2DEngine.interpolateColorC(new Color(0x33FFFFFF, true), HudEditor.getColor(0), animation));
+        Render2DEngine.drawRound(context.pose(), toggleX + 1.5f + 8f * animation, toggleY + 1.5f, 7, 7, 3.5f, Color.WHITE);
 
-        if (7f * animation > 4) {
-            FontRenderers.sf_bold_mini.drawString(context.pose(), "v", x + width - 34f, y + height / 2 - 2f, new Color(-1).getRGB());
-        } else {
-            FontRenderers.sf_bold_mini.drawString(context.pose(), "x", x + width - 27f, y + height / 2 - 2f, new Color(-1).getRGB());
-        }
-
-        if (Render2DEngine.isHovered(mouseX, mouseY, x + width - 36, y + height / 2 - 4, 15, 8)) {
+        if (Render2DEngine.isHovered(mouseX, mouseY, toggleX, toggleY, 18, 10)) {
             Render2DEngine.graphics().requestCursor(com.mojang.blaze3d.platform.cursor.CursorTypes.POINTING_HAND);
             ClickGUI.anyHovered = true;
         }

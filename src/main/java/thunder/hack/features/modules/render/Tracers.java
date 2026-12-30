@@ -16,6 +16,10 @@ public class Tracers extends Module {
     }
 
     private final Setting<Float> height = new Setting<>("Height", 0f, 0f, 2f);
+    private final Setting<Float> lineWidth = new Setting<>("LineWidth", 1f, 0.5f, 5f);
+    private final Setting<Float> range = new Setting<>("Range", 128f, 8f, 512f);
+    private final Setting<Boolean> ignoreInvisible = new Setting<>("IgnoreInvisible", false);
+    private final Setting<Boolean> throughWalls = new Setting<>("ThroughWalls", true);
 
     private final Setting<ColorSetting> color = new Setting<>("Color", new ColorSetting(new Color(0x93FF0000, true)));
     private final Setting<ColorSetting> friendColor = new Setting<>("Friends", new ColorSetting(new Color(0x9317DE5D, true)));
@@ -24,6 +28,9 @@ public class Tracers extends Module {
         for (Player player : Managers.ASYNC.getAsyncPlayers()) {
             if (player == mc.player)
                 continue;
+            if (ignoreInvisible.getValue() && player.isInvisible()) continue;
+            if (mc.player.distanceToSqr(player) > range.getValue() * range.getValue()) continue;
+            if (!throughWalls.getValue() && !mc.player.hasLineOfSight(player)) continue;
 
             Color color1 = color.getValue().getColorObject();
 
@@ -43,7 +50,7 @@ public class Tracers extends Module {
             double y = player.yo + (player.getY() - player.yo) * Render3DEngine.getTickDelta();
             double z = player.zo + (player.getZ() - player.zo) * Render3DEngine.getTickDelta();
 
-            Render3DEngine.drawLineDebug(vec2, new Vec3(x, y + height.getValue(), z), color1);
+            Render3DEngine.drawLine(vec2, new Vec3(x, y + height.getValue(), z), color1, lineWidth.getValue(), throughWalls.getValue());
         }
     }
 }

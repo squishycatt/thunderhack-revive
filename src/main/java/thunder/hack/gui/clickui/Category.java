@@ -70,9 +70,11 @@ public class Category extends AbstractCategory {
         Color m2 = HudEditor.getColor(0);
         Color m3 = HudEditor.getColor(180);
         Color m4 = HudEditor.getColor(90);
+        float radius = Math.min(5f, Math.max(2f, HudEditor.hudRound.getValue()));
 
         if (isOpen()) {
-            Render2DEngine.drawFlatHudBase(context.pose(), getX() + 3, getY() + height - 6, width - 6, catHeight, 1);
+            Render2DEngine.drawFlatHudBase(context.pose(), getX() + 3, getY() + height - 6, width - 6, catHeight, radius);
+            Render2DEngine.drawRound(context.pose(), getX() + 3, getY() + height - 6, width - 6, catHeight, radius, new Color(255, 255, 255, 10));
 
             if (!(ModuleManager.clickGui.scrollMode.getValue() == ClickGui.scrollModeEn.Old || buttonsHeight < ModuleManager.clickGui.catHeight.getValue())) {
                 Render2DEngine.addWindow(context.pose(), getX() + 3, getY() + height - 6, getX() + 3 + width - 6, (getY() + height - 6) + (float) ((ModuleManager.clickGui.catHeight.getValue())), 1f);
@@ -104,36 +106,36 @@ public class Category extends AbstractCategory {
                     continue;
                 button.render(context, mouseX, mouseY, delta);
             }
+
+            if (popStack && buttonsHeight > height1 + 1) {
+                float trackX = getX() + width - 5.5f;
+                float trackY = getY() + height - 5;
+                float trackHeight = Math.max(12f, height1 - 2);
+                float thumbHeight = Math.max(18f, trackHeight * (height1 / (float) buttonsHeight));
+                float maxScroll = Math.max(1f, (float) buttonsHeight - height1);
+                float thumbY = trackY + (trackHeight - thumbHeight) * (-moduleOffset / maxScroll);
+                Render2DEngine.drawRound(context.pose(), trackX, trackY, 2f, trackHeight, 1f, new Color(255, 255, 255, 22));
+                Render2DEngine.drawRound(context.pose(), trackX, thumbY, 2f, thumbHeight, 1f, Render2DEngine.applyOpacity(HudEditor.getColor(0), 0.9f));
+            }
         }
 
         if (popStack)
             Render2DEngine.popWindow();
 
-        Render2DEngine.drawFlatHudBase(context.pose(), getX() + 2, getY() - 5, width - 4, height, 1);
+        Render2DEngine.drawFlatHudBase(context.pose(), getX() + 2, getY() - 5, width - 4, height, radius);
+        if (hovered)
+            Render2DEngine.drawRound(context.pose(), getX() + 2, getY() - 5, width - 4, height, radius, new Color(255, 255, 255, 14));
 
-        {
-            Render2DEngine.setTexture(ICON);
+        if (isOpen())
+            Render2DEngine.drawRound(context.pose(), getX() + 7, getY() - 1.5f, 2f, height - 7, 1f, HudEditor.getColor(0));
 
-
-            Render2DEngine.addWindow(context.pose(), getX() + 2, getY() - 4, getX() + 2 + width - 4, getY() - 5 + height, 1);
-
-            Render2DEngine.renderGradientTexture(context.pose(), getX() + 85, (getY() + (height - 24) / 2), 12, 12, 0, 0, 12, 12, 12, 12, m1.darker(), m2.darker(), m3.darker(), m4.darker());
-            Render2DEngine.renderGradientTexture(context.pose(), getX() + 75, (getY() + (height - 34) / 2), 16, 16, 0, 0, 16, 16, 16, 16, m1, m2, m3, m4);
-            Render2DEngine.renderGradientTexture(context.pose(), getX() + 65, (getY() + (height - 20) / 2), 12, 12, 0, 0, 12, 12, 12, 12, m1.darker().darker(), m2.darker().darker(), m3.darker().darker(), m4.darker().darker());
-            Render2DEngine.renderGradientTexture(context.pose(), getX() + 55, (getY() + (height - 28) / 2), 6, 6, 0, 0, 6, 6, 6, 6, m1, m2, m3, m4);
-            Render2DEngine.renderGradientTexture(context.pose(), getX() + 45, (getY() + (height - 17) / 2), 17, 17, 0, 0, 17, 17, 17, 17, m1, m2, m3, m4);
-            Render2DEngine.renderGradientTexture(context.pose(), getX() + 35, (getY() + (height - 30) / 2), 15, 15, 0, 0, 15, 15, 15, 15, m1.darker().darker().darker(), m2.darker().darker().darker(), m3.darker().darker().darker(), m4.darker().darker().darker());
-            Render2DEngine.renderGradientTexture(context.pose(), getX() + 25, (getY() + (height - 21) / 2), 8, 8, 0, 0, 8, 8, 8, 8, m1, m2, m3, m4);
-            Render2DEngine.renderGradientTexture(context.pose(), getX() + 15, (getY() + (height - 22) / 2), 12, 12, 0, 0, 12, 12, 12, 12, m1.darker().darker().darker(), m2.darker().darker().darker(), m3.darker().darker().darker(), m4.darker().darker().darker());
-            Render2DEngine.renderGradientTexture(context.pose(), getX() + 5, (getY() + (height - 28) / 2), 20, 20, 0, 0, 20, 20, 20, 20, m1, m2, m3, m4);
-
-
-            Render2DEngine.popWindow();
-        }
+        Render2DEngine.setTexture(ICON);
+        Render2DEngine.renderGradientTexture(context.pose(), getX() + 13, getY() - 1.5f, 12, 12,
+                0, 0, 256, 256, 256, 256, m1, m2, m3, m4);
 
         /* blurred decorative shadow removed for responsiveness */
 
-        FontRenderers.categories.drawCenteredString(context.pose(), getName(), ((int) getX() + 2 + (width - 4) / 2), (int) getY() + (int) height / 2f - 7, new Color(-1).getRGB());
+        FontRenderers.sf_bold.drawString(context.pose(), getName(), getX() + 30, getY() + 2.5f, new Color(-1).getRGB());
         context.pose().popMatrix();
         updatePosition();
     }

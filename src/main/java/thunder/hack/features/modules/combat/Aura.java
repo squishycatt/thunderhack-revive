@@ -57,6 +57,7 @@ import thunder.hack.features.modules.Module;
 import thunder.hack.features.modules.client.HudEditor;
 import thunder.hack.setting.Setting;
 import thunder.hack.setting.impl.BooleanSettingGroup;
+import thunder.hack.setting.impl.ColorSetting;
 import thunder.hack.setting.impl.SettingGroup;
 import thunder.hack.utility.Timer;
 import thunder.hack.utility.interfaces.IOtherClientPlayerEntity;
@@ -109,6 +110,15 @@ public class Aura extends Module {
     public final Setting<Integer> espFactor = new Setting<>("ESPFactor", 8, 1, 20, v -> esp.is(ESP.ThunderHackV2)).addToGroup(espGroup);
     public final Setting<Float> espShaking = new Setting<>("ESPShaking", 1.8f, 1.5f, 10f, v -> esp.is(ESP.ThunderHackV2)).addToGroup(espGroup);
     public final Setting<Float> espAmplitude = new Setting<>("ESPAmplitude", 3f, 0.1f, 8f, v -> esp.is(ESP.ThunderHackV2)).addToGroup(espGroup);
+    public final Setting<SettingGroup> targetEspGroup = new Setting<>("TargetESP", new SettingGroup(false, 0), v -> esp.is(ESP.ThunderHack));
+    public final Setting<Boolean> targetEspUseHudColor = new Setting<>("UseHudColor", true, v -> esp.is(ESP.ThunderHack)).addToGroup(targetEspGroup);
+    public final Setting<ColorSetting> targetEspColor1 = new Setting<>("Color1", new ColorSetting(0xFF00E5FF), v -> esp.is(ESP.ThunderHack) && !targetEspUseHudColor.getValue()).addToGroup(targetEspGroup);
+    public final Setting<ColorSetting> targetEspColor2 = new Setting<>("Color2", new ColorSetting(0xFFFF4FD8), v -> esp.is(ESP.ThunderHack) && !targetEspUseHudColor.getValue()).addToGroup(targetEspGroup);
+    public final Setting<Float> targetEspOpacity = new Setting<>("Opacity", 1f, 0.1f, 1f, v -> esp.is(ESP.ThunderHack)).addToGroup(targetEspGroup);
+    public final Setting<Float> targetEspScale = new Setting<>("Scale", 1f, 0.5f, 3f, v -> esp.is(ESP.ThunderHack)).addToGroup(targetEspGroup);
+    public final Setting<Float> targetEspSpeed = new Setting<>("Speed", 1f, 0.1f, 5f, v -> esp.is(ESP.ThunderHack)).addToGroup(targetEspGroup);
+    public final Setting<TargetEspDirection> targetEspDirection = new Setting<>("Direction", TargetEspDirection.Clockwise, v -> esp.is(ESP.ThunderHack)).addToGroup(targetEspGroup);
+    public final Setting<Float> targetEspGlow = new Setting<>("Glow", 1f, 0f, 4f, v -> esp.is(ESP.ThunderHack)).addToGroup(targetEspGroup);
 
     public final Setting<Sort> sort = new Setting<>("Sort", Sort.LowestDistance);
     public final Setting<Boolean> lockTarget = new Setting<>("LockTarget", true);
@@ -603,7 +613,7 @@ public class Aura extends Module {
             case CelkaPasta -> Render3DEngine.drawOldTargetEsp(stack, target);
             case NurikZapen -> CaptureMark.render(target);
             case ThunderHackV2 -> Render3DEngine.renderGhosts(espLength.getValue(), espFactor.getValue(), espShaking.getValue(), espAmplitude.getValue(), target);
-            case ThunderHack -> Render3DEngine.drawTargetEsp(stack, target);
+            case ThunderHack -> Render3DEngine.drawTargetEsp(stack, target, targetEspOptions());
         }
 
         if (clientLook.getValue() && rotationMode.getValue() != Mode.None) {
@@ -626,6 +636,19 @@ public class Aura extends Module {
             dst = getRange();
 
         return dst * dst;
+    }
+
+    public Render3DEngine.TargetEspOptions targetEspOptions() {
+        return new Render3DEngine.TargetEspOptions(
+                targetEspUseHudColor.getValue(),
+                targetEspColor1.getValue().getColorObject(),
+                targetEspColor2.getValue().getColorObject(),
+                targetEspOpacity.getValue(),
+                targetEspScale.getValue(),
+                targetEspSpeed.getValue(),
+                targetEspDirection.getValue() == TargetEspDirection.CounterClockwise,
+                targetEspGlow.getValue()
+        );
     }
 
     /*
@@ -927,6 +950,10 @@ public class Aura extends Module {
 
     public enum ESP {
         Off, ThunderHack, NurikZapen, CelkaPasta, ThunderHackV2
+    }
+
+    public enum TargetEspDirection {
+        Clockwise, CounterClockwise
     }
 
     public enum AccelerateOnHit {

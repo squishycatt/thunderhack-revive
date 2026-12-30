@@ -48,28 +48,33 @@ public class SliderElement extends AbstractElement {
             Render2DEngine.drawRect(context.pose(), x + 4, y, 1f, 18, HudEditor.getColor(1));
 
         if (!dragging) {
-            FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), (setting.group != null ? 2f : 0f) + x + 6, y + 4, new Color(-1).getRGB());
+            FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), (setting.group != null ? 2f : 0f) + x + 8, y + 3.5f, new Color(-1).getRGB());
             FontRenderers.sf_medium_mini.drawString(matrixStack, listening ? (Objects.equals(Stringnumber, "") ? "..." : Stringnumber) : setting.getValue() + "",
-                    (int) (x + width - 6 - FontRenderers.sf_medium_mini.getStringWidth(listening ? (Objects.equals(Stringnumber, "") ? "..." : Stringnumber) : setting.getValue() + "")), y + 5, new Color(-1).getRGB());
+                    (int) (x + width - 8 - FontRenderers.sf_medium_mini.getStringWidth(listening ? (Objects.equals(Stringnumber, "") ? "..." : Stringnumber) : setting.getValue() + "")), y + 4.5f, new Color(-1).getRGB());
         } else {
             if (animation > 0.2f)
-                FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getMin() + "", x + 6, y + 4, new Color(-1).getRGB());
+                FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getMin() + "", x + 8, y + 3.5f, new Color(-1).getRGB());
             if (animation < 0.8f)
-                FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getMax() + "", x + width - FontRenderers.sf_medium_mini.getStringWidth(setting.getMax() + "") - 6, y + 4, new Color(-1).getRGB());
+                FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getMax() + "", x + width - FontRenderers.sf_medium_mini.getStringWidth(setting.getMax() + "") - 8, y + 3.5f, new Color(-1).getRGB());
 
-            FontRenderers.sf_medium_mini.drawString(matrixStack, listening ? (Objects.equals(Stringnumber, "") ? "..." : Stringnumber) : setting.getValue() + "", animation > 0.2f ? animation < 0.8f ? x + 6 + (width - 14) * animation - FontRenderers.sf_medium_mini.getStringWidth(setting.getValue() + "") / 2f : x + width - FontRenderers.sf_medium_mini.getStringWidth(setting.getMax() + "") - 6 : x + 6, y + 4, new Color(-1).getRGB());
+            FontRenderers.sf_medium_mini.drawString(matrixStack, listening ? (Objects.equals(Stringnumber, "") ? "..." : Stringnumber) : setting.getValue() + "", animation > 0.2f ? animation < 0.8f ? x + 8 + (width - 16) * animation - FontRenderers.sf_medium_mini.getStringWidth(setting.getValue() + "") / 2f : x + width - FontRenderers.sf_medium_mini.getStringWidth(setting.getMax() + "") - 8 : x + 8, y + 3.5f, new Color(-1).getRGB());
         }
 
-        Render2DEngine.drawRect(matrixStack, x + 6, y + height - 6, width - 12, 2, new Color(0x28FFFFFF, true));
-        Render2DEngine.draw2DGradientRect(matrixStack, x + 6, y + height - 6, x + 6 + (width - 12) * animation, y + height - 4, HudEditor.getColor(180), HudEditor.getColor(180), HudEditor.getColor(0), HudEditor.getColor(0));
-        Render2DEngine.drawRect(matrixStack, (x + 6 + (width - 14) * animation), y + height - 7.5f, 2, 5, new Color(0xFFE1E1E1));
+        float trackX = x + 8;
+        float trackY = y + height - 5.5f;
+        float trackWidth = width - 16;
+        Render2DEngine.drawRound(matrixStack, trackX, trackY, trackWidth, 3, 1.5f, new Color(0x26FFFFFF, true));
+        if (animation > 0.001f)
+            Render2DEngine.drawGradientRound(matrixStack, trackX, trackY, trackWidth * animation, 3, 1.5f,
+                    HudEditor.getColor(180), HudEditor.getColor(0), HudEditor.getColor(0), HudEditor.getColor(180));
+        Render2DEngine.drawRound(matrixStack, trackX + trackWidth * animation - 2.5f, trackY - 2f, 5, 7, 2.5f, new Color(0xFFF2F2F2));
 
         animation = MathUtility.clamp(animation, 0, 1);
 
         if (dragging)
             setValue(mouseX, x + 7, width - 14);
 
-        if (Render2DEngine.isHovered(mouseX, mouseY, (x + 6), y + height - 7, width - 12, 3)) {
+        if (Render2DEngine.isHovered(mouseX, mouseY, trackX, y + height - 8, trackWidth, 5)) {
             Render2DEngine.graphics().requestCursor(com.mojang.blaze3d.platform.cursor.CursorTypes.RESIZE_EW);
             ClickGUI.anyHovered = true;
         }

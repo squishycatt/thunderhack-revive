@@ -35,10 +35,16 @@ public class ItemESP extends Module {
     private final Setting<Integer> cOffset = new Setting<>("ColorOffset", 2, 1, 50, v -> espMode.getValue() == ESPMode.Circle && useHudColor.getValue());
     private final Setting<ColorSetting> circleColor = new Setting<>("CircleColor", new ColorSetting(new Color(-1).getRGB()), v -> espMode.getValue() == ESPMode.Circle && !useHudColor.getValue());
     private final Setting<Integer> cPoints = new Setting<>("CirclePoints", 12, 3, 32, v -> espMode.getValue() == ESPMode.Circle);
+    private final Setting<Float> range = new Setting<>("Range", 128f, 4f, 512f);
+    private final Setting<Float> boxScale = new Setting<>("BoxScale", 1f, 0.5f, 3f, v -> espMode.getValue() == ESPMode.Rect);
+    private final Setting<Boolean> showCount = new Setting<>("ShowCount", false);
+    private final Setting<Boolean> showDistance = new Setting<>("ShowDistance", false);
+    private final Setting<Integer> shadowSize = new Setting<>("ShadowSize", 14, 1, 30, v -> shadow.getValue());
 
     public void onRender2D(GuiGraphicsExtractor context) {
         for (Entity ent : mc.level.entitiesForRendering()) {
             if (!(ent instanceof ItemEntity)) continue;
+            if (mc.player.distanceToSqr(ent) > range.getValue() * range.getValue()) continue;
             Vec3[] vectors = getPoints(ent);
 
             Vector4d position = null;
@@ -60,16 +66,20 @@ public class ItemESP extends Module {
                 float endPosX = (float) position.z;
 
                 float diff = (endPosX - posX) / 2f;
-                float textWidth = (FontRenderers.sf_bold_mini.getStringWidth(ent.getDisplayName().getString()) * 1);
+                String name = ent.getDisplayName().getString();
+                int count = ((ItemEntity) ent).getItem().getCount();
+                if (showCount.getValue() && count > 1) name += " x" + count;
+                if (showDistance.getValue()) name += " " + Math.round(mc.player.distanceTo(ent)) + "m";
+                float textWidth = (FontRenderers.sf_bold_mini.getStringWidth(name) * 1);
                 float tagX = (posX + diff - textWidth / 2f) * 1;
 
                 if (espMode.is(ESPMode.Rect))
                     drawRect(context.pose(), posX, posY, endPosX, (float) position.w);
 
                 if (shadow.getValue())
-                    Render2DEngine.drawBlurredShadow(context.pose(), tagX - 2, posY - 13, FontRenderers.sf_bold_mini.getStringWidth(ent.getDisplayName().getString()) + 4, 10, 14, scolor.getValue().getColorObject());
+                    Render2DEngine.drawBlurredShadow(context.pose(), tagX - 2, posY - 13, FontRenderers.sf_bold_mini.getStringWidth(name) + 4, 10, shadowSize.getValue(), scolor.getValue().getColorObject());
 
-                FontRenderers.sf_bold_mini.drawString(context.pose(), ent.getDisplayName().getString(), tagX, (float) posY - 10, tcolor.getValue().getColor());
+                FontRenderers.sf_bold_mini.drawString(context.pose(), name, tagX, (float) posY - 10, tcolor.getValue().getColor());
             }
         }
 
@@ -78,7 +88,7 @@ public class ItemESP extends Module {
     public void onRender3D(PoseStack stack) {
         if (espMode.getValue() == ESPMode.Circle)
             for (Entity ent : mc.level.entitiesForRendering())
-                if (ent instanceof ItemEntity)
+                if (ent instanceof ItemEntity && mc.player.distanceToSqr(ent) <= range.getValue() * range.getValue())
                     Render3DEngine.drawCircle3D(stack, ent, radius.getValue(), circleColor.getValue().getColor(), cPoints.getValue(), useHudColor.getValue(), cOffset.getValue());
     }
 
@@ -95,8 +105,16 @@ public class ItemESP extends Module {
     }
 
     @NotNull
-    private static Vec3[] getPoints(Entity ent) {
+    private Vec3[] getPoints(Entity ent) {
         AABB axisAlignedBB = getBox(ent);
+        if (espMode.getValue() == ESPMode.Rect && boxScale.getValue() != 1f) {
+            double scale = boxScale.getValue();
+            Vec3 center = axisAlignedBB.getCenter();
+            double x = axisAlignedBB.getXsize() * scale / 2.0;
+            double y = axisAlignedBB.getYsize() * scale / 2.0;
+            double z = axisAlignedBB.getZsize() * scale / 2.0;
+            axisAlignedBB = new AABB(center.x - x, center.y - y, center.z - z, center.x + x, center.y + y, center.z + z);
+        }
         Vec3[] vectors = new Vec3[]{new Vec3(axisAlignedBB.minX, axisAlignedBB.minY, axisAlignedBB.minZ), new Vec3(axisAlignedBB.minX, axisAlignedBB.maxY, axisAlignedBB.minZ), new Vec3(axisAlignedBB.maxX, axisAlignedBB.minY, axisAlignedBB.minZ), new Vec3(axisAlignedBB.maxX, axisAlignedBB.maxY, axisAlignedBB.minZ), new Vec3(axisAlignedBB.minX, axisAlignedBB.minY, axisAlignedBB.maxZ), new Vec3(axisAlignedBB.minX, axisAlignedBB.maxY, axisAlignedBB.maxZ), new Vec3(axisAlignedBB.maxX, axisAlignedBB.minY, axisAlignedBB.maxZ), new Vec3(axisAlignedBB.maxX, axisAlignedBB.maxY, axisAlignedBB.maxZ)};
         return vectors;
     }

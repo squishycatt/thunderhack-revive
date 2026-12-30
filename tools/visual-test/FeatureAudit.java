@@ -26,6 +26,7 @@ import thunder.hack.injection.accesors.IExplosionS2CPacket;
 import thunder.hack.injection.accesors.IPlayerPositionLookS2CPacket;
 import thunder.hack.injection.accesors.ISPacketEntityVelocity;
 import thunder.hack.setting.Setting;
+import org.lwjgl.glfw.GLFW;
 import java.util.Optional;
 import java.util.Set;
 
@@ -53,6 +54,14 @@ public final class FeatureAudit implements FabricClientGameTest {
         try {
             return (T) field.get(owner);
         } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static void setBooleanField(Class<?> owner, String name, Object target, boolean value) {
+        try {
+            field(owner, name).setBoolean(target, value);
+        } catch (IllegalAccessException e) {
             throw new AssertionError(e);
         }
     }
@@ -229,6 +238,132 @@ public final class FeatureAudit implements FabricClientGameTest {
                 ModuleManager.noBob.disable();
                 ModuleManager.portalInventory.disable();
             });
+
+            // ---- Visual option visibility and config persistence audit ----
+            test.runOnClient(mc -> {
+                var oldEsp = ModuleManager.aura.esp.getValue();
+                ModuleManager.aura.esp.setValue(thunder.hack.features.modules.combat.Aura.ESP.ThunderHack);
+                ModuleManager.aura.targetEspGroup.getValue().setExtended(true);
+                require(ModuleManager.aura.targetEspOpacity.isVisible(), "TargetESP opacity visibility");
+                ModuleManager.aura.targetEspUseHudColor.setValue(false);
+                require(ModuleManager.aura.targetEspColor1.isVisible(), "TargetESP color visibility");
+                ModuleManager.aura.targetEspUseHudColor.setValue(true);
+                ModuleManager.aura.targetEspGroup.getValue().setExtended(false);
+                ModuleManager.aura.esp.setValue(oldEsp);
+
+                float original = ModuleManager.aura.targetEspOpacity.getValue();
+                ModuleManager.aura.targetEspOpacity.setValue(0.37f);
+                thunder.hack.core.Managers.CONFIG.save("revive-audit");
+                ModuleManager.aura.targetEspOpacity.setValue(original);
+                thunder.hack.core.Managers.CONFIG.loadModuleOnly("revive-audit", ModuleManager.aura);
+                require(Math.abs(ModuleManager.aura.targetEspOpacity.getValue() - 0.37f) < 0.001f, "config persistence for new setting");
+                ModuleManager.aura.targetEspOpacity.setValue(original);
+                mark("visual options and config persistence passed");
+            });
+
+            // ---- ClickGUI interaction and layout audit ----
+            test.runOnClient(mc -> {
+                ModuleManager.clickGui.closeAnimation.setValue(false);
+                ModuleManager.clickGui.scrollMode.setValue(thunder.hack.features.modules.client.ClickGui.scrollModeEn.New);
+                mc.gui.setScreen(thunder.hack.gui.clickui.ClickGUI.getClickGui());
+            });
+            test.waitTicks(4);
+            test.runOnClient(mc -> {
+                var category = (thunder.hack.gui.clickui.Category) thunder.hack.gui.clickui.ClickGUI.windows.stream()
+                        .filter(w -> w.getName().equals("Combat")).findFirst().orElseThrow();
+                @SuppressWarnings("unchecked")
+                var buttons = (java.util.List<thunder.hack.gui.clickui.AbstractButton>) read(
+                        field(thunder.hack.gui.clickui.Category.class, "buttons"), category);
+                var button = buttons.stream()
+                        .filter(b -> b instanceof thunder.hack.gui.clickui.ModuleButton mb && mb.module == ModuleManager.aura)
+                        .map(b -> (thunder.hack.gui.clickui.ModuleButton) b).findFirst().orElseThrow();
+                setBooleanField(thunder.hack.gui.clickui.ModuleButton.class, "hovered", button, true);
+                button.mouseClicked((int) button.getX() + 2, (int) button.getY() + 2, 1);
+                require(button.isOpen(), "RMB opens module settings");
+                require(!button.getElements().isEmpty(), "module settings present");
+            });
+            test.waitTicks(12);
+            test.runOnClient(mc -> {
+                var category = (thunder.hack.gui.clickui.Category) thunder.hack.gui.clickui.ClickGUI.windows.stream()
+                        .filter(w -> w.getName().equals("Combat")).findFirst().orElseThrow();
+                require(category.getButtonsHeight() > ModuleManager.clickGui.catHeight.getValue(), "long list test setup");
+                var gui = (thunder.hack.gui.clickui.ClickGUI) mc.gui.screen();
+                double mouseX = category.getX() + category.getWidth() / 2;
+                double mouseY = category.getY() + category.getHeight() + 30;
+                try {
+                    field(net.minecraft.client.MouseHandler.class, "xpos").setDouble(mc.mouseHandler,
+                            mouseX / net.minecraft.client.MouseHandler.getScaledXPos(mc.getWindow(), 1.0));
+                    field(net.minecraft.client.MouseHandler.class, "ypos").setDouble(mc.mouseHandler,
+                            mouseY / net.minecraft.client.MouseHandler.getScaledYPos(mc.getWindow(), 1.0));
+                } catch (Exception e) {
+                    throw new AssertionError(e);
+                }
+                gui.mouseScrolled(mouseX, mouseY, 0, -10000);
+            });
+            test.waitTicks(4);
+            test.runOnClient(mc -> {
+                var category = (thunder.hack.gui.clickui.Category) thunder.hack.gui.clickui.ClickGUI.windows.stream()
+                        .filter(w -> w.getName().equals("Combat")).findFirst().orElseThrow();
+                double expected = Math.min(0f, ModuleManager.clickGui.catHeight.getValue() - (float) category.getButtonsHeight());
+                mark("clickgui scroll offset=" + category.moduleOffset + " expected=" + expected
+                        + " buttons=" + category.getButtonsHeight() + " cat=" + category.catHeight
+                        + " max=" + ModuleManager.clickGui.catHeight.getValue());
+                require(Math.abs(category.moduleOffset - expected) < 8f, "scroll reaches last setting");
+            });
+            test.runOnClient(mc -> {
+                var category = (thunder.hack.gui.clickui.Category) thunder.hack.gui.clickui.ClickGUI.windows.stream()
+                        .filter(w -> w.getName().equals("Combat")).findFirst().orElseThrow();
+                category.moduleOffset = 0f;
+                ModuleManager.itemESP.enable();
+            });
+            test.waitTicks(4);
+            test.takeScreenshot("clickgui");
+            test.runOnClient(mc -> {
+                var category = (thunder.hack.gui.clickui.Category) thunder.hack.gui.clickui.ClickGUI.windows.stream()
+                        .filter(w -> w.getName().equals("Render")).findFirst().orElseThrow();
+                @SuppressWarnings("unchecked")
+                var buttons = (java.util.List<thunder.hack.gui.clickui.AbstractButton>) read(
+                        field(thunder.hack.gui.clickui.Category.class, "buttons"), category);
+                var button = buttons.stream()
+                        .filter(b -> b instanceof thunder.hack.gui.clickui.ModuleButton mb && mb.module == ModuleManager.itemESP)
+                        .map(b -> (thunder.hack.gui.clickui.ModuleButton) b).findFirst().orElseThrow();
+                setBooleanField(thunder.hack.gui.clickui.ModuleButton.class, "hovered", button, true);
+                if (!button.isOpen()) button.mouseClicked((int) button.getX() + 2, (int) button.getY() + 2, 1);
+                require(button.isOpen(), "RMB opens ItemESP");
+            });
+            test.waitTicks(8);
+            test.runOnClient(mc -> {
+                var category = (thunder.hack.gui.clickui.Category) thunder.hack.gui.clickui.ClickGUI.windows.stream()
+                        .filter(w -> w.getName().equals("Render")).findFirst().orElseThrow();
+                @SuppressWarnings("unchecked")
+                var buttons = (java.util.List<thunder.hack.gui.clickui.AbstractButton>) read(
+                        field(thunder.hack.gui.clickui.Category.class, "buttons"), category);
+                var button = buttons.stream()
+                        .filter(b -> b instanceof thunder.hack.gui.clickui.ModuleButton mb && mb.module == ModuleManager.itemESP)
+                        .map(b -> (thunder.hack.gui.clickui.ModuleButton) b).findFirst().orElseThrow();
+                category.moduleOffset = -button.offsetY + 6f;
+            });
+            test.waitTicks(3);
+            test.takeScreenshot("clickgui_settings");
+            test.runOnClient(mc -> {
+                var gui = (thunder.hack.gui.clickui.ClickGUI) mc.gui.screen();
+                boolean handled = gui.keyPressed(new net.minecraft.client.input.KeyEvent(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+                require(handled, "Esc handled");
+                require(mc.gui.screen() != gui, "Esc closes ClickGUI");
+            });
+            test.runOnClient(mc -> mc.gui.setScreen(thunder.hack.gui.clickui.ClickGUI.getClickGui()));
+            test.waitTicks(2);
+            test.runOnClient(mc -> {
+                var gui = (thunder.hack.gui.clickui.ClickGUI) mc.gui.screen();
+                var bind = ModuleManager.clickGui.getBind();
+                int key = bind.isMouse() ? GLFW.GLFW_KEY_P : bind.getKey();
+                boolean handled = gui.keyPressed(new net.minecraft.client.input.KeyEvent(key, 0, 0));
+                require(handled, "bind handled");
+                require(mc.gui.screen() != gui, "bind closes ClickGUI");
+                ModuleManager.clickGui.closeAnimation.setValue(true);
+                ModuleManager.clickGui.scrollMode.setValue(thunder.hack.features.modules.client.ClickGui.scrollModeEn.Old);
+            });
+            MapArtAudit.run(test, server::runCommand);
         }
         test.runOnClient(mc -> {
             var menu = MainMenuScreen.getInstance();

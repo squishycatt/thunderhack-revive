@@ -45,7 +45,7 @@ public class ParentElement extends AbstractElement {
         matrixStack.translate(-(x + width - 14), -(y + 4.5f));
         matrixStack.popMatrix();
 
-        FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), x + 6 + (6 * getParentSetting().getValue().getHierarchy()), y + height / 2 - 1f, new Color(-1).getRGB());
+        FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), x + 8 + (6 * getParentSetting().getValue().getHierarchy()), y + height / 2 - 1f, new Color(-1).getRGB());
     }
 
     @Override

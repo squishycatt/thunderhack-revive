@@ -85,6 +85,35 @@ public final class InteractionUtility {
         return new float[]{yD, pD};
     }
 
+    /** Use the actual outline hit, including partial-height supports, never a synthetic air click. */
+    public static @Nullable BlockHitResult visibleFace(BlockPos block, @Nullable Direction required) {
+        if (!mc.level.hasChunkAt(block)) return null;
+        Vec3 eyes = mc.player.getEyePosition();
+        var shape = mc.level.getBlockState(block).getShape(mc.level, block);
+        if (shape.isEmpty()) return null;
+        AABB bounds = shape.bounds().move(block);
+        Vec3 center = bounds.getCenter();
+        double reach = Math.min(mc.player.blockInteractionRange(), mc.player.isCreative() ? 5.0 : 4.5);
+        for (Direction face : Direction.values()) {
+            if (required != null && face != required) continue;
+            Vec3 normal = Vec3.atLowerCornerOf(face.getUnitVec3i());
+            Vec3 point = center.add(normal.multiply(bounds.getXsize(), bounds.getYsize(), bounds.getZsize()).scale(0.499));
+            // The center may be occluded even though the edge nearest the player is visible.
+            for (int sample = 0; sample < 2; sample++) {
+                if (sample == 1) point = new Vec3(
+                        normal.x == 0 ? point.x + Math.signum(eyes.x - point.x) * bounds.getXsize() * 0.42 : point.x,
+                        normal.y == 0 ? point.y + Math.signum(eyes.y - point.y) * bounds.getYsize() * 0.42 : point.y,
+                        normal.z == 0 ? point.z + Math.signum(eyes.z - point.z) * bounds.getZsize() * 0.42 : point.z);
+                BlockHitResult hit = mc.level.clip(new ClipContext(eyes, point, ClipContext.Block.OUTLINE,
+                        ClipContext.Fluid.NONE, mc.player));
+                if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(block)
+                        && (required == null || hit.getDirection() == required)
+                        && eyes.distanceToSqr(hit.getLocation()) <= reach * reach) return hit;
+            }
+        }
+        return null;
+    }
+
     public static boolean placeBlock(BlockPos bp, Rotate rotate, Interact interact, PlaceMode mode, int slot, boolean returnSlot, boolean ignoreEntities) {
         int prevItem = mc.player.getInventory().getSelectedSlot();
         if (slot != -1) InventoryUtility.switchTo(slot);

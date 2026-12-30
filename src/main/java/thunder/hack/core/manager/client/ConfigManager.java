@@ -150,6 +150,24 @@ public class ConfigManager implements IManager {
         }
     }
 
+    /** Atomic, single-module .th checkpoint. Only detached JSON crosses the worker boundary. */
+    public static void saveSnapshot(File target, JsonObject module) throws IOException {
+        JsonArray modules = new JsonArray();
+        modules.add(module);
+        JsonObject root = new JsonObject();
+        root.add("Modules", modules);
+        JsonArray config = new JsonArray();
+        config.add(root);
+        replaceFile(target, JSON.toJson(config));
+    }
+
+    public static JsonObject readSnapshot(File source, String name) throws IOException {
+        try (Reader reader = Files.newBufferedReader(source.toPath(), StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(reader).getAsJsonArray().get(0).getAsJsonObject()
+                    .getAsJsonArray("Modules").get(0).getAsJsonObject().getAsJsonObject(name);
+        }
+    }
+
     public void loadCloud(String name) {
         if (!validName(name) || !downloading.compareAndSet(false, true)) {
             Command.sendMessage(isRu() ? "Проверь имя или дождись загрузки" : "Check the name or wait for the current download");

@@ -46,15 +46,15 @@ public class ColorPickerElement extends AbstractElement {
 
         Matrix3x2fStack matrixStack = context.pose();
 
-        boolean colorHovered = Render2DEngine.isHovered(mouseX, mouseY, x, y + 5f, 90, 7);
+        boolean colorHovered = Render2DEngine.isHovered(mouseX, mouseY, x, y, width, 15);
 
-        FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), x + 6, y + 8, new Color(-1).getRGB());
+        FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), x + 8, y + 7.5f, new Color(-1).getRGB());
 
-        /* blurred decorative shadow removed for responsiveness */
-        if (colorHovered)
-            Render2DEngine.drawRound(matrixStack, x + width - 22.5f, y + 4.5f, 15, 8, 1, getColorSetting().getColorObject());
-        else
-            Render2DEngine.drawRound(matrixStack, x + width - 22, y + 5, 14, 7, 1, getColorSetting().getColorObject());
+        float sampleX = x + width - 25f;
+        float sampleY = y + 3f;
+        Render2DEngine.drawRound(matrixStack, sampleX - 1f, sampleY - 1f, 20, 11, 3.5f,
+                colorHovered ? new Color(255, 255, 255, 90) : new Color(255, 255, 255, 38));
+        Render2DEngine.drawRound(matrixStack, sampleX, sampleY, 18, 9, 3f, getColorSetting().getColorObject());
 
         if (!extended)
             return;
@@ -169,7 +169,7 @@ public class ColorPickerElement extends AbstractElement {
         boolean rainbowHovered = Render2DEngine.isHovered(mouseX, mouseY, x + 36f, y + 54f, 24, 7);
         boolean copyHovered = Render2DEngine.isHovered(mouseX, mouseY, x + 9f, y + 54f, 24, 7);
         boolean pasteHovered = Render2DEngine.isHovered(mouseX, mouseY, x + 63f, y + 54f, 24, 7);
-        boolean colorHovered = Render2DEngine.isHovered(mouseX, mouseY, x, y, 90, 11);
+        boolean colorHovered = Render2DEngine.isHovered(mouseX, mouseY, x, y, width, 15);
 
         if (colorHovered)
             extended = !extended;
