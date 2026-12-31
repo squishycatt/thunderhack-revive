@@ -31,6 +31,7 @@ public class AntiAim extends Module {
 
     @EventHandler(priority = 99)
     public void onSync(EventSync e) {
+        if (ModuleManager.maceAura.flying()) return;
         if (allowInteract.getValue() && (mc.options.keyAttack.isDown() || mc.options.keyUse.isDown())) return;
         double gcdFix = (Math.pow(mc.options.sensitivity().get() * 0.6 + 0.2, 3.0)) * 1.2;
         if (yawMode.getValue() != Mode.None) {
@@ -44,6 +45,7 @@ public class AntiAim extends Module {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onCalc(PlayerUpdateEvent e) {
+        if (ModuleManager.maceAura.flying()) return;
         if (pitchMode.getValue() == Mode.RandomAngle)
             if (mc.player.tickCount % Speed.getValue() == 0)
                 rotationPitch = MathUtility.random(90, -90);

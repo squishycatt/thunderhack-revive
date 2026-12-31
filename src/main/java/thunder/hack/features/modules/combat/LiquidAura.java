@@ -88,6 +88,11 @@ public final class LiquidAura extends Module {
     @Override
     public void onUpdate() {
         if (fullNullCheck() || mc.gameMode == null) return;
+        if (ModuleManager.maceAura.flying()) {
+            target = null;
+            stopAutoBlocking();
+            return;
+        }
         if (requireGround.getValue() && !mc.player.onGround()) return;
         if (requireSpace.getValue() && !mc.options.keyJump.isDown()) return;
         if (requireSpeed.getValue() && !ModuleManager.speed.isEnabled()) return;

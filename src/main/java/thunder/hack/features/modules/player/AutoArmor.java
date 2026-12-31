@@ -79,6 +79,7 @@ public class AutoArmor extends Module {
         }
 
         for (ArmorData armorPiece : armorList) {
+            if (armorPiece.getEquipmentSlot() == EquipmentSlot.CHEST && ModuleManager.maceAura.flying()) continue;
             int slot = armorPiece.getNewSlot();
             if (slot != -1) {
                 if ((armorPiece.getPrevProt() == -1 || !oldVersion.getValue()) && slot < 9) {

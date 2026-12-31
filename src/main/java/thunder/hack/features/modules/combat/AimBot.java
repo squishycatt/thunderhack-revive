@@ -62,6 +62,7 @@ public final class AimBot extends Module {
 
     @EventHandler
     public void onPlayerUpdate(PlayerUpdateEvent event) {
+        if (ModuleManager.maceAura.flying()) return;
         if (mode.getValue() == Mode.BowAim) {
             if (!(mc.player.getUseItem().getItem() instanceof BowItem)) return;
 
@@ -134,6 +135,7 @@ public final class AimBot extends Module {
 
     @EventHandler
     public void onSync(EventSync event) {
+        if (ModuleManager.maceAura.flying()) return;
         if (mode.is(Mode.AimAssist))
             return;
 
@@ -164,6 +166,7 @@ public final class AimBot extends Module {
     }
 
     public void onRender3D(PoseStack stack) {
+        if (ModuleManager.maceAura.flying()) return;
         if (mode.getValue() == Mode.AimAssist) {
             if (Float.isNaN(rotationYaw)) return;
             mc.player.setYRot((float) Render2DEngine.interpolate(mc.player.getYRot(), rotationYaw, assistAcceleration));

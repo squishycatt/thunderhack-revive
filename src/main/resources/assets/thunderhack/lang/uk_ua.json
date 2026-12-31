@@ -79,7 +79,7 @@
   "mapart.shadehint": "Поворот півночі змінює відтінки мапи.",
   "descriptions.player.mapart": "Будує мап-арт за схемою в точці X Y Z.",
   "descriptions.commands.mapart": "Будує мап-арт за схемою в точці X Y Z.",
-  "descriptions.combat.maceaura": "Автоматично б’є найближчу ціль булавою під час падіння.",
+  "descriptions.combat.maceaura": "Б’є булавою в падінні. У режимі Elytra злітає на ракеті без зірок і пікірує на ціль. Присідання скасовує захід.",
   "descriptions.combat.aimbot": "Плавне наведення на ціль.",
   "descriptions.combat.antibot": "Видаляє ботів, створених античитом.",
   "descriptions.combat.aura": "Автоматично атакує сутність.",

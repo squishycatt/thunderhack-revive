@@ -347,6 +347,11 @@ public class Aura extends Module {
 
     @EventHandler
     public void onUpdate(PlayerUpdateEvent e) {
+        if (ModuleManager.maceAura.flying()) {
+            target = null;
+            lookingAtHitbox = false;
+            return;
+        }
         if (!pauseTimer.passedMs(1000))
             return;
 
@@ -374,6 +379,11 @@ public class Aura extends Module {
 
     @EventHandler
     public void onSync(EventSync e) {
+        if (ModuleManager.maceAura.flying()) {
+            rotationYaw = mc.player.getYRot();
+            rotationPitch = mc.player.getXRot();
+            return;
+        }
         if (!pauseTimer.passedMs(1000))
             return;
 

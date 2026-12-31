@@ -79,7 +79,7 @@
   "mapart.shadehint": "Drehen ändert die Schattierung.",
   "descriptions.player.mapart": "Kartenkunst nach Bauplan bei X Y Z bauen.",
   "descriptions.commands.mapart": "Kartenkunst nach Bauplan bei X Y Z bauen.",
-  "descriptions.combat.maceaura": "Greift im Fall ein nahes Ziel mit dem Streitkolben an.",
+  "descriptions.combat.maceaura": "Greift im Fall mit dem Streitkolben an. Im Elytra-Modus startet der Spieler mit einer Rakete ohne Sterne und fliegt im Sturzflug zum Ziel. Schleichen bricht den Anflug ab.",
   "descriptions.combat.aimbot": "Sanftes, legitimes Zielen.",
   "descriptions.combat.antibot": "Entfernt die von der Matrix erstellten Bots.",
   "descriptions.combat.aura": "Greift automatisch Entitäten an.",

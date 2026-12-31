@@ -79,7 +79,7 @@
   "mapart.shadehint": "Поворот севера меняет оттенки карты.",
   "descriptions.player.mapart": "Строит мап-арт по схеме в точке X Y Z.",
   "descriptions.commands.mapart": "Строит мап-арт по схеме в точке X Y Z.",
-  "descriptions.combat.maceaura": "Во время падения автоматически бьёт ближайшую цель булавой.",
+  "descriptions.combat.maceaura": "Бьёт булавой в падении. В режиме Elytra взлетает на ракете без звёзд и пикирует на цель. Приседание отменяет заход.",
   "descriptions.combat.aimbot": "Плавная наводка на цель.",
   "descriptions.combat.elytratarget": "Плавно ведёт цель в полёте на элитре: предикция, безопасный полёт и авто-фейерверк.",
   "descriptions.combat.antibot": "Удаляет ботов, созданных античитом.",

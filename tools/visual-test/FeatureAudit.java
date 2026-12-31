@@ -361,7 +361,7 @@ public final class FeatureAudit implements FabricClientGameTest {
             test.runOnClient(mc -> {
                 setBooleanField(thunder.hack.gui.clickui.ModuleButton.class, "hovered", maceButton, true);
                 maceButton.mouseClicked((int) maceButton.getX() + 2, (int) maceButton.getY() + 2, 1);
-                require(maceButton.isOpen() && maceButton.getElements().size() == 10, "MaceAura settings");
+                require(maceButton.isOpen() && maceButton.getElements().size() >= 17, "MaceAura settings");
             });
             test.waitTicks(8);
             test.runOnClient(mc -> combat.moduleOffset = -maceButton.target_offset + 20);
@@ -394,7 +394,7 @@ public final class FeatureAudit implements FabricClientGameTest {
             });
             MapArtAudit.run(test, server::runCommand);
             MaceAuraAudit.run(test, server::runCommand);
-            mark("MaceAura player and mob filters, grounded guard, single server-confirmed smash and slot restoration passed");
+            mark("MaceAura target lock, player and mob filters, grounded guard, ground and Elytra smash, rocket use and equipment restoration passed");
         }
         test.runOnClient(mc -> {
             var menu = MainMenuScreen.getInstance();

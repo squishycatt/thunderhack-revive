@@ -91,7 +91,7 @@ public class Strafe extends Module {
     }
 
     public static void disabler(int elytra) {
-        if (elytra == -1) return;
+        if (elytra == -1 || ModuleManager.maceAura.flying()) return;
         if (System.currentTimeMillis() - disableTime > 190L) {
             if (elytra != -2) {
                 mc.gameMode.handleContainerInput(0, elytra, 1, ContainerInput.PICKUP, mc.player);

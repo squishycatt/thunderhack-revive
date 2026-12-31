@@ -10,6 +10,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import thunder.hack.core.Managers;
+import thunder.hack.core.manager.client.ModuleManager;
 import thunder.hack.events.impl.PacketEvent;
 import thunder.hack.features.modules.Module;
 import thunder.hack.setting.Setting;
@@ -73,6 +74,7 @@ public class ElytraSwap extends Module {
     }
 
     public void useFireWork() {
+        if (ModuleManager.maceAura.flying()) return;
         SearchInvResult hotbarFireWorkResult = InventoryUtility.findItemInHotBar(Items.FIREWORK_ROCKET);
         SearchInvResult fireWorkResult = InventoryUtility.findItemInInventory(Items.FIREWORK_ROCKET);
 
@@ -111,6 +113,10 @@ public class ElytraSwap extends Module {
     }
 
     private void swapChest(boolean disable) {
+        if (ModuleManager.maceAura.flying()) {
+            if (disable) disable();
+            return;
+        }
         SearchInvResult result = InventoryUtility.findItemInInventory(Items.ELYTRA);
 
 

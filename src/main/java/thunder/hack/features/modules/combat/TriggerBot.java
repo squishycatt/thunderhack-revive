@@ -33,6 +33,7 @@ public final class TriggerBot extends Module {
 
     @EventHandler
     public void onAttack(PlayerUpdateEvent e) {
+        if (ModuleManager.maceAura.flying()) return;
         if (mc.player.isUsingItem() && pauseEating.getValue()) {
             return;
         }

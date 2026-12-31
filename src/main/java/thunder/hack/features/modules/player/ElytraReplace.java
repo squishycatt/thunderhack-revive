@@ -1,6 +1,7 @@
 package thunder.hack.features.modules.player;
 
 import thunder.hack.core.Managers;
+import thunder.hack.core.manager.client.ModuleManager;
 import thunder.hack.features.modules.Module;
 import thunder.hack.gui.notification.Notification;
 import thunder.hack.setting.Setting;
@@ -23,6 +24,7 @@ public class ElytraReplace extends Module {
 
     @Override
     public void onUpdate() {
+        if (ModuleManager.maceAura.flying()) return;
         ItemStack is = mc.player.getItemBySlot(EquipmentSlot.CHEST);
         if(is.is(Items.ELYTRA) && ((100f - ((float) is.getDamageValue() / (float) is.getMaxDamage()) * 100f) <= durability.getValue())){
 

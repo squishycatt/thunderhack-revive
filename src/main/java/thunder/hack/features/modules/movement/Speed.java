@@ -168,6 +168,7 @@ public class Speed extends Module {
 
     @Override
     public void onUpdate() {
+        if ((mode.is(Mode.FireWork) || mode.is(Mode.ElytraLowHop)) && ModuleManager.maceAura.flying()) return;
         if (mc.player.isInLiquid() && pauseInLiquids.getValue() || mc.player.isShiftKeyDown() && pauseWhileSneaking.getValue()) {
             return;
         }

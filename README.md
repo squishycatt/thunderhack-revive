@@ -3,9 +3,9 @@
 
 ThunderHack Recode port for Minecraft 26.2 and Fabric. This project is based on the GPL-3.0-licensed ThunderHack Recode source by Pan4ur and contributors, including 06ED. See [LICENSE](LICENSE) for the full license and attribution.
 
-[Download beta.35 for Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.35%2Bmc26.2) · [Classic ClickGUI](dist/beta.35/ClickGUI.png) · [MaceAura settings](dist/beta.35/MaceAura.png)
+[Download beta.36 for Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.36%2Bmc26.2) · [Classic ClickGUI](dist/beta.35/ClickGUI.png) · [MaceAura settings](dist/beta.35/MaceAura.png)
 
-Beta.35 includes 234 registered modules. It restores the classic ClickGUI, adds MaceAura under Combat and keeps MapArt.
+Beta.36 includes 234 registered modules. MaceAura now locks one target and can automatically launch with an elytra, fly back to the target, drop the wings and smash with a mace. The classic ClickGUI and MapArt remain.
 
 ## Build
 
@@ -35,9 +35,9 @@ See [PORT_STATUS.md](PORT_STATUS.md) for the current port coverage and known lim
 # ThunderHack Revive
 Порт чита thunderhack-recode на версию майнкрафта 26.2 с модлоадером фабрик. Этот проект использует лицензированный с помощью с лицензии GPL-3.0 сурс thunderhack recode от pan4ur'а и контрибьюторов и т.д. и т.п. 
 
-[Скачать beta.35 для Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.35%2Bmc26.2) · [Классический ClickGUI](dist/beta.35/ClickGUI.png) · [Настройки MaceAura](dist/beta.35/MaceAura.png)
+[Скачать beta.36 для Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.36%2Bmc26.2) · [Классический ClickGUI](dist/beta.35/ClickGUI.png) · [Настройки MaceAura](dist/beta.35/MaceAura.png)
 
-В beta.35 зарегистрировано 234 модуля. Вернули классический ClickGUI, добавили MaceAura в Combat и сохранили MapArt.
+В beta.36 зарегистрировано 234 модуля. MaceAura теперь фиксирует одну цель и умеет сам взлетать на элитре, возвращаться к цели, снимать крылья и бить булавой. Классический ClickGUI и MapArt сохранены.
 
 ## Сборка .jar файла
 Для сборки нужны Java 25 и зависимости Fabric Loom.
