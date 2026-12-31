@@ -33,7 +33,7 @@ public final class TriggerBot extends Module {
 
     @EventHandler
     public void onAttack(PlayerUpdateEvent e) {
-        if (ModuleManager.maceAura.flying()) return;
+        if (ModuleManager.elytraAuraFlying()) return;
         if (mc.player.isUsingItem() && pauseEating.getValue()) {
             return;
         }
@@ -49,7 +49,7 @@ public final class TriggerBot extends Module {
         }
 
         Entity ent = Managers.PLAYER.getRtxTarget(mc.player.getYRot(), mc.player.getXRot(), attackRange.getValue(), ignoreWalls.getValue());
-        if (ModuleManager.maceAura.takesPriority(ent)) return;
+        if (ModuleManager.elytraAuraTakesPriority(ent)) return;
         if (ent != null && !Managers.FRIEND.isFriend(ent.getName().getString())) {
             mc.gameMode.attack(mc.player, ent);
             mc.player.swing(InteractionHand.MAIN_HAND);

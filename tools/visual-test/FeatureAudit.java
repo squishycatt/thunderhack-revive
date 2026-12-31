@@ -84,6 +84,7 @@ public final class FeatureAudit implements FabricClientGameTest {
                 require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.movement.LiquidTargetStrafe), "LiquidTargetStrafe registered");
                 require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.combat.ElytraTarget), "ElytraTarget registered");
                 require(thunder.hack.core.Managers.MODULE.get("MaceAura") == ModuleManager.maceAura, "MaceAura registered");
+                require(thunder.hack.core.Managers.MODULE.get("SpearAura") == ModuleManager.spearAura, "SpearAura registered");
 
                 int settingCount = 0;
                 for (Module module : thunder.hack.core.Managers.MODULE.modules) {
@@ -395,6 +396,8 @@ public final class FeatureAudit implements FabricClientGameTest {
             MapArtAudit.run(test, server::runCommand);
             MaceAuraAudit.run(test, server::runCommand);
             mark("MaceAura target lock, player and mob filters, grounded guard, ground and Elytra smash, rocket use and equipment restoration passed");
+            SpearAuraAudit.run(test, server::runCommand);
+            mark("SpearAura target lock, spear damage, slot restoration and Elytra flight passed");
         }
         test.runOnClient(mc -> {
             var menu = MainMenuScreen.getInstance();

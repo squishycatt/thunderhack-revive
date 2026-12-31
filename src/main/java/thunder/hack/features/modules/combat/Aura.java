@@ -210,7 +210,7 @@ public class Aura extends Module {
 
         handleKill();
         updateTarget();
-        if (ModuleManager.maceAura.takesPriority(target)) return;
+        if (ModuleManager.elytraAuraTakesPriority(target)) return;
 
         if (target == null) {
             return;
@@ -347,7 +347,7 @@ public class Aura extends Module {
 
     @EventHandler
     public void onUpdate(PlayerUpdateEvent e) {
-        if (ModuleManager.maceAura.flying()) {
+        if (ModuleManager.elytraAuraFlying()) {
             target = null;
             lookingAtHitbox = false;
             return;
@@ -379,7 +379,7 @@ public class Aura extends Module {
 
     @EventHandler
     public void onSync(EventSync e) {
-        if (ModuleManager.maceAura.flying()) {
+        if (ModuleManager.elytraAuraFlying()) {
             rotationYaw = mc.player.getYRot();
             rotationPitch = mc.player.getXRot();
             return;

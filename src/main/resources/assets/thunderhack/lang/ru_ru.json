@@ -80,6 +80,7 @@
   "descriptions.player.mapart": "Строит мап-арт по схеме в точке X Y Z.",
   "descriptions.commands.mapart": "Строит мап-арт по схеме в точке X Y Z.",
   "descriptions.combat.maceaura": "Бьёт булавой в падении. В режиме Elytra взлетает на ракете без звёзд и пикирует на цель. Приседание отменяет заход.",
+  "descriptions.combat.spearaura": "Аура копья: фиксирует цель, взлетает на элитре и пикирует для удара копьём. Приседание отменяет заход.",
   "descriptions.combat.aimbot": "Плавная наводка на цель.",
   "descriptions.combat.elytratarget": "Плавно ведёт цель в полёте на элитре: предикция, безопасный полёт и авто-фейерверк.",
   "descriptions.combat.antibot": "Удаляет ботов, созданных античитом.",

@@ -21,6 +21,7 @@ import thunder.hack.features.modules.movement.Timer;
 import thunder.hack.features.modules.render.Particles;
 import java.util.stream.Collectors;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.entity.Entity;
 
 @SuppressWarnings("unused")
 public class ModuleManager implements IManager {
@@ -256,6 +257,7 @@ public class ModuleManager implements IManager {
     public static Step step = new Step();
     public static Aura aura = new Aura();
     public static MaceAura maceAura = new MaceAura();
+    public static SpearAura spearAura = new SpearAura();
     public static ElytraTarget elytraTarget = new ElytraTarget();
     public static FOV fov = new FOV();
     public static WorldTweaks worldTweaks = new WorldTweaks();
@@ -274,6 +276,14 @@ public class ModuleManager implements IManager {
                 }
             }
         }
+    }
+
+    public static boolean elytraAuraFlying() {
+        return maceAura.flying() || spearAura.flying();
+    }
+
+    public static boolean elytraAuraTakesPriority(Entity target) {
+        return maceAura.takesPriority(target) || spearAura.takesPriority(target);
     }
 
     public Module get(String name) {

@@ -80,6 +80,7 @@
   "descriptions.player.mapart": "Build map art from a schematic at X Y Z.",
   "descriptions.commands.mapart": "Build map art from a schematic at X Y Z.",
   "descriptions.combat.maceaura": "Smashes with a mace while falling. Elytra mode launches with a plain rocket and dives at the target. Sneak to cancel.",
+  "descriptions.combat.spearaura": "Spear aura: locks a target, climbs with an elytra and dives to strike with a spear. Sneak to cancel.",
   "descriptions.combat.aimbot": "Smooth legit aiming.",
   "descriptions.combat.elytratarget": "Follows the target smoothly while flying with an elytra, with prediction, safe glide and auto firework.",
   "descriptions.combat.antibot": "Removes the bots created by Matrix.",

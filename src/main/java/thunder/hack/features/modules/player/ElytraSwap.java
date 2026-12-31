@@ -74,7 +74,7 @@ public class ElytraSwap extends Module {
     }
 
     public void useFireWork() {
-        if (ModuleManager.maceAura.flying()) return;
+        if (ModuleManager.elytraAuraFlying()) return;
         SearchInvResult hotbarFireWorkResult = InventoryUtility.findItemInHotBar(Items.FIREWORK_ROCKET);
         SearchInvResult fireWorkResult = InventoryUtility.findItemInInventory(Items.FIREWORK_ROCKET);
 
@@ -113,7 +113,7 @@ public class ElytraSwap extends Module {
     }
 
     private void swapChest(boolean disable) {
-        if (ModuleManager.maceAura.flying()) {
+        if (ModuleManager.elytraAuraFlying()) {
             if (disable) disable();
             return;
         }

@@ -92,7 +92,7 @@ public final class ElytraTarget extends Module {
     @Override
     public void onUpdate() {
         if (fullNullCheck()) return;
-        if (ModuleManager.maceAura.flying()) {
+        if (ModuleManager.elytraAuraFlying()) {
             target = null;
             rotationInitialized = false;
             return;
@@ -224,7 +224,7 @@ public final class ElytraTarget extends Module {
 
     @EventHandler
     public void onPlayerTravel(EventPlayerTravel event) {
-        if (!isEnabled() || target == null || ModuleManager.maceAura.flying()
+        if (!isEnabled() || target == null || ModuleManager.elytraAuraFlying()
                 || !rotate.getValue() || !mc.player.isFallFlying()) return;
 
         if (event.isPre()) {

@@ -24,7 +24,7 @@ public class ElytraReplace extends Module {
 
     @Override
     public void onUpdate() {
-        if (ModuleManager.maceAura.flying()) return;
+        if (ModuleManager.elytraAuraFlying()) return;
         ItemStack is = mc.player.getItemBySlot(EquipmentSlot.CHEST);
         if(is.is(Items.ELYTRA) && ((100f - ((float) is.getDamageValue() / (float) is.getMaxDamage()) * 100f) <= durability.getValue())){
 

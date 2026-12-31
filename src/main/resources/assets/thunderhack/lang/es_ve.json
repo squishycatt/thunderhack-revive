@@ -80,6 +80,7 @@
   "descriptions.player.mapart": "Construye mapas desde un esquema en X Y Z.",
   "descriptions.commands.mapart": "Construye mapas desde un esquema en X Y Z.",
   "descriptions.combat.maceaura": "Golpea con la maza al caer. El modo Elytra despega con un cohete sin estrellas y se lanza hacia el objetivo. Agáchate para cancelar.",
+  "descriptions.combat.spearaura": "Aura de lanza: fija un objetivo, despega con la elytra y se lanza para golpear con la lanza. Agáchate para cancelar.",
   "descriptions.combat.aimbot": "Smooth legit aiming.",
   "descriptions.combat.antibot": "Quita los bots creados por matrix",
   "descriptions.combat.aura": "Ataca automaticamente entidades cercanas.",

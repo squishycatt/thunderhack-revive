@@ -293,7 +293,7 @@ final class MaceFlight {
         double fallingTicks = Math.max(1, (height - 1.5) / -velocity.y);
         double drag = (1 - Math.pow(0.91, fallingTicks)) / 0.09;
         Vec3 miss = offset(fallingTicks).subtract(velocity.multiply(drag, 0, drag));
-        if (miss.horizontalDistance() > Math.min(1.9, aura.range.getValue() * 0.7)) return;
+        if (miss.horizontalDistance() > aura.diveReleaseDistance()) return;
         var feet = p.getBoundingBox();
         if (!clear(new AABB(feet.minX, target.getY() + 0.1, feet.minZ, feet.maxX, feet.maxY, feet.maxZ)
                 .minmax(target.getBoundingBox().move(0, 0.1, 0))) || !gear.dropWings()) {

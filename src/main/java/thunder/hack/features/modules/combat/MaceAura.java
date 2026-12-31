@@ -32,7 +32,7 @@ public class MaceAura extends Module {
     public final Setting<Float> minHealth = new Setting<>("MinHealth", 12f, 1f, 20f, v -> mode.is(Mode.Elytra));
     public final Setting<Boolean> repeat = new Setting<>("Repeat", true, v -> mode.is(Mode.Elytra));
     public final Setting<Integer> delay = new Setting<>("DelayTicks", 100, 25, 300, v -> mode.is(Mode.Elytra) && repeat.getValue());
-    public final Setting<Float> range = new Setting<>("Range", 3f, 1f, 4.5f);
+    public final Setting<Float> range = new Setting<>("Range", defaultRange(), 1f, 4.5f);
     public final Setting<Float> minFall = new Setting<>("MinFallDistance", MaceItem.SMASH_ATTACK_FALL_THRESHOLD,
             MaceItem.SMASH_ATTACK_FALL_THRESHOLD, 20f);
     public final Setting<Integer> fov = new Setting<>("FOV", 180, 1, 180);
@@ -49,6 +49,8 @@ public class MaceAura extends Module {
     private final MaceFlight flight = new MaceFlight(this);
     private LivingEntity pending, lastTarget;
     private LivingEntity lockedTarget;
+    private LivingEntity aimedTarget;
+    private int aimedTicks;
     private int lockTick;
     private int lastHitTick;
     private boolean struck;
@@ -92,9 +94,22 @@ public class MaceAura extends Module {
         return stack.is(Items.MACE);
     }
 
+    protected double diveReleaseDistance() {
+        return Math.min(1.9, range.getValue() * 0.7);
+    }
+
+    protected float defaultRange() {
+        return 3f;
+    }
+
     protected void attackTarget(LivingEntity target) {
         mc.gameMode.attack(mc.player, target);
         mc.player.swing(InteractionHand.MAIN_HAND);
+    }
+
+    // Spears raycast from the server's head yaw, which trails the freshly sent rotation by a tick.
+    protected int aimTicksRequired() {
+        return 1;
     }
 
     private boolean canSwap() {
@@ -173,7 +188,7 @@ public class MaceAura extends Module {
                 && maceSlot() >= 0 && (struck || aim(living, reach()) != null);
     }
 
-    private float reach() {
+    protected float reach() {
         return (float) Math.min(range.getValue(), mc.player.entityInteractionRange());
     }
 
@@ -262,8 +277,19 @@ public class MaceAura extends Module {
         if (!event.isCancelled()) flight.afterSync();
         LivingEntity target = pending;
         pending = null;
-        if (target == null || event.isCancelled() || !ready() || !valid(target)
+        if (target == null) {
+            aimedTarget = null;
+            aimedTicks = 0;
+            return;
+        }
+        if (event.isCancelled() || !ready() || !valid(target)
                 || Managers.PLAYER.getRtxTarget(mc.player.getYRot(), mc.player.getXRot(), reach(), false) != target) return;
+        if (aimedTarget != target) {
+            aimedTarget = target;
+            aimedTicks = 0;
+        }
+        aimedTicks++;
+        if (aimedTicks < aimTicksRequired()) return;
         int slot = maceSlot();
         if (slot < 0) return;
         int previous = mc.player.getInventory().getSelectedSlot();
@@ -279,6 +305,8 @@ public class MaceAura extends Module {
             lockedTarget = target;
             lockTick = mc.player.tickCount;
             lastHitTick = mc.player.tickCount;
+            aimedTarget = null;
+            aimedTicks = 0;
         } finally {
             Criticals.cancelCrit = cancelCrit;
             if (switchBack.getValue()) restoreSlot(slot, previous);
@@ -299,12 +327,16 @@ public class MaceAura extends Module {
     @Override public void onDisable() {
         flight.reset(true);
         pending = lastTarget = lockedTarget = null;
+        aimedTarget = null;
+        aimedTicks = 0;
         struck = false;
     }
 
     @Override public void onLogout() {
         flight.reset(false);
         pending = lastTarget = lockedTarget = null;
+        aimedTarget = null;
+        aimedTicks = 0;
         struck = false;
     }
 

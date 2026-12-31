@@ -88,7 +88,7 @@ public final class LiquidAura extends Module {
     @Override
     public void onUpdate() {
         if (fullNullCheck() || mc.gameMode == null) return;
-        if (ModuleManager.maceAura.flying()) {
+        if (ModuleManager.elytraAuraFlying()) {
             target = null;
             stopAutoBlocking();
             return;
@@ -112,7 +112,7 @@ public final class LiquidAura extends Module {
             return;
         }
 
-        if (ModuleManager.maceAura.takesPriority(target)) return;
+        if (ModuleManager.elytraAuraTakesPriority(target)) return;
         if (autoWeapon.getValue()) equipWeapon();
 
         if (autoJump.getValue() && mc.player.onGround() && !mc.options.keyJump.isDown())
