@@ -2,6 +2,10 @@
 
 20 декабря 2026 года. Неофициальная бета на основе Pan4ur/ThunderHack-Recode, ревизия 49c76bc для Minecraft 1.21. Для запуска нужны Minecraft Java 26.2, Java 25, Fabric Loader 0.20.1 и Fabric API 0.161.1+26.2. В мире клавиша ClickGUI — P.
 
+## 1.7.0-beta.38 — Meteor Client
+
+ExtraTab меняет аргумент Stream.limit вместо константы 80, которую меняет Meteor Client.
+
 ## 1.7.0-beta.37 — SpearAura
 
 В Combat добавлена `SpearAura` — вариант `MaceAura` для копий. Она наследует фиксацию цели, фильтры игроков/мобов, авто-переключение слотов, элитра-заход и восстановление экипировки, но атакует копьём из тега `#minecraft:spears`:

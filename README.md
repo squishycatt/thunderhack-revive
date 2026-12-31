@@ -3,7 +3,9 @@
 
 ThunderHack Recode port for Minecraft 26.2 and Fabric. This project is based on the GPL-3.0-licensed ThunderHack Recode source by Pan4ur and contributors, including 06ED. See [LICENSE](LICENSE) for the full license and attribution.
 
-[Download beta.37 for Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.37%2Bmc26.2) · [Classic ClickGUI](dist/beta.35/ClickGUI.png) · [MaceAura settings](dist/beta.35/MaceAura.png)
+[Download beta.38 for Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.38%2Bmc26.2) · [Classic ClickGUI](dist/beta.35/ClickGUI.png) · [MaceAura settings](dist/beta.35/MaceAura.png)
+
+Beta.38 fixes a startup crash with Meteor Client. ExtraTab now preserves Meteor’s player limit when disabled.
 
 Beta.37 includes 235 registered modules. SpearAura joins MaceAura with the same target locking, filters and automatic elytra approach, but strikes with any spear; the spear's 2–4.5 block piercing range is respected. The classic ClickGUI and MapArt remain.
 
@@ -35,7 +37,9 @@ See [PORT_STATUS.md](PORT_STATUS.md) for the current port coverage and known lim
 # ThunderHack Revive
 Порт чита thunderhack-recode на версию майнкрафта 26.2 с модлоадером фабрик. Этот проект использует лицензированный с помощью с лицензии GPL-3.0 сурс thunderhack recode от pan4ur'а и контрибьюторов и т.д. и т.п. 
 
-[Скачать beta.37 для Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.37%2Bmc26.2) · [Классический ClickGUI](dist/beta.35/ClickGUI.png) · [Настройки MaceAura](dist/beta.35/MaceAura.png)
+[Скачать beta.38 для Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.38%2Bmc26.2) · [Классический ClickGUI](dist/beta.35/ClickGUI.png) · [Настройки MaceAura](dist/beta.35/MaceAura.png)
+
+В beta.38 исправлен вылет при запуске с Meteor Client. Выключенный ExtraTab сохраняет лимит игроков Meteor.
 
 В beta.37 зарегистрировано 235 модулей. SpearAura добавляет копейный вариант MaceAura с той же фиксацией цели, фильтрами и автоматическим элитра-заходом. Учтена piercing-механика копья и его дальность 2–4.5 блока. Классический ClickGUI и MapArt сохранены.
 
