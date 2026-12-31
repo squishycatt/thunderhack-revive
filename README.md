@@ -3,7 +3,9 @@
 
 ThunderHack Recode port for Minecraft 26.2 and Fabric. This project is based on the GPL-3.0-licensed ThunderHack Recode source by Pan4ur and contributors, including 06ED. See [LICENSE](LICENSE) for the full license and attribution.
 
-The current beta includes 229 modules. Download the latest version in dist/beta.{highest number}
+[Download beta.35 for Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.35%2Bmc26.2) · [Classic ClickGUI](dist/beta.35/ClickGUI.png) · [MaceAura settings](dist/beta.35/MaceAura.png)
+
+Beta.35 includes 234 registered modules. It restores the classic ClickGUI, adds MaceAura under Combat and keeps MapArt.
 
 ## Build
 
@@ -32,16 +34,19 @@ See [PORT_STATUS.md](PORT_STATUS.md) for the current port coverage and known lim
 ## RU
 # ThunderHack Revive
 Порт чита thunderhack-recode на версию майнкрафта 26.2 с модлоадером фабрик. Этот проект использует лицензированный с помощью с лицензии GPL-3.0 сурс thunderhack recode от pan4ur'а и контрибьюторов и т.д. и т.п. 
-Текущая бета-версия включает в себя 229 модулей/функций. Скачать версию можно в /dist/beta.{Самая большая цифра XD}
+
+[Скачать beta.35 для Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.35%2Bmc26.2) · [Классический ClickGUI](dist/beta.35/ClickGUI.png) · [Настройки MaceAura](dist/beta.35/MaceAura.png)
+
+В beta.35 зарегистрировано 234 модуля. Вернули классический ClickGUI, добавили MaceAura в Combat и сохранили MapArt.
 
 ## Сборка .jar файла
-Зависимости/требования: 26 джава и требования fabric loom для gradle.
+Для сборки нужны Java 25 и зависимости Fabric Loom.
 
 ```bash
 ./gradlew build
 ```
 
-Рилиз .jar файла сохраняется по путю `build/libs/`.
+Готовый JAR сохраняется в `build/libs/`.
 
 ## Создание аддонов
 

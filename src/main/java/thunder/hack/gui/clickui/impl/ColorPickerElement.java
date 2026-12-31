@@ -48,13 +48,13 @@ public class ColorPickerElement extends AbstractElement {
 
         boolean colorHovered = Render2DEngine.isHovered(mouseX, mouseY, x, y, width, 15);
 
-        FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), x + 8, y + 7.5f, new Color(-1).getRGB());
+        FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), x + 6, y + 8, new Color(-1).getRGB());
 
-        float sampleX = x + width - 25f;
-        float sampleY = y + 3f;
-        Render2DEngine.drawRound(matrixStack, sampleX - 1f, sampleY - 1f, 20, 11, 3.5f,
-                colorHovered ? new Color(255, 255, 255, 90) : new Color(255, 255, 255, 38));
-        Render2DEngine.drawRound(matrixStack, sampleX, sampleY, 18, 9, 3f, getColorSetting().getColorObject());
+        /* blurred decorative shadow removed for responsiveness */
+        if (colorHovered)
+            Render2DEngine.drawRound(matrixStack, x + width - 22.5f, y + 4.5f, 15, 8, 1, getColorSetting().getColorObject());
+        else
+            Render2DEngine.drawRound(matrixStack, x + width - 22, y + 5, 14, 7, 1, getColorSetting().getColorObject());
 
         if (!extended)
             return;

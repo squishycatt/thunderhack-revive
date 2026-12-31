@@ -27,24 +27,25 @@ public class BooleanElement extends AbstractElement {
     public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
 
+        Render2DEngine.drawRound(context.pose(), x + width - 21, y + height / 2 - 4, 15, 8, 1, 7f * animation > 4 ? HudEditor.getColor(0) : new Color(0x28FFFFFF, true));
+
         animation = fast(animation, (boolean) setting.getValue() ? 1 : 0, 20f);
         animation2 = fast(animation2, (boolean) setting.getValue() ? 1 : 0, 8f);
+        Render2DEngine.drawRound(context.pose(), x + width - 20 + 7f * animation, y + height / 2 - 3, 6, 6, 1, new Color(-1));
+        Render2DEngine.drawRound(context.pose(), x + width - 20 + 7f * animation2, y + height / 2 - 3, 6, 6, 1, new Color(-1));
 
-        float toggleX = x + width - 25;
-        float toggleY = y + height / 2f - 5f;
-        Render2DEngine.drawRound(context.pose(), toggleX, toggleY, 18, 10, 5,
-                Render2DEngine.interpolateColorC(new Color(0x33FFFFFF, true), HudEditor.getColor(0), animation));
-        Render2DEngine.drawRound(context.pose(), toggleX + 1.5f + 8f * animation2, toggleY + 1.5f, 7, 7, 3.5f, Color.WHITE);
+        if (7f * animation > 4) {
+            FontRenderers.sf_bold_mini.drawString(context.pose(), "v", x + width - 19f, y + height / 2 - 2f, new Color(-1).getRGB());
+        } else {
+            FontRenderers.sf_bold_mini.drawString(context.pose(), "x", x + width - 12f, y + height / 2 - 2f, new Color(-1).getRGB());
+        }
 
-        if (Render2DEngine.isHovered(mouseX, mouseY, toggleX, toggleY, 18, 10)) {
+        if (Render2DEngine.isHovered(mouseX, mouseY, x + width - 21, y + height / 2 - 4, 15, 8)) {
             Render2DEngine.graphics().requestCursor(com.mojang.blaze3d.platform.cursor.CursorTypes.POINTING_HAND);
             ClickGUI.anyHovered = true;
         }
 
-        if (setting.group != null)
-            Render2DEngine.drawRect(context.pose(), x + 4, y + 2, 1f, height - 4, HudEditor.getColor(1));
-
-        FontRenderers.sf_medium_mini.drawString(context.pose(), setting.getName(), (setting.group != null ? 2f : 0f) + (x + 8), (y + height / 2 - 3) + 2, new Color(-1).getRGB());
+        FontRenderers.sf_medium_mini.drawString(context.pose(), setting.getName(), (setting.group != null ? 2f : 0f) + (x + 6), (y + height / 2 - 3) + 2, new Color(-1).getRGB());
     }
 
     @Override

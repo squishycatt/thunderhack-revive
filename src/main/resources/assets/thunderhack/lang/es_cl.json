@@ -79,6 +79,7 @@
   "mapart.shadehint": "Girar cambia el sombreado.",
   "descriptions.player.mapart": "Construye mapas desde un esquema en X Y Z.",
   "descriptions.commands.mapart": "Construye mapas desde un esquema en X Y Z.",
+  "descriptions.combat.maceaura": "Golpea automáticamente con la maza a un objetivo cercano durante la caída.",
   "descriptions.combat.aimbot": "Smooth legit aiming.",
   "descriptions.combat.antibot": "Quita los bots creados por matrix",
   "descriptions.combat.aura": "Ataca automaticamente entidades cercanas.",

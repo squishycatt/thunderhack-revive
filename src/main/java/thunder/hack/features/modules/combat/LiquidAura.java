@@ -107,6 +107,7 @@ public final class LiquidAura extends Module {
             return;
         }
 
+        if (ModuleManager.maceAura.takesPriority(target)) return;
         if (autoWeapon.getValue()) equipWeapon();
 
         if (autoJump.getValue() && mc.player.onGround() && !mc.options.keyJump.isDown())

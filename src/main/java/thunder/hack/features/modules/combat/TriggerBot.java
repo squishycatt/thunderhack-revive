@@ -48,6 +48,7 @@ public final class TriggerBot extends Module {
         }
 
         Entity ent = Managers.PLAYER.getRtxTarget(mc.player.getYRot(), mc.player.getXRot(), attackRange.getValue(), ignoreWalls.getValue());
+        if (ModuleManager.maceAura.takesPriority(ent)) return;
         if (ent != null && !Managers.FRIEND.isFriend(ent.getName().getString())) {
             mc.gameMode.attack(mc.player, ent);
             mc.player.swing(InteractionHand.MAIN_HAND);

@@ -83,6 +83,7 @@ public final class FeatureAudit implements FabricClientGameTest {
                 require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.combat.LiquidAura), "LiquidAura registered");
                 require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.movement.LiquidTargetStrafe), "LiquidTargetStrafe registered");
                 require(thunder.hack.core.Managers.MODULE.modules.stream().anyMatch(m -> m instanceof thunder.hack.features.modules.combat.ElytraTarget), "ElytraTarget registered");
+                require(thunder.hack.core.Managers.MODULE.get("MaceAura") == ModuleManager.maceAura, "MaceAura registered");
 
                 int settingCount = 0;
                 for (Module module : thunder.hack.core.Managers.MODULE.modules) {
@@ -345,6 +346,34 @@ public final class FeatureAudit implements FabricClientGameTest {
             });
             test.waitTicks(3);
             test.takeScreenshot("clickgui_settings");
+            var combat = test.computeOnClient(mc -> (thunder.hack.gui.clickui.Category)
+                    thunder.hack.gui.clickui.ClickGUI.windows.stream()
+                            .filter(w -> w.getName().equals("Combat")).findFirst().orElseThrow());
+            var maceButton = test.computeOnClient(mc -> {
+                var buttons = (java.util.List<?>) read(field(thunder.hack.gui.clickui.Category.class, "buttons"), combat);
+                for (Object button : buttons)
+                    if (button instanceof thunder.hack.gui.clickui.ModuleButton mb) mb.setOpen(false);
+                return buttons.stream().filter(b -> b instanceof thunder.hack.gui.clickui.ModuleButton mb
+                                && mb.module == ModuleManager.maceAura)
+                        .map(thunder.hack.gui.clickui.ModuleButton.class::cast).findFirst().orElseThrow();
+            });
+            test.waitTicks(8);
+            test.runOnClient(mc -> {
+                setBooleanField(thunder.hack.gui.clickui.ModuleButton.class, "hovered", maceButton, true);
+                maceButton.mouseClicked((int) maceButton.getX() + 2, (int) maceButton.getY() + 2, 1);
+                require(maceButton.isOpen() && maceButton.getElements().size() == 10, "MaceAura settings");
+            });
+            test.waitTicks(8);
+            test.runOnClient(mc -> combat.moduleOffset = -maceButton.target_offset + 20);
+            test.waitTicks(5);
+            // Expanded rows get their final height on the first frame inside the scissor.
+            test.runOnClient(mc -> {
+                combat.moduleOffset = -maceButton.target_offset + 20;
+                ModuleManager.clickGui.descriptions.setValue(false);
+            });
+            test.waitTicks(5);
+            test.takeScreenshot("maceaura");
+            test.runOnClient(mc -> ModuleManager.clickGui.descriptions.setValue(true));
             test.runOnClient(mc -> {
                 var gui = (thunder.hack.gui.clickui.ClickGUI) mc.gui.screen();
                 boolean handled = gui.keyPressed(new net.minecraft.client.input.KeyEvent(GLFW.GLFW_KEY_ESCAPE, 0, 0));
@@ -364,6 +393,8 @@ public final class FeatureAudit implements FabricClientGameTest {
                 ModuleManager.clickGui.scrollMode.setValue(thunder.hack.features.modules.client.ClickGui.scrollModeEn.Old);
             });
             MapArtAudit.run(test, server::runCommand);
+            MaceAuraAudit.run(test, server::runCommand);
+            mark("MaceAura player and mob filters, grounded guard, single server-confirmed smash and slot restoration passed");
         }
         test.runOnClient(mc -> {
             var menu = MainMenuScreen.getInstance();

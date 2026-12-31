@@ -28,7 +28,7 @@ public class ItemSelectElement extends AbstractElement {
         super.render(context, mouseX, mouseY, delta);
         Matrix3x2fStack matrixStack = context.pose();
         FontRenderers.icons.drawString(matrixStack, "H", x + width - 14f, y + 6f, new Color(0xFFECECEC, true).getRGB());
-        FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), x + 8f, (y + height / 2 - 1f), new Color(-1).getRGB());
+        FontRenderers.sf_medium_mini.drawString(matrixStack, setting.getName(), x + 6f, (y + height / 2 - 1f), new Color(-1).getRGB());
     }
 
     @Override

@@ -140,7 +140,11 @@ public class TargetHud extends HudElement {
     }
 
     private void getTarget() {
-        if (AutoCrystal.target != null) {
+        LivingEntity smashTarget = ModuleManager.maceAura.getTarget();
+        if (smashTarget != null) {
+            target = smashTarget;
+            direction = true;
+        } else if (AutoCrystal.target != null) {
             target = AutoCrystal.target;
             direction = true;
             if (AutoCrystal.target.isDeadOrDying()) {

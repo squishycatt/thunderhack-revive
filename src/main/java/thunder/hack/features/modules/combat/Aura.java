@@ -210,6 +210,7 @@ public class Aura extends Module {
 
         handleKill();
         updateTarget();
+        if (ModuleManager.maceAura.takesPriority(target)) return;
 
         if (target == null) {
             return;
