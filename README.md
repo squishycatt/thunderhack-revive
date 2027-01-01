@@ -3,7 +3,9 @@
 
 ThunderHack Recode port for Minecraft 26.2 and Fabric. This project is based on the GPL-3.0-licensed ThunderHack Recode source by Pan4ur and contributors, including 06ED. See [LICENSE](LICENSE) for the full license and attribution.
 
-[Download beta.42 for Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.42%2Bmc26.2) · [Classic ClickGUI](dist/beta.35/ClickGUI.png) · [MaceAura settings](dist/beta.35/MaceAura.png)
+[Download beta.43 for Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.43%2Bmc26.2) · [Classic ClickGUI](dist/beta.35/ClickGUI.png) · [MaceAura settings](dist/beta.35/MaceAura.png)
+
+Beta.43 can run Meteor Client’s ElytraFly, NoSlow, Multitask and NoFall directly. Install Meteor alongside Revive, then enable Meteor in the corresponding module. Flight settings remain in Meteor.
 
 Beta.42 improves NoFall in Items mode. Carry a water bucket or cobweb. Enable Inventory to use supplies outside your hotbar. Strafe now yields to ElytraTarget and aerial attacks.
 
@@ -45,7 +47,9 @@ See [PORT_STATUS.md](PORT_STATUS.md) for the current port coverage and known lim
 # ThunderHack Revive
 Порт чита thunderhack-recode на версию майнкрафта 26.2 с модлоадером фабрик. Этот проект использует лицензированный с помощью с лицензии GPL-3.0 сурс thunderhack recode от pan4ur'а и контрибьюторов и т.д. и т.п. 
 
-[Скачать beta.42 для Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.42%2Bmc26.2) · [Классический ClickGUI](dist/beta.35/ClickGUI.png) · [Настройки MaceAura](dist/beta.35/MaceAura.png)
+[Скачать beta.43 для Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.43%2Bmc26.2) · [Классический ClickGUI](dist/beta.35/ClickGUI.png) · [Настройки MaceAura](dist/beta.35/MaceAura.png)
+
+В beta.43 можно подключить ElytraFly, NoSlow, Multitask и NoFall из установленного Meteor Client. Включите Meteor в соответствующем модуле. Параметры полёта меняются в Meteor.
 
 В beta.42 доработан NoFall в режиме Items. Возьмите ведро воды или паутину. Включите Inventory, чтобы брать предметы из основного инвентаря. Strafe больше не мешает ElytraTarget и воздушным атакам.
 

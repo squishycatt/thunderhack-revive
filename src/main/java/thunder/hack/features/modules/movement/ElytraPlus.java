@@ -33,7 +33,7 @@ import thunder.hack.core.Managers;
 import thunder.hack.events.impl.*;
 import thunder.hack.gui.font.FontRenderers;
 import thunder.hack.gui.notification.Notification;
-import thunder.hack.features.modules.Module;
+import thunder.hack.features.modules.MeteorModule;
 import thunder.hack.features.modules.client.HudEditor;
 import thunder.hack.features.modules.combat.Criticals;
 import thunder.hack.setting.Setting;
@@ -51,9 +51,9 @@ import java.util.List;
 import static thunder.hack.features.modules.client.ClientSettings.isRu;
 import static thunder.hack.features.modules.player.ElytraSwap.getChestPlateSlot;
 
-public class ElytraPlus extends Module {
+public class ElytraPlus extends MeteorModule {
     public ElytraPlus() {
-        super("Elytra+", Category.MOVEMENT);
+        super("Elytra+", Category.MOVEMENT, "elytra-fly");
     }
 
     public final Setting<Mode> mode = new Setting<>("Mode", Mode.FireWork);
@@ -122,7 +122,7 @@ public class ElytraPlus extends Module {
     private long lastFireworkTime;
 
     @Override
-    public void onEnable() {
+    protected void startNative() {
         if (mc.player.getY() < infiniteMaxHeight.getValue() && mode.getValue() == Mode.Pitch40Infinite) {
             disable(
                     isRu() ?
@@ -148,6 +148,7 @@ public class ElytraPlus extends Module {
 
     @EventHandler
     public void modifyVelocity(EventTravel e) {
+        if (usesMeteor()) return;
         if (mode.getValue() == Mode.Pitch40Infinite) {
             if (e.isPre()) {
                 prevClientPitch = mc.player.getXRot();
@@ -179,6 +180,7 @@ public class ElytraPlus extends Module {
 
     @EventHandler
     public void onSync(EventSync e) {
+        if (usesMeteor()) return;
         switch (mode.getValue()) {
             case SunriseOld -> doSunrise();
             case SunriseNew -> doSunriseNew();
@@ -280,7 +282,7 @@ public class ElytraPlus extends Module {
     }
 
     @Override
-    public void onDisable() {
+    protected void stopNative() {
         ThunderHack.TICK_TIMER = 1.0f;
         mc.player.getAbilities().flying = false;
         mc.player.getAbilities().setFlyingSpeed(0.05F);
@@ -290,6 +292,7 @@ public class ElytraPlus extends Module {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onMove(EventMove e) {
+        if (usesMeteor()) return;
         switch (mode.getValue()) {
             case Boost -> doBoost(e);
             case Control -> doControl(e);
@@ -300,6 +303,7 @@ public class ElytraPlus extends Module {
 
     @EventHandler
     public void onPacketSend(PacketEvent.SendPost event) {
+        if (usesMeteor()) return;
         if (fullNullCheck()) return;
 
         if (event.getPacket() instanceof ServerboundPlayerCommandPacket command && mode.is(Mode.FireWork))
@@ -313,6 +317,7 @@ public class ElytraPlus extends Module {
 
     @EventHandler
     public void onPacketReceive(PacketEvent.Receive e) {
+        if (usesMeteor()) return;
         if (e.getPacket() instanceof ClientboundSetEntityDataPacket pac && pac.id() == mc.player.getId() && (mode.is(Mode.Packet) || mode.is(Mode.SunriseOld))) {
             List<SynchedEntityData.DataValue<?>> values = pac.packedItems();
             if (values.isEmpty())
@@ -341,6 +346,7 @@ public class ElytraPlus extends Module {
 
     @EventHandler
     public void onPlayerUpdate(PlayerUpdateEvent e) {
+        if (usesMeteor()) return;
         switch (mode.getValue()) {
             case FireWork -> fireWorkOnPlayerUpdate();
             case Pitch40Infinite -> lastInfinitePitch = PlayerUtility.fixAngle(getInfinitePitch());
@@ -414,6 +420,7 @@ public class ElytraPlus extends Module {
     }
 
     public void onRender3D(PoseStack stack) {
+        if (usesMeteor()) return;
         if (mode.is(Mode.FireWork) && grim.getValue().isEnabled() && fireWorkExtender.getValue() && flying && flightZonePos != null) {
             Vec3 previous = new Vec3(flightZonePos.x() + 95, flightZonePos.y(), flightZonePos.z());
             for (int i = 1; i <= 64; i++) {
@@ -427,6 +434,7 @@ public class ElytraPlus extends Module {
     }
 
     public void onRender2D(GuiGraphicsExtractor context) {
+        if (usesMeteor()) return;
         if (mode.is(Mode.FireWork) && grim.getValue().isEnabled() && fireWorkExtender.getValue() && flying) {
             if (!pingTimer.passedMs(50000)) {
                 if (pingTimer.passedMs(1000)) {

@@ -21,7 +21,7 @@ public class AutoSprint extends Module {
                 mc.player.getFoodData().getFoodLevel() > 6
                         && !mc.player.horizontalCollision
                         && mc.player.input.getMoveVector().y > 0
-                        && (!mc.player.isShiftKeyDown() || (ModuleManager.noSlow.isEnabled() && ModuleManager.noSlow.sneak.getValue()))
+                        && (!mc.player.isShiftKeyDown() || (ModuleManager.noSlow.nativeEnabled() && ModuleManager.noSlow.sneak.getValue()))
                         && (!mc.player.isUsingItem() || !stopWhileUsing.getValue())
                         && (!ModuleManager.aura.isEnabled() || Aura.target == null || !pauseWhileAura.getValue())
         );

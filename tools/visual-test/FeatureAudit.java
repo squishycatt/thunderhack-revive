@@ -421,6 +421,10 @@ public final class FeatureAudit implements FabricClientGameTest {
             mark("Aura wall, axe damage, slot restore and target handoff passed");
             NoFallAudit.run(test, server);
             mark("NoFall survival control, short jump, water recovery and cobweb passed");
+            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("meteor-client")) {
+                MeteorAudit.run(test, server);
+                mark("Meteor module toggles and empty-inventory drop passed");
+            }
         }
         test.runOnClient(mc -> {
             var menu = MainMenuScreen.getInstance();

@@ -5,10 +5,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
-import thunder.hack.features.modules.Module;
+import thunder.hack.features.modules.MeteorModule;
 import thunder.hack.setting.Setting;
 
-public class MultiTask extends Module {
+public class MultiTask extends MeteorModule {
     private final Setting<Boolean> mine = new Setting<>("Mine", true);
     private final Setting<Boolean> attack = new Setting<>("Attack", true);
 
@@ -16,11 +16,11 @@ public class MultiTask extends Module {
     private Direction breakingDirection;
 
     public MultiTask() {
-        super("MultiTask", Category.PLAYER);
+        super("MultiTask", Category.PLAYER, "multitask");
     }
 
     @Override
-    public void onUpdate() {
+    protected void tickNative() {
         if (fullNullCheck() || mc.gameMode == null || !mc.player.isUsingItem() || !mc.options.keyAttack.isDown()) {
             stopBreakingBlock();
             return;
@@ -62,7 +62,7 @@ public class MultiTask extends Module {
     }
 
     @Override
-    public void onDisable() {
+    protected void stopNative() {
         stopBreakingBlock();
     }
 }

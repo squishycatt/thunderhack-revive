@@ -27,15 +27,15 @@ import thunder.hack.events.impl.EventPostSync;
 import thunder.hack.events.impl.EventSync;
 import thunder.hack.events.impl.EventTick;
 import thunder.hack.events.impl.PacketEvent;
-import thunder.hack.features.modules.Module;
+import thunder.hack.features.modules.MeteorModule;
 import thunder.hack.injection.accesors.IPlayerMoveC2SPacket;
 import thunder.hack.setting.Setting;
 import thunder.hack.utility.player.InteractionUtility;
 import thunder.hack.utility.player.InventoryUtility;
 
-public class NoFall extends Module {
+public class NoFall extends MeteorModule {
     public NoFall() {
-        super("NoFall", Category.MOVEMENT);
+        super("NoFall", Category.MOVEMENT, "no-fall");
     }
 
     public final Setting<Mode> mode = new Setting<>("Mode", Mode.Rubberband);
@@ -61,6 +61,7 @@ public class NoFall extends Module {
 
     @EventHandler
     public void onSync(EventSync e) {
+        if (usesMeteor()) return;
         if (fullNullCheck())
             return;
 
@@ -128,20 +129,26 @@ public class NoFall extends Module {
 
     @EventHandler
     public void onTick(EventTick e) {
+        if (usesMeteor()) return;
         if (mode.is(Mode.Grim2b2t) && isFalling()) {
             sendPacket(new ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY() + 0.000000001, mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), false, mc.player.horizontalCollision));
             mc.player.resetFallDistance();
         }
     }
 
+    @Override protected boolean pauseMeteor() {
+        return ModuleManager.elytraAuraFlying() || mc.player.isFallFlying();
+    }
+
     public boolean usesItems() {
-        return mode.is(Mode.Items);
+        return !usesMeteor() && mode.is(Mode.Items);
     }
 
     // The bucket ray starts at the server's last eye position. Send this tick's descent
     // first or a fast fall can leave the floor out of reach for the entire use window.
     @EventHandler(priority = EventPriority.LOW)
     public void onPostSync(EventPostSync event) {
+        if (usesMeteor()) return;
         if (!usesItems() || fullNullCheck() || !mc.player.isAlive()) {
             clearRescue();
             return;
@@ -287,6 +294,7 @@ public class NoFall extends Module {
 
     @Override
     public void onLogout() {
+        super.onLogout();
         clearRescue();
     }
 
@@ -319,11 +327,13 @@ public class NoFall extends Module {
 
     @Override
     public String getDisplayInfo() {
+        if (usesMeteor()) return "Meteor";
         return mode.getValue().toString() + " " + (isFalling() ? "Ready" : "");
     }
 
     @EventHandler
     public void onPacketSend(PacketEvent.Send e) {
+        if (usesMeteor()) return;
         if (usesItems()) return;
         if (e.getPacket() instanceof ServerboundMovePlayerPacket pac) {
             if (cancelGround) {
@@ -355,7 +365,7 @@ public class NoFall extends Module {
     }
 
     @Override
-    public void onEnable() {
+    protected void startNative() {
         cancelGround = false;
         spoofGroundPending = false;
         fallPacketSent = false;
@@ -365,7 +375,7 @@ public class NoFall extends Module {
     }
 
     @Override
-    public void onDisable() {
+    protected void stopNative() {
         cancelGround = false;
         spoofGroundPending = false;
         fallPacketSent = false;

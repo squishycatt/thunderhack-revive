@@ -20,7 +20,7 @@ abstract class MixinLiving {
 
     @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method="travelInAir", at=@At(value="INVOKE", target="Lnet/minecraft/world/level/block/Block;getFriction()F"))
     private float thunderhack$surfaceFriction(float original) {
-        if ((Object)this != Module.mc.player || Module.mc.level == null || !ModuleManager.noSlow.isEnabled()) return original;
+        if ((Object)this != Module.mc.player || Module.mc.level == null || !ModuleManager.noSlow.nativeEnabled()) return original;
         var block = Module.mc.level.getBlockState(Module.mc.player.getBlockPosBelowThatAffectsMyMovement()).getBlock();
         var setting = ModuleManager.noSlow;
         if (setting.slime.getValue() && block == net.minecraft.world.level.block.Blocks.SLIME_BLOCK) return net.minecraft.world.level.block.Blocks.DIRT.getFriction();

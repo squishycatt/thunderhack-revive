@@ -92,7 +92,8 @@ public class Strafe extends Module {
 
     private static boolean flightControlsMovement() {
         return ModuleManager.elytraAuraFlying()
-                || ModuleManager.elytraTarget.isEnabled() && mc.player != null && mc.player.isFallFlying();
+                || (ModuleManager.elytraTarget.isEnabled() || ModuleManager.elytraPlus.isEnabled() && ModuleManager.elytraPlus.usesMeteor())
+                && mc.player != null && mc.player.isFallFlying();
     }
 
     public static void disabler(int elytra) {

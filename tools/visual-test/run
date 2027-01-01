@@ -7,6 +7,6 @@ mkdir -p "$REVIVE_SMOKE_DIR/classes" "$REVIVE_SMOKE_DIR/run/mods"
 for mod in "$@"; do cp -- "$mod" "$REVIVE_SMOKE_DIR/run/mods/"; done
 ./gradlew --max-workers=2 classes writeCompileClasspath
 cp tools/visual-test/fabric.mod.json "$REVIVE_SMOKE_DIR/classes/"
-javac --release 25 -proc:none -cp "build/classes/java/main:$(cat build/compile.cp)" -d "$REVIVE_SMOKE_DIR/classes" tools/visual-test/FeatureAudit.java tools/visual-test/MapArtAudit.java tools/visual-test/MaceAuraAudit.java tools/visual-test/SpearAuraAudit.java tools/visual-test/CombatAudit.java tools/visual-test/AuraAudit.java tools/visual-test/NoFallAudit.java
+javac --release 25 -proc:none -cp "build/classes/java/main:$(cat build/compile.cp)" -d "$REVIVE_SMOKE_DIR/classes" tools/visual-test/FeatureAudit.java tools/visual-test/MapArtAudit.java tools/visual-test/MaceAuraAudit.java tools/visual-test/SpearAuraAudit.java tools/visual-test/CombatAudit.java tools/visual-test/AuraAudit.java tools/visual-test/NoFallAudit.java tools/visual-test/MeteorAudit.java
 jar cf "$REVIVE_SMOKE_DIR/smoke.jar" -C "$REVIVE_SMOKE_DIR/classes" .
 ./gradlew --max-workers=2 -I tools/visual-test/init.gradle runClient -x compileJava -x processResources

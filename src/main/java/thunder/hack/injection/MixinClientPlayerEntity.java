@@ -50,14 +50,14 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayer {
 
     @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z"), require = 0)
     private boolean tickMovementHook(LocalPlayer player) {
-        if (ModuleManager.noSlow.isEnabled() && ModuleManager.noSlow.canNoSlow())
+        if (ModuleManager.noSlow.nativeEnabled() && ModuleManager.noSlow.canNoSlow())
             return false;
         return player.isUsingItem();
     }
 
     @Inject(method = "isMovingSlowly", at = @At("HEAD"), cancellable = true)
     public void shouldSlowDownHook(CallbackInfoReturnable<Boolean> cir) {
-        if(ModuleManager.noSlow.isEnabled()) {
+        if(ModuleManager.noSlow.nativeEnabled()) {
             if (isVisuallyCrawling()) {
                 if (ModuleManager.noSlow.crawl.getValue())
                     cir.setReturnValue(false);

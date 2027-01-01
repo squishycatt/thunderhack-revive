@@ -10,13 +10,13 @@ import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemUseAnimation;
 import thunder.hack.events.impl.EventKeyboardInput;
-import thunder.hack.features.modules.Module;
+import thunder.hack.features.modules.MeteorModule;
 import thunder.hack.setting.Setting;
 import thunder.hack.setting.impl.SettingGroup;
 
-public class NoSlow extends Module {
+public class NoSlow extends MeteorModule {
     public NoSlow() {
-        super("NoSlow", Category.MOVEMENT);
+        super("NoSlow", Category.MOVEMENT, "no-slow");
     }
 
     public final Setting<Mode> mode = new Setting<>("Mode", Mode.NCP);
@@ -41,7 +41,7 @@ public class NoSlow extends Module {
     private boolean previousSprint;
 
     @Override
-    public void onUpdate() {
+    protected void tickNative() {
         if (mc.player == null || mc.level == null) return;
 
         restoreMusteryInput();
@@ -115,6 +115,7 @@ public class NoSlow extends Module {
 
     @EventHandler
     public void onKeyboardInput(EventKeyboardInput e) {
+        if (usesMeteor()) return;
         if (mc.player == null || mc.player.input == null) return;
         if (mode.getValue() == Mode.Matrix3 && mc.player.isUsingItem() && !mc.player.isFallFlying()) {
             float forward = mc.player.input.getMoveVector().y;
@@ -177,7 +178,7 @@ public class NoSlow extends Module {
     }
 
     @Override
-    public void onDisable() {
+    protected void stopNative() {
         if (mc.player != null) restoreMusteryInput();
     }
 

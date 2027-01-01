@@ -15,6 +15,6 @@ import thunder.hack.core.manager.client.ModuleManager;
 abstract class MixinSlimeSlow {
     @Inject(method="stepOn", at=@At("HEAD"), cancellable=true)
     private void thunderhack$slime(Level level, BlockPos pos, BlockState state, Entity entity, CallbackInfo ci) {
-        if (entity == net.minecraft.client.Minecraft.getInstance().player && ModuleManager.noSlow.isEnabled() && ModuleManager.noSlow.slime.getValue()) ci.cancel();
+        if (entity == net.minecraft.client.Minecraft.getInstance().player && ModuleManager.noSlow.nativeEnabled() && ModuleManager.noSlow.slime.getValue()) ci.cancel();
     }
 }

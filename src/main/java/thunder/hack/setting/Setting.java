@@ -203,6 +203,9 @@ public class Setting<T> {
     }
 
     public boolean isVisible() {
+        if (module instanceof thunder.hack.features.modules.MeteorModule linked && linked.usesMeteor()
+                && this != linked.meteor && !name.equals("Keybind") && !name.equals("Enabled") && !name.equals("Drawn"))
+            return false;
         if (group != null) {
             if (group.getValue() instanceof BooleanSettingGroup bp)
                 if (!bp.isExtended())
