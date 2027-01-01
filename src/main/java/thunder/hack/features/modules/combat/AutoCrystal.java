@@ -73,8 +73,12 @@ import static net.minecraft.util.Mth.wrapDegrees;
 
 public class AutoCrystal extends Module {
 
+    public enum HvH { Auto, On, Off }
+
     /*   MAIN   */
     private static final Setting<Pages> page = new Setting<>("Page", Pages.Main);
+    public final Setting<HvH> hvh = new Setting<>("6b6tHvH", HvH.Auto, v -> page.is(Pages.Main));
+    public final Setting<Integer> leadLimit = new Setting<>("MaxLeadTicks", 3, 0, 6, v -> page.is(Pages.Main) && !hvh.is(HvH.Off));
     private final Setting<Boolean> await = new Setting<>("Await", true, v -> page.is(Pages.Main));
     private final Setting<Timing> timing = new Setting<>("Timing", Timing.NORMAL, v -> page.is(Pages.Main));
     private final Setting<Sequential> sequential = new Setting<>("Sequential", Sequential.Strong, v -> page.is(Pages.Main));
@@ -208,6 +212,37 @@ public class AutoCrystal extends Module {
 
     public State currentState = State.NoTarget;
 
+    private boolean adaptive;
+    private int leadTicks;
+    private Vec3 scannedTarget, scannedPlayer;
+
+    public static boolean matches6b6t(String address) {
+        if (address == null) return false;
+        int port = address.indexOf(':');
+        String host = (port < 0 ? address : address.substring(0, port)).toLowerCase(java.util.Locale.ROOT);
+        if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+        return host.equals("6b6t.org") || host.endsWith(".6b6t.org");
+    }
+
+    private void updateProfile() {
+        var server = mc.getConnection() == null ? null : mc.getConnection().getServerData();
+        adaptive = hvh.is(HvH.On) || hvh.is(HvH.Auto) && server != null && matches6b6t(server.ip);
+        leadTicks = 0;
+        if (!adaptive || target == null) return;
+        // Don't extrapolate teleports, rubber-banding or stationary opponents.
+        double speed = Math.hypot(target.getX() - target.xo, target.getZ() - target.zo);
+        if (speed > 0.02 && speed < 1.3)
+            leadTicks = Mth.clamp((Managers.SERVER.getPing() + 49) / 100, 0, leadLimit.getValue());
+    }
+
+    private boolean pendingPlacement(BlockPos base) {
+        if (!adaptive) return false;
+        var attempt = crystalManager.getAwaitingPositions().get(base);
+        if (attempt == null) return false;
+        long wait = Mth.clamp(Managers.SERVER.getPing() + 50, 100, 750);
+        return System.currentTimeMillis() - attempt.getTime() < wait;
+    }
+
     public AutoCrystal() {
         super("AutoCrystal", Category.COMBAT);
     }
@@ -227,6 +262,7 @@ public class AutoCrystal extends Module {
     }
 
     private void clearSelection() {
+        scannedTarget = scannedPlayer = null;
         bestCrystal = secondaryCrystal = null;
         currentData = null;
         bestPosition = null;
@@ -237,6 +273,8 @@ public class AutoCrystal extends Module {
 
     private void resetVars() {
         clearSelection();
+        adaptive = false;
+        leadTicks = 0;
         calcTime = 0;
         crystalSpeed = prevCrystalsAmount = invTimer = 0;
         renderMultiplier = 0;
@@ -309,14 +347,21 @@ public class AutoCrystal extends Module {
         if (mc.player == null || mc.level == null) return;
 
         crystalManager.update();
+        updateProfile();
         if (ModuleManager.elytraAuraFlying() || target == null || !target.isAlive() || target.level() != mc.level
                 || Managers.FRIEND.isFriend(target) || mc.player.distanceToSqr(target) > targetRange.getPow2Value()) {
             clearSelection();
             target = null;
             return;
         }
-        if (!await.getValue() || placeTimer.passedTicks(20) || calcTimer.passedTicks(Managers.SERVER.getPing() / 25L))
-            calcPosition(placeRange.getValue(), mc.player.position());
+        boolean moved = scannedTarget == null || scannedPlayer == null || target.distanceToSqr(scannedTarget) >= 0.16
+                || mc.player.distanceToSqr(scannedPlayer) >= 0.16;
+        long interval = adaptive ? Mth.clamp(Managers.SERVER.getPing() / 50, 1, 3) : Managers.SERVER.getPing() / 25L;
+        if (!await.getValue() || calcTimer.passedTicks(interval) || (adaptive ? moved : placeTimer.passedTicks(20))) {
+            scannedTarget = target.position();
+            scannedPlayer = mc.player.position();
+            calcPosition(placeRange.getValue(), scannedPlayer);
+        }
 
         getCrystalToExplode();
 
@@ -347,6 +392,7 @@ public class AutoCrystal extends Module {
     @Override
     public String getDisplayInfo() {
         StringBuilder info = new StringBuilder();
+        if (adaptive) info.append("6b6t | ");
 
         Direction side = bestPosition == null ? null : bestPosition.getDirection();
         if (side != null) {
@@ -698,7 +744,7 @@ public class AutoCrystal extends Module {
     public void placeCrystal(BlockHitResult bhr, boolean packetRotate, boolean onSpawn) {
         if (shouldPause() || mc.player == null || bhr == null) return;
         BlockPos base = bhr.getBlockPos();
-        if (!validBase(base) || unsafeForFriends(Vec3.atBottomCenterOf(base.above()))) return;
+        if (pendingPlacement(base) || !validBase(base) || unsafeForFriends(Vec3.atBottomCenterOf(base.above()))) return;
         int prevSlot = -1;
 
         boolean offhand = mc.player.getOffhandItem().getItem() instanceof EndCrystalItem;
@@ -791,11 +837,15 @@ public class AutoCrystal extends Module {
         BlockPos playerPos = BlockPos.containing(center);
         Vec3 predictedPlayerPos = PredictUtility.predictPosition(mc.player, getSelfPredictTicks());
         int r = (int) Math.ceil(range);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
         for (int x = playerPos.getX() - r; x <= playerPos.getX() + r; x++) {
             for (int y = playerPos.getY() - r; y <= playerPos.getY() + r; y++) {
                 for (int z = playerPos.getZ() - r; z <= playerPos.getZ() + r; z++) {
-                    PlaceData data = getPlaceData(new BlockPos(x, y, z), target, predictedPlayerPos);
+                    cursor.set(x, y, z);
+                    Block block = mc.level.getBlockState(cursor).getBlock();
+                    if (block != Blocks.OBSIDIAN && block != Blocks.BEDROCK) continue;
+                    PlaceData data = getPlaceData(cursor.immutable(), target, predictedPlayerPos);
                     if (data != null) blocks.add(data);
                 }
             }
@@ -923,6 +973,7 @@ public class AutoCrystal extends Module {
 
     public @Nullable PlaceData getPlaceData(BlockPos bp, Player target, Vec3 predictedPlayerPos) {
         if (mc.player == null || mc.level == null || !validBase(bp) || crystalManager.isPositionBlocked(bp)) return null;
+        if (pendingPlacement(bp)) return null;
         if (target != null && target.distanceToSqr(Vec3.atBottomCenterOf(bp.above())) > 144) return null;
         if (!predictCrystalSpawn(bp, predictedPlayerPos)) return null;
         if (isPositionBlockedByEntity(bp, true)) return null;
@@ -1141,7 +1192,7 @@ public class AutoCrystal extends Module {
     }
 
     private int getPredictTicks() {
-        return extrapolation.getValue();
+        return Math.max(extrapolation.getValue(), leadTicks);
     }
 
     private int getSelfPredictTicks() {

@@ -149,6 +149,9 @@ final class CombatAudit {
             mc.level.addEntity(ally);
             Managers.FRIEND.addFriend(friend);
             ThunderHack.EVENT_BUS.subscribe(incoming);
+            check(AutoCrystal.matches6b6t("PLAY.6b6t.org:25565") && AutoCrystal.matches6b6t("6b6t.org")
+                    && !AutoCrystal.matches6b6t("not6b6t.org") && !AutoCrystal.matches6b6t("6b6t.org.example"), "HvH host selection");
+            autoCrystal.hvh.setValue(AutoCrystal.HvH.On);
             autoCrystal.enable();
             return new int[]{enemy.getId(), ally.getId()};
         });
@@ -167,6 +170,7 @@ final class CombatAudit {
         } finally {
             test.runOnClient(mc -> {
                 autoCrystal.disable();
+                autoCrystal.hvh.setValue(AutoCrystal.HvH.Auto);
                 ThunderHack.EVENT_BUS.unsubscribe(incoming);
                 Managers.FRIEND.removeFriend(friend);
                 for (int id : ids) if (mc.level.getEntity(id) != null) mc.level.removeEntity(id, Entity.RemovalReason.DISCARDED);
