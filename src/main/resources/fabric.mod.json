@@ -4,7 +4,7 @@
   "version": "${version}",
   "icon": "icon.png",
   "name": "ThunderHack Revive",
-  "description": "ThunderHack Recode revived for Minecraft 26.2 on Fabric",
+  "description": "ThunderHack Recode revived for Minecraft 26.2 on Fabric; includes AutoTotem code from Meteor Client (GPL-3.0)",
   "authors": [
     {
       "name": "pan4ur",

@@ -5,6 +5,8 @@ ThunderHack Recode port for Minecraft 26.2 and Fabric. This project is based on 
 
 [Download beta.44 for Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.44%2Bmc26.2) · [Classic ClickGUI](dist/beta.35/ClickGUI.png) · [MaceAura settings](dist/beta.35/MaceAura.png)
 
+Beta.47 replaces AutoTotem with [Meteor Client’s AutoTotem](https://github.com/MeteorDevelopment/meteor-client/tree/d55aa7ab3a5f44d4d2d150abc4af78d5ae8ffda7): Smart/Strict, delay, health, elytra, fall and explosion checks. Copyright (c) Meteor Development, GPL-3.0. No external Meteor installation required.
+
 Beta.44 runs ElytraFly (Elytra+ → FlightMode), NoSlow, MultiTask and NoFall directly in Revive. Configure them in ClickGUI. NoSlow’s Meteor mode works without Meteor Client.
 
 Adapted from [Meteor Client](https://github.com/MeteorDevelopment/meteor-client/tree/2385f7b4bb9de1a698b4503254bd32f30fd7a87d) for Fabric 26.2. Copyright (c) Meteor Development, GPL-3.0.

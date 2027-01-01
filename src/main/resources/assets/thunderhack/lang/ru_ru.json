@@ -94,7 +94,7 @@
   "descriptions.combat.autocrystalbase": "Автоматически ставит обсидиан для кристаллов.",
   "descriptions.combat.autogapple": "Автоматически ест золотые яблочки.",
   "descriptions.combat.automine": "Автоматически ломает Surround цели.",
-  "descriptions.combat.autototem": "Автоматически помещает тотем и другие предметы в левую руку.",
+  "descriptions.combat.autototem": "Автоматически помещает тотем в левую руку (Meteor Client).",
   "descriptions.combat.autotrap": "Автоматически трапит игроков.",
   "descriptions.combat.autoweb": "Ставит паутину в ноги цели",
   "descriptions.combat.autobed": "Автоматически ставит и взрывает кровати.",

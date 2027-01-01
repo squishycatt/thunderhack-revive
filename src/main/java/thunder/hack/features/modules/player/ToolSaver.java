@@ -5,7 +5,6 @@ import thunder.hack.features.modules.Module;
 import thunder.hack.setting.Setting;
 
 import static thunder.hack.features.modules.client.ClientSettings.isRu;
-import static thunder.hack.features.modules.combat.AutoTotem.findNearestCurrentItem;
 
 public class ToolSaver extends Module {
     public ToolSaver() {
@@ -24,7 +23,8 @@ public class ToolSaver extends Module {
         int percent = (int) ((durability / (float) tool.getMaxDamage()) * 100F);
 
         if(percent <= savePercent.getValue()) {
-            mc.player.getInventory().setSelectedSlot(findNearestCurrentItem());
+            int i = mc.player.getInventory().getSelectedSlot();
+            mc.player.getInventory().setSelectedSlot(i == 0 ? 1 : i - 1);
             sendMessage(isRu() ? "Твой инструмент почти сломался!" : "Your tool is almost broken!");
         }
     }

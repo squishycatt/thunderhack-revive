@@ -94,7 +94,7 @@
   "descriptions.combat.autocrystalbase": "Automatically places obsidian blocks for the end crystals.",
   "descriptions.combat.autogapple": "Automatically eats golden apples.",
   "descriptions.combat.automine": "Automatically mines blocks using SpeedMine.",
-  "descriptions.combat.autototem": "Automatically places totems and other items in your offhand.",
+  "descriptions.combat.autototem": "Automatically equips a totem in your offhand (Meteor Client).",
   "descriptions.combat.autotrap": "Automatically traps players.",
   "descriptions.combat.autoweb": "Puts cobweb at the target's feet",
   "descriptions.combat.tntaura": "Automatically places and explodes TNT.",

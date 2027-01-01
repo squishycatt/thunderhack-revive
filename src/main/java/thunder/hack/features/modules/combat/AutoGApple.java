@@ -1,7 +1,6 @@
 package thunder.hack.features.modules.combat;
 
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.Items;
 import thunder.hack.core.manager.client.ModuleManager;
 import thunder.hack.events.impl.PostPlayerUpdateEvent;
@@ -9,9 +8,7 @@ import thunder.hack.injection.accesors.IMinecraftClient;
 import thunder.hack.features.modules.Module;
 import thunder.hack.setting.Setting;
 import thunder.hack.utility.Timer;
-import thunder.hack.utility.player.InventoryUtility;
 
-import static thunder.hack.features.modules.client.ClientSettings.isRu;
 
 public final class AutoGApple extends Module {
     public final Setting<Integer> Delay = new Setting<>("UseDelay", 0, 0, 2000);
@@ -47,13 +44,7 @@ public final class AutoGApple extends Module {
     }
 
     private boolean GapInOffHand() {
-        if (autoTotemIntegration.getValue() && ModuleManager.autoTotem.isEnabled() && InventoryUtility.findItemInHotBar(Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE).found()) {
-            if (!ModuleManager.autoTotem.rcGap.is(AutoTotem.RCGap.Off))
-                return true;
-            else
-                sendMessage(ChatFormatting.RED + (isRu() ? "Включи RcGap в AutoTotem!" : "Enable RcGap in AutoTotem"));
-        }
-
+        if (autoTotemIntegration.getValue() && ModuleManager.autoTotem.isLocked()) return false;
         return !mc.player.getOffhandItem().isEmpty() && (mc.player.getOffhandItem().getItem() == Items.GOLDEN_APPLE || mc.player.getOffhandItem().getItem() == Items.ENCHANTED_GOLDEN_APPLE);
     }
 }

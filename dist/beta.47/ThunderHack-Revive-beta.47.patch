@@ -1,0 +1,1183 @@
+diff --git a/PORT_STATUS.md b/PORT_STATUS.md
+index c28de3a..0087015 100644
+--- a/PORT_STATUS.md
++++ b/PORT_STATUS.md
+@@ -2,6 +2,12 @@
+ 
+ 20 декабря 2026 года. Неофициальная бета на основе Pan4ur/ThunderHack-Recode, ревизия 49c76bc для Minecraft 1.21. Для запуска нужны Minecraft Java 26.2, Java 25, Fabric Loader 0.20.1 и Fabric API 0.161.1+26.2. В мире клавиша ClickGUI — P.
+ 
++## 1.7.0-beta.47 — AutoTotem из Meteor Client
++
++Полностью заменена прежняя логика AutoTotem на [Meteor Client (d55aa7ab)](https://github.com/MeteorDevelopment/meteor-client/tree/d55aa7ab3a5f44d4d2d150abc4af78d5ae8ffda7). Copyright (c) Meteor Development, GPL-3.0. Отдельная установка Meteor не нужна. Функции: Smart/Strict, Delay (0–200 тиков в ползунке Revive, по умолчанию 0), Health (по умолчанию 10 HP), Elytra, Fall, Explosion. Перенесён расчёт максимального риска от кристаллов, атак игроков, взрыва кроватей и падения; учитываются броня, сопротивление, зачарования и поглощение. Сохраняется выбранный слот, перенос работает в меню инвентаря с пустым курсором. Старые режимы Matrix/Default и RcGap удалены; старый Mode в конфиге при загрузке заменяется Smart. AutoGApple больше не зависит от удалённого RcGap, при интеграции учитывает блокировку тотема. Название AutoTotem сохранено для бинда.
++
++Сборка Gradle офлайн и проверка JAR пройдены (235 классов модулей). Локальный Fabric Client GameTest: Smart оставляет щит при безопасном здоровье, Strict экипирует тотем из хотбара и сохраняет щит, после настоящего срабатывания тотема следующий тотем подставляется из инвентаря, счётчик корректен, Smart реагирует на низкое здоровье и близкий кристалл. Тест: `REVIVE_TOTEM_ONLY=1 REVIVE_OFFLINE=1 tools/visual-test/run`. Остальные ветки риска и работа на 6b6t в этом тесте не проверялись.
++
+ ## 1.7.0-beta.46 — ElytraTarget: самостоятельный полёт и обычная атака
+ 
+ - `AutoTakeoff`, `AutoAttack`, `AutoWeapon`: при включении ElytraTarget выбирает ближайшую допустимую цель, фиксирует её и при необходимости выбирает меч или топор из хотбара. Для взлёта нужны надетые элитры и обычные ракеты, `AutoFirework` должен быть включён.
+diff --git a/README.md b/README.md
+index 100a2f3..4678a3c 100644
+--- a/README.md
++++ b/README.md
+@@ -5,6 +5,8 @@ ThunderHack Recode port for Minecraft 26.2 and Fabric. This project is based on
+ 
+ [Download beta.44 for Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.44%2Bmc26.2) · [Classic ClickGUI](dist/beta.35/ClickGUI.png) · [MaceAura settings](dist/beta.35/MaceAura.png)
+ 
++Beta.47 replaces AutoTotem with [Meteor Client’s AutoTotem](https://github.com/MeteorDevelopment/meteor-client/tree/d55aa7ab3a5f44d4d2d150abc4af78d5ae8ffda7): Smart/Strict, delay, health, elytra, fall and explosion checks. Copyright (c) Meteor Development, GPL-3.0. No external Meteor installation required.
++
+ Beta.44 runs ElytraFly (Elytra+ → FlightMode), NoSlow, MultiTask and NoFall directly in Revive. Configure them in ClickGUI. NoSlow’s Meteor mode works without Meteor Client.
+ 
+ Adapted from [Meteor Client](https://github.com/MeteorDevelopment/meteor-client/tree/2385f7b4bb9de1a698b4503254bd32f30fd7a87d) for Fabric 26.2. Copyright (c) Meteor Development, GPL-3.0.
+diff --git a/gradle.properties b/gradle.properties
+index 324a36a..4141c00 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -4,7 +4,7 @@ org.gradle.parallel=false
+ minecraft_version=26.2
+ loader_version=0.20.1
+ 
+-mod_version=1.7.0-beta.46+mc26.2
++mod_version=1.7.0-beta.47+mc26.2
+ maven_group=thunder.hack
+ archives_base_name=thunderhack
+ 
+diff --git a/src/main/java/thunder/hack/features/modules/combat/AutoGApple.java b/src/main/java/thunder/hack/features/modules/combat/AutoGApple.java
+index 33186ac..53240a4 100644
+--- a/src/main/java/thunder/hack/features/modules/combat/AutoGApple.java
++++ b/src/main/java/thunder/hack/features/modules/combat/AutoGApple.java
+@@ -1,7 +1,6 @@
+ package thunder.hack.features.modules.combat;
+ 
+ import meteordevelopment.orbit.EventHandler;
+-import net.minecraft.ChatFormatting;
+ import net.minecraft.world.item.Items;
+ import thunder.hack.core.manager.client.ModuleManager;
+ import thunder.hack.events.impl.PostPlayerUpdateEvent;
+@@ -9,9 +8,7 @@ import thunder.hack.injection.accesors.IMinecraftClient;
+ import thunder.hack.features.modules.Module;
+ import thunder.hack.setting.Setting;
+ import thunder.hack.utility.Timer;
+-import thunder.hack.utility.player.InventoryUtility;
+ 
+-import static thunder.hack.features.modules.client.ClientSettings.isRu;
+ 
+ public final class AutoGApple extends Module {
+     public final Setting<Integer> Delay = new Setting<>("UseDelay", 0, 0, 2000);
+@@ -47,13 +44,7 @@ public final class AutoGApple extends Module {
+     }
+ 
+     private boolean GapInOffHand() {
+-        if (autoTotemIntegration.getValue() && ModuleManager.autoTotem.isEnabled() && InventoryUtility.findItemInHotBar(Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE).found()) {
+-            if (!ModuleManager.autoTotem.rcGap.is(AutoTotem.RCGap.Off))
+-                return true;
+-            else
+-                sendMessage(ChatFormatting.RED + (isRu() ? "Включи RcGap в AutoTotem!" : "Enable RcGap in AutoTotem"));
+-        }
+-
++        if (autoTotemIntegration.getValue() && ModuleManager.autoTotem.isLocked()) return false;
+         return !mc.player.getOffhandItem().isEmpty() && (mc.player.getOffhandItem().getItem() == Items.GOLDEN_APPLE || mc.player.getOffhandItem().getItem() == Items.ENCHANTED_GOLDEN_APPLE);
+     }
+ }
+diff --git a/src/main/java/thunder/hack/features/modules/combat/AutoTotem.java b/src/main/java/thunder/hack/features/modules/combat/AutoTotem.java
+index 6926cbf..91301df 100644
+--- a/src/main/java/thunder/hack/features/modules/combat/AutoTotem.java
++++ b/src/main/java/thunder/hack/features/modules/combat/AutoTotem.java
+@@ -1,421 +1,161 @@
++/*
++ * This file is part of the Meteor Client distribution (https://github.com/MeteorDevelopment/meteor-client).
++ * Copyright (c) Meteor Development.
++ * Adapted for ThunderHack Revive, upstream d55aa7ab3a5f44d4d2d150abc4af78d5ae8ffda7, GPL-3.0.
++ */
+ package thunder.hack.features.modules.combat;
+ 
+-import net.minecraft.tags.ItemTags;
+-
+ import meteordevelopment.orbit.EventHandler;
+-import net.minecraft.client.gui.screens.inventory.ContainerScreen;
++import meteordevelopment.orbit.EventPriority;
++import net.minecraft.client.multiplayer.ClientLevel;
++import net.minecraft.client.player.LocalPlayer;
+ import net.minecraft.core.BlockPos;
+-import net.minecraft.core.Direction;
+-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+-import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+-import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+-import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+-import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+-import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+-import net.minecraft.world.InteractionHand;
+-import net.minecraft.world.effect.MobEffects;
++import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+ import net.minecraft.world.entity.Entity;
+-import net.minecraft.world.entity.EntityType;
++import net.minecraft.world.entity.EntityEvent;
++import net.minecraft.world.entity.EquipmentSlot;
+ import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+-import net.minecraft.world.entity.item.PrimedTnt;
+-import net.minecraft.world.entity.monster.Creeper;
+ import net.minecraft.world.entity.player.Player;
+-import net.minecraft.world.entity.vehicle.minecart.MinecartTNT;
+-import net.minecraft.world.inventory.ContainerInput;
+-import net.minecraft.world.item.Item;
+-import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.Items;
+-import net.minecraft.world.item.ShieldItem;
++import net.minecraft.world.level.block.BedBlock;
+ import net.minecraft.world.level.block.Blocks;
++import net.minecraft.world.level.material.Fluids;
++import net.minecraft.world.attribute.EnvironmentAttributes;
+ import net.minecraft.world.phys.Vec3;
+-import org.jetbrains.annotations.NotNull;
+-import org.lwjgl.glfw.GLFW;
+ import thunder.hack.core.Managers;
+ import thunder.hack.core.manager.client.ModuleManager;
+-import thunder.hack.events.impl.EventSync;
++import thunder.hack.events.impl.EventTick;
+ import thunder.hack.events.impl.PacketEvent;
+-import thunder.hack.injection.accesors.IMinecraftClient;
+ import thunder.hack.features.modules.Module;
+-import thunder.hack.features.modules.movement.Blink;
+ import thunder.hack.setting.Setting;
+-import thunder.hack.setting.impl.Bind;
+-import thunder.hack.setting.impl.BooleanSettingGroup;
+-import thunder.hack.setting.impl.SettingGroup;
+-import thunder.hack.utility.Timer;
+-import thunder.hack.utility.world.ExplosionUtility;
+-import thunder.hack.utility.math.PredictUtility;
+-import thunder.hack.utility.player.InventoryUtility;
+-import thunder.hack.utility.player.SearchInvResult;
++import thunder.hack.utility.player.MeteorTotemDamage;
+ 
+ public final class AutoTotem extends Module {
+-    private final Setting<Mode> mode = new Setting<>("Mode", Mode.Matrix);
+-    private final Setting<OffHand> offhand = new Setting<>("Item", OffHand.Totem);
+-    private final Setting<BooleanSettingGroup> bindSwap = new Setting<>("BindSwap", new BooleanSettingGroup(false), v -> offhand.is(OffHand.Totem));
+-    private final Setting<Bind> swapButton = new Setting<>("SwapButton", new Bind(GLFW.GLFW_KEY_CAPS_LOCK, false, false)).addToGroup(bindSwap);
+-    private final Setting<Swap> swapMode = new Setting<>("Swap", Swap.GappleShield).addToGroup(bindSwap);
+-    private final Setting<Boolean> ncpStrict = new Setting<>("NCPStrict", false);
+-    private final Setting<Float> healthF = new Setting<>("HP", 16f, 0f, 36f);
+-    private final Setting<Float> healthS = new Setting<>("ShieldGappleHp", 16f, 0f, 20f, v -> offhand.getValue() == OffHand.Shield);
+-    private final Setting<Boolean> calcAbsorption = new Setting<>("CalcAbsorption", true);
+-    private final Setting<Boolean> stopMotion = new Setting<>("StopMotion", false);
+-    private final Setting<Boolean> resetAttackCooldown = new Setting<>("ResetAttackCooldown", false);
+-    private final Setting<SettingGroup> safety = new Setting<>("Safety", new SettingGroup(false, 0));
+-    private final Setting<Boolean> hotbarFallBack = new Setting<>("HotbarFallback", false).addToGroup(safety);
+-    private final Setting<Boolean> fallBackCalc = new Setting<>("FallBackCalc", true, v -> hotbarFallBack.getValue()).addToGroup(safety);
+-    private final Setting<Boolean> onElytra = new Setting<>("OnElytra", true).addToGroup(safety);
+-    private final Setting<Boolean> onFall = new Setting<>("OnFall", true).addToGroup(safety);
+-    private final Setting<Boolean> onCrystal = new Setting<>("OnCrystal", true).addToGroup(safety);
+-    private final Setting<Boolean> onObsidianPlace = new Setting<>("OnObsidianPlace", false).addToGroup(safety);
+-    private final Setting<Boolean> onCrystalInHand = new Setting<>("OnCrystalInHand", false).addToGroup(safety);
+-    private final Setting<Boolean> onMinecartTnt = new Setting<>("OnMinecartTNT", true).addToGroup(safety);
+-    private final Setting<Boolean> onCreeper = new Setting<>("OnCreeper", true).addToGroup(safety);
+-    private final Setting<Boolean> onAnchor = new Setting<>("OnAnchor", true).addToGroup(safety);
+-    private final Setting<Boolean> onTnt = new Setting<>("OnTNT", true).addToGroup(safety);
+-    public final Setting<RCGap> rcGap = new Setting<>("RightClickGapple", RCGap.Off);
+-    private final Setting<Boolean> crappleSpoof = new Setting<>("CrappleSpoof", true, v -> offhand.getValue() == OffHand.GApple);
+-
+-    private enum OffHand {Totem, Crystal, GApple, Shield}
+-
+-    private enum Mode {Default, Alternative, Matrix, NewVersion}
+-
+-    private enum Swap {GappleShield, BallShield, GappleBall, BallTotem}
+-
+-    public enum RCGap {Off, Always, OnlySafe}
+-
+-
+-    private int delay;
+-
+-    private Timer bindDelay = new Timer();
+-
+-    private Item prevItem;
++    public final Setting<Mode> mode = new Setting<>("Mode", Mode.Smart);
++    public final Setting<Integer> delay = new Setting<>("Delay", 0, 0, 200);
++    public final Setting<Integer> health = new Setting<>("Health", 10, 0, 36, v -> mode.is(Mode.Smart));
++    public final Setting<Boolean> elytra = new Setting<>("Elytra", true, v -> mode.is(Mode.Smart));
++    public final Setting<Boolean> fall = new Setting<>("Fall", true, v -> mode.is(Mode.Smart));
++    public final Setting<Boolean> explosion = new Setting<>("Explosion", true, v -> mode.is(Mode.Smart));
++
++    public boolean locked;
++    private int totems, ticks;
++    private LocalPlayer owner;
++    private ClientLevel world;
+ 
+     public AutoTotem() {
+         super("AutoTotem", Category.COMBAT);
+     }
+ 
+-    @EventHandler
+-    public void onSync(EventSync e) {
+-        swapTo(getItemSlot());
+-
+-        if (rcGap.not(RCGap.Off) && (mc.player.getMainHandItem().is(ItemTags.SWORDS)) && mc.options.keyUse.isDown() && !mc.player.isUsingItem())
+-            ((IMinecraftClient) mc).idoItemUse();
+-
+-        delay--;
+-    }
+-
+-    @EventHandler
+-    public void onPacketReceive(PacketEvent.@NotNull Receive e) {
+-        if (e.getPacket() instanceof ClientboundAddEntityPacket spawn)
+-            if (spawn.getType() == net.minecraft.world.entity.EntityTypes.END_CRYSTAL)
+-                if (getPlayerPos().distanceToSqr(spawn.getX(), spawn.getY(), spawn.getZ()) < 36) {
+-                    if (hotbarFallBack.getValue()) {
+-                        if (fallBackCalc.getValue() && ExplosionUtility.getExplosionDamageWPredict(new Vec3(spawn.getX(), spawn.getY(), spawn.getZ()), mc.player, PredictUtility.createBox(getPlayerPos(), mc.player), false) < getTriggerHealth() + 4f)
+-                            return;
+-                        runInstant();
+-                    }
+-
+-                    if (onCrystal.getValue()) {
+-                        if (getTriggerHealth() - ExplosionUtility.getExplosionDamageWPredict(new Vec3(spawn.getX(), spawn.getY(), spawn.getZ()), mc.player, PredictUtility.createBox(getPlayerPos(), mc.player), false) < 0.5) {
+-                            int slot = -1;
+-                            for (int i = 9; i < 45; i++) {
+-                                if (mc.player.getInventory().getItem(i >= 36 ? i - 36 : i).getItem().equals(Items.TOTEM_OF_UNDYING)) {
+-                                    slot = i >= 36 ? i - 36 : i;
+-                                    break;
+-                                }
+-                            }
+-
+-                            swapTo(slot);
+-                            debug("spawn switch");
+-                        }
+-                    }
+-                }
+-
+-
+-        if (e.getPacket() instanceof ClientboundBlockUpdatePacket blockUpdate)
+-            if (blockUpdate.getBlockState().getBlock() == Blocks.OBSIDIAN && onObsidianPlace.getValue())
+-                if (getPlayerPos().distanceToSqr(Vec3.atCenterOf(blockUpdate.getPos())) < 36 && delay <= 0)
+-                    runInstant();
+-    }
++    @Override public void onEnable() { reset(); }
++    @Override public void onDisable() { reset(); }
++    @Override public void onLogin() { reset(); }
++    @Override public void onLogout() { reset(); }
+ 
+-    private float getTriggerHealth() {
+-        return mc.player.getHealth() + (calcAbsorption.getValue() ? mc.player.getAbsorptionAmount() : 0f);
++    private void reset() {
++        locked = false;
++        totems = ticks = 0;
++        owner = mc.player;
++        world = mc.level;
+     }
+ 
+-    private void runInstant() {
+-        SearchInvResult hotbarResult = InventoryUtility.findItemInHotBar(Items.TOTEM_OF_UNDYING);
+-        SearchInvResult invResult = InventoryUtility.findItemInInventory(Items.TOTEM_OF_UNDYING);
+-        if (hotbarResult.found()) {
+-            hotbarResult.switchTo();
+-            delay = 20;
+-        } else if (invResult.found()) {
+-            int slot = invResult.slot() >= 36 ? invResult.slot() - 36 : invResult.slot();
+-            if (!hotbarFallBack.getValue()) swapTo(slot);
+-            else clickSlot(slot, mc.player.getInventory().getSelectedSlot(), ContainerInput.SWAP);
+-            delay = 20;
++    @EventHandler(priority = EventPriority.HIGHEST)
++    private void onTick(EventTick event) {
++        if (fullNullCheck()) { reset(); return; }
++        if (owner != mc.player || world != mc.level) reset();
++        if (!mc.player.isAlive()) { reset(); return; }
++
++        int slot = -1;
++        totems = 0;
++        for (int i = 0; i < 36; i++) {
++            var stack = mc.player.getInventory().getItem(i);
++            if (stack.is(Items.TOTEM_OF_UNDYING)) {
++                if (slot < 0) slot = i;
++                totems += stack.getCount();
++            }
+         }
+-    }
+-
+-    public void swapTo(int slot) {
+-        if (slot != -1 && delay <= 0) {
+-            if (mc.gui.screen() instanceof ContainerScreen) return;
+-
+-            if (stopMotion.getValue()) mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y(), 0);
+-
+-            int nearestSlot = findNearestCurrentItem();
+-            int prevCurrentItem = mc.player.getInventory().getSelectedSlot();
+-            if (slot >= 9) {
+-                switch (mode.getValue()) {
+-                    case Default -> {
+-                        if (ncpStrict.getValue())
+-                            sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.STOP_SPRINTING));
+-                        clickSlot(slot);
+-                        clickSlot(45);
+-                        clickSlot(slot);
+-                        sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
+-                    }
+-                    case Alternative -> {
+-                        if (ncpStrict.getValue())
+-                            sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.STOP_SPRINTING));
+-                        clickSlot(slot, nearestSlot, ContainerInput.SWAP);
+-                        clickSlot(45, nearestSlot, ContainerInput.SWAP);
+-                        clickSlot(slot, nearestSlot, ContainerInput.SWAP);
+-                        sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
+-                    }
+-                    case Matrix -> {
+-                        if (ncpStrict.getValue())
+-                            sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.STOP_SPRINTING));
+-
+-                        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, slot, nearestSlot, ContainerInput.SWAP, mc.player);
+-                        debug(slot + " " + nearestSlot);
+-
+-                        sendPacket(new ServerboundSetCarriedItemPacket(nearestSlot));
+-                        mc.player.getInventory().setSelectedSlot(nearestSlot);
+-
+-                        ItemStack itemstack = mc.player.getOffhandItem();
+-                        mc.player.setItemInHand(InteractionHand.OFF_HAND, mc.player.getMainHandItem());
+-                        mc.player.setItemInHand(InteractionHand.MAIN_HAND, itemstack);
+-                        sendPacket(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
+-
+-                        sendPacket(new ServerboundSetCarriedItemPacket(prevCurrentItem));
+-                        mc.player.getInventory().setSelectedSlot(prevCurrentItem);
+-
+-                        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, slot, nearestSlot, ContainerInput.SWAP, mc.player);
+-
+-                        sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
+-                        if (resetAttackCooldown.getValue())
+-                            mc.player.resetAttackStrengthTicker();
+-                    }
+-                    case NewVersion -> {
+-                        debug(slot + " swap");
+-                        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, slot, 40, ContainerInput.SWAP, mc.player);
+-                        sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
+-                    }
+-                }
+-            } else {
+-                sendPacket(new ServerboundSetCarriedItemPacket(slot));
+-                mc.player.getInventory().setSelectedSlot(slot);
+-                debug(slot + " select");
+-                sendPacket(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
+-                sendPacket(new ServerboundSetCarriedItemPacket(prevCurrentItem));
+-                mc.player.getInventory().setSelectedSlot(prevCurrentItem);
+-                if (resetAttackCooldown.getValue())
+-                    mc.player.resetAttackStrengthTicker();
++        if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING))
++            totems += mc.player.getOffhandItem().getCount();
++
++        if (totems <= 0) locked = false;
++        else if (ticks >= delay.getValue()) {
++            boolean low = mode.is(Mode.Smart) && mc.player.getHealth() + mc.player.getAbsorptionAmount()
++                    - possibleHealthReductions(explosion.getValue(), fall.getValue()) <= health.getValue();
++            boolean ely = elytra.getValue() && mc.player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)
++                    && mc.player.isFallFlying();
++            locked = mode.is(Mode.Strict) || (mode.is(Mode.Smart) && (low || ely));
++
++            // Meteor InvUtils.move().from(slot).toOffhand(), with player-menu/cursor guards.
++            if (locked && !mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING) && slot >= 0
++                    && mc.gameMode != null && mc.player.containerMenu == mc.player.inventoryMenu
++                    && mc.player.inventoryMenu.getCarried().isEmpty()) {
++                int menuSlot = slot < 9 ? slot + 36 : slot;
++                clickSlot(menuSlot);
++                clickSlot(45);
++                if (!mc.player.inventoryMenu.getCarried().isEmpty()) clickSlot(menuSlot);
+             }
+-            delay = (int) (2 + (Managers.SERVER.getPing() / 25f));
++            ticks = 0;
++            return;
+         }
++        if (ticks < Integer.MAX_VALUE) ticks++;
+     }
+ 
+-    public static int findNearestCurrentItem() {
+-        int i = mc.player.getInventory().getSelectedSlot();
+-        if (i == 8) return 7;
+-        if (i == 0) return 1;
+-        return i - 1;
++    @EventHandler(priority = EventPriority.HIGH)
++    private void onReceivePacket(PacketEvent.Receive event) {
++        if (fullNullCheck()) return;
++        if (!(event.getPacket() instanceof ClientboundEntityEventPacket p)) return;
++        if (p.getEventId() != EntityEvent.PROTECTED_FROM_DEATH) return;
++        LocalPlayer player = mc.player;
++        ClientLevel level = mc.level;
++        mc.execute(() -> {
++            if (isEnabled() && player == mc.player && level == mc.level && p.getEntity(level) == player) ticks = 0;
++        });
+     }
+ 
+-    public int getItemSlot() {
+-        if (mc.player == null || mc.level == null) return -1;
+-
+-        SearchInvResult gapple = InventoryUtility.findItemInInventory(Items.ENCHANTED_GOLDEN_APPLE);
+-        SearchInvResult crapple = InventoryUtility.findItemInInventory(Items.GOLDEN_APPLE);
+-        SearchInvResult shield = InventoryUtility.findItemInInventory(Items.SHIELD);
+-        Item offHandItem = mc.player.getOffhandItem().getItem();
+-
+-        int itemSlot = -1;
+-        Item item = null;
+-        switch (offhand.getValue()) {
+-            case Totem -> {
+-                if (offHandItem != Items.TOTEM_OF_UNDYING && !mc.player.getOffhandItem().isEmpty())
+-                    prevItem = offHandItem;
+-
+-                item = prevItem;
+-
+-                if (bindSwap.getValue().isEnabled())
+-                    if (isKeyPressed(swapButton) && bindDelay.every(250)) {
+-                        switch (swapMode.getValue()) {
+-                            case BallShield -> {
+-                                if (mc.player.getOffhandItem().isEmpty() || offHandItem == Items.SHIELD)
+-                                    item = Items.PLAYER_HEAD;
+-                                else item = Items.SHIELD;
+-                            }
+-                            case GappleBall -> {
+-                                if (mc.player.getOffhandItem().isEmpty() || offHandItem == Items.GOLDEN_APPLE)
+-                                    item = Items.PLAYER_HEAD;
+-                                else item = Items.GOLDEN_APPLE;
+-                            }
+-                            case GappleShield -> {
+-                                if (mc.player.getOffhandItem().isEmpty() || offHandItem == Items.SHIELD)
+-                                    item = Items.GOLDEN_APPLE;
+-                                else item = Items.SHIELD;
+-                            }
+-                            case BallTotem -> {
+-                                if (mc.player.getOffhandItem().isEmpty() || offHandItem == Items.TOTEM_OF_UNDYING)
+-                                    item = Items.PLAYER_HEAD;
+-                                else item = Items.TOTEM_OF_UNDYING;
+-                            }
+-                        }
+-                        prevItem = item;
+-                    }
++    // Meteor PlayerUtils.possibleHealthReductions: maximum predicted damage, not sum.
++    private float possibleHealthReductions(boolean entities, boolean fall) {
++        float damageTaken = 0;
++        if (entities) {
++            for (Entity entity : mc.level.entitiesForRendering()) {
++                if (entity instanceof EndCrystal)
++                    damageTaken = Math.max(damageTaken, MeteorTotemDamage.crystalDamage(mc.player, entity.position()));
++                else if (entity instanceof Player player && player != mc.player
++                        && !Managers.FRIEND.isFriend(player) && mc.player.distanceToSqr(player) <= 25)
++                    damageTaken = Math.max(damageTaken, MeteorTotemDamage.getAttackDamage(player, mc.player));
+             }
+ 
+-            case Crystal -> item = Items.END_CRYSTAL;
+-
+-            case GApple -> {
+-                if (crappleSpoof.getValue()) {
+-                    if (mc.player.hasEffect(MobEffects.ABSORPTION) && mc.player.getEffect(MobEffects.ABSORPTION).getAmplifier() > 2) {
+-                        if (crapple.found() || offHandItem == Items.GOLDEN_APPLE)
+-                            item = Items.GOLDEN_APPLE;
+-                        else if (gapple.found() || offHandItem == Items.ENCHANTED_GOLDEN_APPLE)
+-                            item = Items.ENCHANTED_GOLDEN_APPLE;
+-                    } else {
+-                        if (gapple.found() || offHandItem == Items.ENCHANTED_GOLDEN_APPLE)
+-                            item = Items.ENCHANTED_GOLDEN_APPLE;
+-                        else if (crapple.found() || offHandItem == Items.GOLDEN_APPLE)
+-                            item = Items.GOLDEN_APPLE;
+-                    }
+-                } else {
+-                    if (crapple.found() || offHandItem == Items.GOLDEN_APPLE)
+-                        item = Items.GOLDEN_APPLE;
+-                    else if (gapple.found() || offHandItem == Items.ENCHANTED_GOLDEN_APPLE)
+-                        item = Items.ENCHANTED_GOLDEN_APPLE;
++            if (mc.level.environmentAttributes().getValue(EnvironmentAttributes.BED_RULE, mc.player.blockPosition()).explodes()) {
++                BlockPos pos = mc.player.blockPosition();
++                int range = 6;
++                for (BlockPos bp : BlockPos.betweenClosed(pos.offset(-range, -range, -range), pos.offset(range, range, range))) {
++                    if (mc.level.getBlockState(bp).getBlock() instanceof BedBlock)
++                        damageTaken = Math.max(damageTaken, MeteorTotemDamage.bedDamage(mc.player,
++                                new Vec3(bp.getX(), bp.getY(), bp.getZ())));
+                 }
+             }
+-
+-            case Shield -> {
+-                if (shield.found() || offHandItem == Items.SHIELD) {
+-                    if (getTriggerHealth() <= healthS.getValue()) {
+-                        if (crapple.found() || offHandItem == Items.GOLDEN_APPLE)
+-                            item = Items.GOLDEN_APPLE;
+-                        else if (gapple.found() || offHandItem == Items.ENCHANTED_GOLDEN_APPLE)
+-                            item = Items.ENCHANTED_GOLDEN_APPLE;
+-                    } else {
+-                        if (!mc.player.getCooldowns().isOnCooldown(Items.SHIELD.getDefaultInstance())) item = Items.SHIELD;
+-                        else {
+-                            if (crapple.found() || offHandItem == Items.GOLDEN_APPLE)
+-                                item = Items.GOLDEN_APPLE;
+-                            else if (gapple.found() || offHandItem == Items.ENCHANTED_GOLDEN_APPLE)
+-                                item = Items.ENCHANTED_GOLDEN_APPLE;
+-                        }
+-                    }
+-                } else if (crapple.found() || offHandItem == Items.GOLDEN_APPLE)
+-                    item = Items.GOLDEN_APPLE;
+-            }
+         }
+-
+-
+-        if (getTriggerHealth() <= healthF.getValue() && (InventoryUtility.findItemInInventory(Items.TOTEM_OF_UNDYING).found() || offHandItem == Items.TOTEM_OF_UNDYING))
+-            item = Items.TOTEM_OF_UNDYING;
+-
+-        if (!rcGap.is(RCGap.Off) && (mc.player.getMainHandItem().is(ItemTags.SWORDS)) && mc.options.keyUse.isDown() && !(offHandItem instanceof ShieldItem)) {
+-            if (rcGap.is(RCGap.Always) || (rcGap.is(RCGap.OnlySafe) && getTriggerHealth() > healthF.getValue())) {
+-                if (crapple.found() || offHandItem == Items.GOLDEN_APPLE)
+-                    item = Items.GOLDEN_APPLE;
+-                if (gapple.found() || offHandItem == Items.ENCHANTED_GOLDEN_APPLE)
+-                    item = Items.ENCHANTED_GOLDEN_APPLE;
+-            }
+-        }
+-
+-        if (onFall.getValue() && (getTriggerHealth()) - (((mc.player.fallDistance - 3) / 2F) + 3.5F) < 0.5)
+-            item = Items.TOTEM_OF_UNDYING;
+-
+-        if (onElytra.getValue() && mc.player.isFallFlying())
+-            item = Items.TOTEM_OF_UNDYING;
+-
+-        if (onCrystalInHand.getValue()) {
+-            for (Player pl : Managers.ASYNC.getAsyncPlayers()) {
+-                if (Managers.FRIEND.isFriend(pl)) continue;
+-                if (pl == mc.player) continue;
+-                if (getPlayerPos().distanceToSqr(pl.position()) < 36) {
+-                    if (pl.getMainHandItem().getItem() == Items.OBSIDIAN
+-                            || pl.getMainHandItem().getItem() == Items.END_CRYSTAL
+-                            || pl.getOffhandItem().getItem() == Items.OBSIDIAN
+-                            || pl.getOffhandItem().getItem() == Items.END_CRYSTAL)
+-                        item = Items.TOTEM_OF_UNDYING;
+-                }
+-            }
+-        }
+-
+-        for (Entity entity : mc.level.entitiesForRendering()) {
+-            if (entity == null || !entity.isAlive()) continue;
+-            if (getPlayerPos().distanceToSqr(entity.position()) > 36) continue;
+-
+-            if (onCrystal.getValue()) {
+-                if (entity instanceof EndCrystal) {
+-                    if (getTriggerHealth() - ExplosionUtility.getExplosionDamageWPredict(entity.position(), mc.player, PredictUtility.createBox(getPlayerPos(), mc.player), false) < 0.5) {
+-                        item = Items.TOTEM_OF_UNDYING;
+-                        break;
+-                    }
+-                }
+-            }
+-
+-            if (onTnt.getValue()) {
+-                if (entity instanceof PrimedTnt) {
+-                    item = Items.TOTEM_OF_UNDYING;
+-                    break;
+-                }
+-            }
+-
+-            if (onMinecartTnt.getValue()) {
+-                if (entity instanceof MinecartTNT) {
+-                    item = Items.TOTEM_OF_UNDYING;
+-                    break;
+-                }
+-            }
+-
+-            if (onCreeper.getValue()) {
+-                if (entity instanceof Creeper) {
+-                    item = Items.TOTEM_OF_UNDYING;
+-                    break;
+-                }
+-            }
+-        }
+-
+-        if (onAnchor.getValue()) {
+-            for (int x = -6; x <= 6; x++)
+-                for (int y = -6; y <= 6; y++)
+-                    for (int z = -6; z <= 6; z++) {
+-                        BlockPos bp = mc.player.blockPosition().offset(x, y, z);
+-                        if (mc.level.getBlockState(bp).getBlock() == Blocks.RESPAWN_ANCHOR) {
+-                            item = Items.TOTEM_OF_UNDYING;
+-                            break;
+-                        }
+-                    }
++        if (fall && !ModuleManager.noFall.isEnabled() && mc.player.fallDistance > 3) {
++            float damage = MeteorTotemDamage.fallDamage(mc.player);
++            if (damage > damageTaken && !isAboveWater(mc.player)) damageTaken = damage;
+         }
++        return damageTaken;
++    }
+ 
+-        for (int i = 9; i < 45; i++) {
+-            if (mc.player.getOffhandItem().getItem() == item) return -1;
+-            if (mc.player.getInventory().getItem(i >= 36 ? i - 36 : i).getItem().equals(item)) {
+-                itemSlot = i >= 36 ? i - 36 : i;
+-                break;
+-            }
++    // Meteor EntityUtils.isAboveWater, down to the actual dimension bottom.
++    private boolean isAboveWater(Entity entity) {
++        BlockPos.MutableBlockPos pos = entity.blockPosition().mutable();
++        while (pos.getY() > mc.level.getMinY()) {
++            var state = mc.level.getBlockState(pos);
++            var block = state.getBlock();
++            if (block != Blocks.COBWEB && block != Blocks.BAMBOO_SAPLING && state.isSolid()) break;
++            if (state.getFluidState().getType() == Fluids.WATER) return true;
++            pos.move(0, -1, 0);
+         }
+-
+-        if (item == mc.player.getMainHandItem().getItem() && mc.options.keyUse.isDown()) return -1;
+-
+-
+-        return itemSlot;
++        return false;
+     }
+ 
+-    private Vec3 getPlayerPos() {
+-        return ModuleManager.blink.isEnabled() ? Blink.lastPos : mc.player.position();
+-    }
++    public boolean isLocked() { return isEnabled() && locked; }
++    @Override public String getDisplayInfo() { return String.valueOf(totems); }
++
++    public enum Mode { Smart, Strict }
+ }
+diff --git a/src/main/java/thunder/hack/features/modules/player/ToolSaver.java b/src/main/java/thunder/hack/features/modules/player/ToolSaver.java
+index 6cd6128..2a2829c 100644
+--- a/src/main/java/thunder/hack/features/modules/player/ToolSaver.java
++++ b/src/main/java/thunder/hack/features/modules/player/ToolSaver.java
+@@ -5,7 +5,6 @@ import thunder.hack.features.modules.Module;
+ import thunder.hack.setting.Setting;
+ 
+ import static thunder.hack.features.modules.client.ClientSettings.isRu;
+-import static thunder.hack.features.modules.combat.AutoTotem.findNearestCurrentItem;
+ 
+ public class ToolSaver extends Module {
+     public ToolSaver() {
+@@ -24,7 +23,8 @@ public class ToolSaver extends Module {
+         int percent = (int) ((durability / (float) tool.getMaxDamage()) * 100F);
+ 
+         if(percent <= savePercent.getValue()) {
+-            mc.player.getInventory().setSelectedSlot(findNearestCurrentItem());
++            int i = mc.player.getInventory().getSelectedSlot();
++            mc.player.getInventory().setSelectedSlot(i == 0 ? 1 : i - 1);
+             sendMessage(isRu() ? "Твой инструмент почти сломался!" : "Your tool is almost broken!");
+         }
+     }
+diff --git a/src/main/java/thunder/hack/utility/player/MeteorTotemDamage.java b/src/main/java/thunder/hack/utility/player/MeteorTotemDamage.java
+new file mode 100644
+index 0000000..2244829
+--- /dev/null
++++ b/src/main/java/thunder/hack/utility/player/MeteorTotemDamage.java
+@@ -0,0 +1,358 @@
++/*
++ * This file is part of the Meteor Client distribution (https://github.com/MeteorDevelopment/meteor-client).
++ * Copyright (c) Meteor Development.
++ * Adapted for ThunderHack Revive, upstream d55aa7ab3a5f44d4d2d150abc4af78d5ae8ffda7, GPL-3.0.
++ */
++
++package thunder.hack.utility.player;
++
++import it.unimi.dsi.fastutil.objects.Object2IntMap;
++import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
++import net.minecraft.core.BlockPos;
++import net.minecraft.core.Holder;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.tags.DamageTypeTags;
++import net.minecraft.tags.EntityTypeTags;
++import net.minecraft.world.damagesource.CombatRules;
++import net.minecraft.world.damagesource.DamageSource;
++import net.minecraft.world.effect.MobEffectInstance;
++import net.minecraft.world.effect.MobEffects;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.entity.EquipmentSlot;
++import net.minecraft.world.entity.EquipmentSlotGroup;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.entity.ai.attributes.Attributes;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.MaceItem;
++import net.minecraft.world.item.enchantment.Enchantment;
++import net.minecraft.world.item.enchantment.Enchantments;
++import net.minecraft.world.level.BlockGetter;
++import net.minecraft.world.level.ClipContext;
++import net.minecraft.world.level.Explosion;
++import net.minecraft.world.level.block.state.BlockState;
++import net.minecraft.world.level.levelgen.Heightmap;
++import net.minecraft.world.phys.AABB;
++import net.minecraft.world.phys.BlockHitResult;
++import net.minecraft.world.phys.HitResult;
++import net.minecraft.world.phys.Vec3;
++
++import java.util.function.BiFunction;
++
++import static thunder.hack.features.modules.Module.mc;
++import net.minecraft.resources.ResourceKey;
++
++public class MeteorTotemDamage {
++    private MeteorTotemDamage() {
++    }
++
++    // Explosion damage
++
++    /**
++     * It is recommended to use this {@link RaycastFactory} unless you implement custom behaviour, as soon:tm: it will be the
++     * target of optimizations to make it more performant.
++     *
++     * @see BlockGetter#clip(ClipContext)
++     */
++    public static final RaycastFactory HIT_FACTORY = (context, blockPos) -> {
++        BlockState blockState = mc.level.getBlockState(blockPos);
++        if (blockState.getBlock().getExplosionResistance() < 600) return null;
++
++        return blockState.getCollisionShape(mc.level, blockPos).clip(context.start(), context.end(), blockPos);
++    };
++
++    /**
++     * Low level control of parameters without having to reimplement everything, for addon authors who wish to use their
++     * own predictions or other systems.
++     *
++     * @see net.minecraft.world.level.ExplosionDamageCalculator#getEntityDamageAmount(Explosion, Entity, float)
++     */
++    public static float explosionDamage(LivingEntity target, Vec3 targetPos, AABB targetBox, Vec3 explosionPos, float power, RaycastFactory raycastFactory) {
++        double modDistance = targetPos.distanceTo(explosionPos);
++        if (modDistance > power) return 0f;
++
++        double exposure = getExposure(explosionPos, targetBox, raycastFactory);
++        double impact = (1 - (modDistance / power)) * exposure;
++        float damage = (int) ((impact * impact + impact) / 2 * 7 * 12 + 1);
++
++        return calculateReductions(damage, target, mc.level.damageSources().explosion(null));
++    }
++
++    /**
++     * Meteor Client implementations
++     */
++
++    public static float crystalDamage(LivingEntity target, Vec3 crystal) {
++        return explosionDamage(target, crystal, 12f, false);
++    }
++
++    public static float bedDamage(LivingEntity target, Vec3 bed) {
++        return explosionDamage(target, bed, 10f, false);
++    }
++
++    private static float explosionDamage(LivingEntity target, Vec3 explosionPos, float power, boolean predictMovement) {
++        return explosionDamage(target, explosionPos, power, predictMovement, HIT_FACTORY);
++    }
++
++    private static float explosionDamage(LivingEntity target, Vec3 explosionPos, float power, boolean predictMovement, RaycastFactory raycastFactory) {
++        if (target == null) return 0f;
++        if (target instanceof Player player && player.isCreative())
++            return 0f;
++
++        Vec3 position = predictMovement ? target.position().add(target.getDeltaMovement()) : target.position();
++
++        AABB box = target.getBoundingBox();
++        if (predictMovement) box = box.move(target.getDeltaMovement());
++
++        return explosionDamage(target, position, box, explosionPos, power, raycastFactory);
++    }
++
++    // Sword damage
++
++    /**
++     * @see Player#attack(Entity)
++     */
++    public static float getAttackDamage(LivingEntity attacker, Entity target) {
++        float itemDamage = (float) attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
++        DamageSource damageSource = attacker instanceof Player player ? mc.level.damageSources().playerAttack(player) : mc.level.damageSources().mobAttack(attacker);
++
++        float damage = modifyAttackDamage(attacker, target, attacker.getWeaponItem(), damageSource, itemDamage);
++        return calculateReductions(damage, target, damageSource);
++    }
++
++    private static float modifyAttackDamage(LivingEntity attacker, Entity target, ItemStack weapon, DamageSource damageSource, float damage) {
++        // Get enchant damage
++        Object2IntMap<Holder<Enchantment>> enchantments = new Object2IntOpenHashMap<>();
++        getEnchantments(weapon, enchantments);
++        float enchantDamage = 0f;
++
++        int sharpness = getEnchantmentLevel(enchantments, Enchantments.SHARPNESS);
++        if (sharpness > 0) {
++            enchantDamage += 1 + 0.5f * (sharpness - 1);
++        }
++
++        int baneOfArthropods = getEnchantmentLevel(enchantments, Enchantments.BANE_OF_ARTHROPODS);
++        if (baneOfArthropods > 0 && target.typeHolder().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS)) {
++            enchantDamage += 2.5f * baneOfArthropods;
++        }
++
++        int impaling = getEnchantmentLevel(enchantments, Enchantments.IMPALING);
++        if (impaling > 0 && target.typeHolder().is(EntityTypeTags.SENSITIVE_TO_IMPALING)) {
++            enchantDamage += 2.5f * impaling;
++        }
++
++        int smite = getEnchantmentLevel(enchantments, Enchantments.SMITE);
++        if (smite > 0 && target.typeHolder().is(EntityTypeTags.SENSITIVE_TO_SMITE)) {
++            enchantDamage += 2.5f * smite;
++        }
++
++        // Factor charge
++        if (attacker instanceof Player playerEntity) {
++            float charge = playerEntity.getAttackStrengthScale(0.5f);
++            damage *= 0.2f + charge * charge * 0.8f;
++            enchantDamage *= charge;
++
++            if (weapon.getItem() instanceof MaceItem item) {
++                float bonusDamage = item.getAttackDamageBonus(target, damage, damageSource);
++                if (bonusDamage > 0f) {
++                    int density = getEnchantmentLevel(enchantments, Enchantments.DENSITY);
++                    if (density > 0) bonusDamage += (float) (0.5f * attacker.fallDistance);
++                    damage += bonusDamage;
++                }
++            }
++
++            // Factor critical hit
++            if (charge > 0.9f && attacker.fallDistance > 0f && !attacker.onGround() && !attacker.onClimbable() && !attacker.isInWater() && !attacker.hasEffect(MobEffects.BLINDNESS) && !attacker.isPassenger()) {
++                damage *= 1.5f;
++            }
++        }
++
++        return damage + enchantDamage;
++    }
++
++    // Fall Damage
++
++    /**
++     * @see LivingEntity#calculateFallDamage(double, float)
++     */
++    public static float fallDamage(LivingEntity entity) {
++        if (entity instanceof Player player && player.getAbilities().flying) return 0f;
++        if (entity.hasEffect(MobEffects.SLOW_FALLING) || entity.hasEffect(MobEffects.LEVITATION)) return 0f;
++
++        // Fast path - Above the surface
++        int surface = mc.level.getChunkAt(entity.blockPosition()).getOrCreateHeightmapUnprimed(Heightmap.Types.MOTION_BLOCKING).getFirstAvailable(entity.getBlockX() & 15, entity.getBlockZ() & 15);
++        if (entity.getBlockY() >= surface) return fallDamageReductions(entity, surface);
++
++        // Under the surface
++        BlockHitResult raycastResult = mc.level.clip(new ClipContext(entity.position(), new Vec3(entity.getX(), mc.level.getMinY(), entity.getZ()), ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, entity));
++        if (raycastResult.getType() == HitResult.Type.MISS) return 0;
++
++        return fallDamageReductions(entity, raycastResult.getBlockPos().getY());
++    }
++
++    private static float fallDamageReductions(LivingEntity entity, int surface) {
++        int fallHeight = (int) (entity.getY() - surface + entity.fallDistance - 3d);
++        MobEffectInstance jumpBoostInstance = entity.getEffect(MobEffects.JUMP_BOOST);
++        if (jumpBoostInstance != null) fallHeight -= jumpBoostInstance.getAmplifier() + 1;
++
++        return calculateReductions(fallHeight, entity, mc.level.damageSources().fall());
++    }
++
++    // Utils
++
++    /**
++     * @see LivingEntity#actuallyHurt(ServerLevel, DamageSource, float)
++     */
++    public static float calculateReductions(float damage, Entity entity, DamageSource damageSource) {
++        if (damageSource.scalesWithDifficulty()) {
++            switch (mc.level.getDifficulty()) {
++                case EASY -> damage = Math.min(damage / 2 + 1, damage);
++                case HARD -> damage *= 1.5f;
++            }
++        }
++
++        if (entity instanceof LivingEntity livingEntity) { // Armor reduction
++            damage = CombatRules.getDamageAfterAbsorb(livingEntity, damage, damageSource, getArmor(livingEntity), (float) livingEntity.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
++
++            // Resistance reduction
++            damage = resistanceReduction(livingEntity, damage);
++
++            // Protection reduction
++            damage = protectionReduction(livingEntity, damage, damageSource);
++        }
++
++        return Math.max(damage, 0);
++    }
++
++    private static void getEnchantments(ItemStack stack, Object2IntMap<Holder<Enchantment>> result) {
++        result.clear();
++        for (var entry : stack.getEnchantments().entrySet()) result.put(entry.getKey(), entry.getIntValue());
++    }
++
++    private static int getEnchantmentLevel(Object2IntMap<Holder<Enchantment>> enchantments, ResourceKey<Enchantment> key) {
++        for (var entry : enchantments.object2IntEntrySet()) if (entry.getKey().is(key)) return entry.getIntValue();
++        return 0;
++    }
++
++    private static float getArmor(LivingEntity entity) {
++        return (float) Math.floor(entity.getAttributeValue(Attributes.ARMOR));
++    }
++
++    /**
++     * @see LivingEntity#getDamageAfterMagicAbsorb(DamageSource, float)
++     */
++    private static float protectionReduction(LivingEntity player, float damage, DamageSource source) {
++        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return damage;
++
++        int damageProtection = 0;
++
++        Object2IntMap<Holder<Enchantment>> enchantments = new Object2IntOpenHashMap<>();
++
++        for (EquipmentSlot slot : EquipmentSlotGroup.ARMOR) {
++            ItemStack stack = player.getItemBySlot(slot);
++
++            getEnchantments(stack, enchantments);
++
++            int protection = getEnchantmentLevel(enchantments, Enchantments.PROTECTION);
++            if (protection > 0) {
++                damageProtection += protection;
++            }
++
++            int fireProtection = getEnchantmentLevel(enchantments, Enchantments.FIRE_PROTECTION);
++            if (fireProtection > 0 && source.is(DamageTypeTags.IS_FIRE)) {
++                damageProtection += 2 * fireProtection;
++            }
++
++            int blastProtection = getEnchantmentLevel(enchantments, Enchantments.BLAST_PROTECTION);
++            if (blastProtection > 0 && source.is(DamageTypeTags.IS_EXPLOSION)) {
++                damageProtection += 2 * blastProtection;
++            }
++
++            int projectileProtection = getEnchantmentLevel(enchantments, Enchantments.PROJECTILE_PROTECTION);
++            if (projectileProtection > 0 && source.is(DamageTypeTags.IS_PROJECTILE)) {
++                damageProtection += 2 * projectileProtection;
++            }
++
++            int featherFalling = getEnchantmentLevel(enchantments, Enchantments.FEATHER_FALLING);
++            if (featherFalling > 0 && source.is(DamageTypeTags.IS_FALL)) {
++                damageProtection += 3 * featherFalling;
++            }
++        }
++
++        return CombatRules.getDamageAfterMagicAbsorb(damage, damageProtection);
++    }
++
++    /**
++     * @see LivingEntity#getDamageAfterMagicAbsorb(DamageSource, float)
++     */
++    private static float resistanceReduction(LivingEntity player, float damage) {
++        MobEffectInstance resistance = player.getEffect(MobEffects.RESISTANCE);
++        if (resistance != null) {
++            int lvl = resistance.getAmplifier() + 1;
++            damage *= (1 - (lvl * 0.2f));
++        }
++
++        return Math.max(damage, 0);
++    }
++
++    /**
++     * @see net.minecraft.world.level.ServerExplosion#getSeenPercent(Vec3, Entity)
++     */
++    private static float getExposure(Vec3 source, AABB box, RaycastFactory raycastFactory) {
++        double xDiff = box.maxX - box.minX;
++        double yDiff = box.maxY - box.minY;
++        double zDiff = box.maxZ - box.minZ;
++
++        double xStep = 1 / (xDiff * 2 + 1);
++        double yStep = 1 / (yDiff * 2 + 1);
++        double zStep = 1 / (zDiff * 2 + 1);
++
++        if (xStep > 0 && yStep > 0 && zStep > 0) {
++            int misses = 0;
++            int hits = 0;
++
++            double xOffset = (1 - Math.floor(1 / xStep) * xStep) * 0.5;
++            double zOffset = (1 - Math.floor(1 / zStep) * zStep) * 0.5;
++
++            xStep = xStep * xDiff;
++            yStep = yStep * yDiff;
++            zStep = zStep * zDiff;
++
++            double startX = box.minX + xOffset;
++            double startY = box.minY;
++            double startZ = box.minZ + zOffset;
++            double endX = box.maxX + xOffset;
++            double endY = box.maxY;
++            double endZ = box.maxZ + zOffset;
++
++            for (double x = startX; x <= endX; x += xStep) {
++                for (double y = startY; y <= endY; y += yStep) {
++                    for (double z = startZ; z <= endZ; z += zStep) {
++                        Vec3 position = new Vec3(x, y, z);
++
++                        if (raycast(new ExposureRaycastContext(position, source), raycastFactory) == null) misses++;
++
++                        hits++;
++                    }
++                }
++            }
++
++            return (float) misses / hits;
++        }
++
++        return 0f;
++    }
++
++    /* Raycasts */
++
++    private static BlockHitResult raycast(ExposureRaycastContext context, RaycastFactory raycastFactory) {
++        return BlockGetter.traverseBlocks(context.start, context.end, context, raycastFactory, _ -> null);
++    }
++
++    public record ExposureRaycastContext(Vec3 start, Vec3 end) {
++    }
++
++    @FunctionalInterface
++    public interface RaycastFactory extends BiFunction<ExposureRaycastContext, BlockPos, BlockHitResult> {
++    }
++}
+diff --git a/src/main/resources/assets/thunderhack/lang/en_us.json b/src/main/resources/assets/thunderhack/lang/en_us.json
+index 1462532..e4466c5 100644
+--- a/src/main/resources/assets/thunderhack/lang/en_us.json
++++ b/src/main/resources/assets/thunderhack/lang/en_us.json
+@@ -94,7 +94,7 @@
+   "descriptions.combat.autocrystalbase": "Automatically places obsidian blocks for the end crystals.",
+   "descriptions.combat.autogapple": "Automatically eats golden apples.",
+   "descriptions.combat.automine": "Automatically mines blocks using SpeedMine.",
+-  "descriptions.combat.autototem": "Automatically places totems and other items in your offhand.",
++  "descriptions.combat.autototem": "Automatically equips a totem in your offhand (Meteor Client).",
+   "descriptions.combat.autotrap": "Automatically traps players.",
+   "descriptions.combat.autoweb": "Puts cobweb at the target's feet",
+   "descriptions.combat.tntaura": "Automatically places and explodes TNT.",
+diff --git a/src/main/resources/assets/thunderhack/lang/ru_ru.json b/src/main/resources/assets/thunderhack/lang/ru_ru.json
+index d7cd067..2386365 100644
+--- a/src/main/resources/assets/thunderhack/lang/ru_ru.json
++++ b/src/main/resources/assets/thunderhack/lang/ru_ru.json
+@@ -94,7 +94,7 @@
+   "descriptions.combat.autocrystalbase": "Автоматически ставит обсидиан для кристаллов.",
+   "descriptions.combat.autogapple": "Автоматически ест золотые яблочки.",
+   "descriptions.combat.automine": "Автоматически ломает Surround цели.",
+-  "descriptions.combat.autototem": "Автоматически помещает тотем и другие предметы в левую руку.",
++  "descriptions.combat.autototem": "Автоматически помещает тотем в левую руку (Meteor Client).",
+   "descriptions.combat.autotrap": "Автоматически трапит игроков.",
+   "descriptions.combat.autoweb": "Ставит паутину в ноги цели",
+   "descriptions.combat.autobed": "Автоматически ставит и взрывает кровати.",
+diff --git a/src/main/resources/fabric.mod.json b/src/main/resources/fabric.mod.json
+index a75c6cc..eb870a9 100644
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -4,7 +4,7 @@
+   "version": "${version}",
+   "icon": "icon.png",
+   "name": "ThunderHack Revive",
+-  "description": "ThunderHack Recode revived for Minecraft 26.2 on Fabric",
++  "description": "ThunderHack Recode revived for Minecraft 26.2 on Fabric; includes AutoTotem code from Meteor Client (GPL-3.0)",
+   "authors": [
+     {
+       "name": "pan4ur",
+diff --git a/tools/visual-test/AutoTotemAudit.java b/tools/visual-test/AutoTotemAudit.java
+new file mode 100644
+index 0000000..9313cc0
+--- /dev/null
++++ b/tools/visual-test/AutoTotemAudit.java
+@@ -0,0 +1,106 @@
++package smoke;
++
++import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
++import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
++import net.minecraft.client.gui.screens.TitleScreen;
++import net.minecraft.world.item.Items;
++import thunder.hack.features.modules.combat.AutoTotem;
++import thunder.hack.gui.mainmenu.MainMenuScreen;
++import static thunder.hack.core.manager.client.ModuleManager.autoTotem;
++
++public final class AutoTotemAudit implements FabricClientGameTest {
++    private static void check(boolean ok, String message) { if (!ok) throw new AssertionError(message); }
++
++    @Override public void runTest(ClientGameTestContext test) {
++        test.waitForScreen(MainMenuScreen.class);
++        try (var world = test.worldBuilder().create()) {
++            test.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null);
++            var server = world.getServer();
++            server.runCommand("gamemode survival @a");
++            server.runCommand("difficulty normal");
++            server.runCommand("clear @a");
++            server.runCommand("fill -5 200 -5 5 200 5 stone");
++            server.runCommand("tp @a 0.5 201 0.5");
++            server.runCommand("item replace entity @a hotbar.0 with minecraft:stick");
++            server.runCommand("item replace entity @a hotbar.5 with minecraft:totem_of_undying");
++            server.runCommand("item replace entity @a inventory.0 with minecraft:totem_of_undying");
++            server.runCommand("item replace entity @a weapon.offhand with minecraft:shield");
++            test.waitTicks(10);
++            try {
++                test.runOnClient(mc -> {
++                    mc.player.getInventory().setSelectedSlot(0);
++                    autoTotem.mode.setValue(AutoTotem.Mode.Smart);
++                    autoTotem.health.setValue(10);
++                    autoTotem.delay.setValue(0);
++                    autoTotem.explosion.setValue(true);
++                    autoTotem.fall.setValue(true);
++                    autoTotem.enable();
++                });
++                test.waitTicks(5);
++                test.runOnClient(mc -> {
++                    check(!autoTotem.isLocked() && mc.player.getOffhandItem().is(Items.SHIELD), "Smart: safe shield retained");
++                    check(autoTotem.getDisplayInfo().equals("2"), "totem count");
++                    autoTotem.mode.setValue(AutoTotem.Mode.Strict);
++                });
++                test.waitTicks(5);
++                server.runOnServer(s -> {
++                    var p = s.getPlayerList().getPlayers().getFirst();
++                    check(p.getOffhandItem().is(Items.TOTEM_OF_UNDYING), "Strict: server offhand missing totem");
++                    check(p.getInventory().getItem(5).is(Items.SHIELD), "previous shield lost");
++                    check(p.getMainHandItem().is(Items.STICK), "selected item changed");
++                });
++                // Actual survival pop: remaining totem in inventory must refill offhand.
++                server.runCommand("damage @p 100 minecraft:generic");
++                test.waitTicks(10);
++                server.runOnServer(s -> {
++                    var p = s.getPlayerList().getPlayers().getFirst();
++                    check(p.isAlive(), "totem did not save player");
++                    check(p.getOffhandItem().is(Items.TOTEM_OF_UNDYING), "replacement after real pop");
++                });
++                test.runOnClient(mc -> {
++                    check(mc.player.inventoryMenu.getCarried().isEmpty(), "nonempty cursor after swap");
++                    check(autoTotem.getDisplayInfo().equals("1"), "count after pop");
++                    autoTotem.disable();
++                });
++                // Smart threshold, independent of Strict and explosion.
++                server.runCommand("clear @a");
++                server.runCommand("effect clear @a");
++                server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().setHealth(3f));
++                server.runCommand("item replace entity @a inventory.0 with minecraft:totem_of_undying");
++                server.runCommand("item replace entity @a weapon.offhand with minecraft:shield");
++                test.waitTicks(5);
++                test.runOnClient(mc -> {
++                    autoTotem.mode.setValue(AutoTotem.Mode.Smart);
++                    autoTotem.explosion.setValue(false);
++                    autoTotem.enable();
++                });
++                test.waitTicks(5);
++                check(test.computeOnClient(mc -> mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)), "Smart low-health equip");
++                test.runOnClient(mc -> autoTotem.disable());
++
++                // Meteor Smart must also react to predicted crystal damage at full HP.
++                server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().setHealth(20f));
++                server.runCommand("clear @a");
++                server.runCommand("item replace entity @a inventory.1 with minecraft:totem_of_undying");
++                server.runCommand("item replace entity @a weapon.offhand with minecraft:shield");
++                test.waitTicks(5);
++                test.runOnClient(mc -> {
++                    check(mc.player.getHealth() > 10, "crystal fixture not healed");
++                    autoTotem.explosion.setValue(true);
++                    autoTotem.enable();
++                });
++                test.waitTicks(3);
++                check(test.computeOnClient(mc -> mc.player.getOffhandItem().is(Items.SHIELD)), "Smart at full health");
++                server.runCommand("summon minecraft:end_crystal 2.5 201 0.5");
++                test.waitTicks(6);
++                check(test.computeOnClient(mc -> mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)), "Smart crystal prediction");
++                test.runOnClient(mc -> autoTotem.disable());
++            } finally {
++                test.runOnClient(mc -> { if (autoTotem.isEnabled()) autoTotem.disable(); });
++            }
++        }
++        test.runOnClient(mc -> { var menu = MainMenuScreen.getInstance(); menu.confirm=true; mc.gui.setScreen(new TitleScreen()); });
++        test.waitForScreen(TitleScreen.class);
++        System.out.println("AUTO_TOTEM_TEST_PASS");
++    }
++}
+diff --git a/tools/visual-test/run b/tools/visual-test/run
+index d2c2a8e..9bde826 100755
+--- a/tools/visual-test/run
++++ b/tools/visual-test/run
+@@ -8,13 +8,15 @@ for mod in "$@"; do cp -- "$mod" "$REVIVE_SMOKE_DIR/run/mods/"; done
+ gradle_args=(--max-workers=2)
+ if [[ ${REVIVE_OFFLINE:-0} == 1 ]]; then gradle_args+=(--offline); fi
+ ./gradlew "${gradle_args[@]}" classes writeCompileClasspath
+-if [[ ${REVIVE_ELYTRA_ONLY:-0} == 1 ]]; then
++if [[ ${REVIVE_TOTEM_ONLY:-0} == 1 ]]; then
++    sed 's/smoke.FeatureAudit/smoke.AutoTotemAudit/' tools/visual-test/fabric.mod.json > "$REVIVE_SMOKE_DIR/classes/fabric.mod.json"
++elif [[ ${REVIVE_ELYTRA_ONLY:-0} == 1 ]]; then
+     sed 's/smoke.FeatureAudit/smoke.ElytraTargetAutoAudit/' tools/visual-test/fabric.mod.json > "$REVIVE_SMOKE_DIR/classes/fabric.mod.json"
+ elif [[ ${REVIVE_COMBAT_ONLY:-0} == 1 ]]; then
+     sed 's/smoke.FeatureAudit/smoke.CombatRegressionAudit/' tools/visual-test/fabric.mod.json > "$REVIVE_SMOKE_DIR/classes/fabric.mod.json"
+ else
+     cp tools/visual-test/fabric.mod.json "$REVIVE_SMOKE_DIR/classes/"
+ fi
+-javac --release 25 -proc:none -cp "build/classes/java/main:$(cat build/compile.cp)" -d "$REVIVE_SMOKE_DIR/classes" tools/visual-test/FeatureAudit.java tools/visual-test/MapArtAudit.java tools/visual-test/MaceAuraAudit.java tools/visual-test/SpearAuraAudit.java tools/visual-test/CombatAudit.java tools/visual-test/CrystalStateAudit.java tools/visual-test/CombatRegressionAudit.java tools/visual-test/ElytraTargetAutoAudit.java tools/visual-test/AuraAudit.java tools/visual-test/NoFallAudit.java tools/visual-test/StandaloneAudit.java
++javac --release 25 -proc:none -cp "build/classes/java/main:$(cat build/compile.cp)" -d "$REVIVE_SMOKE_DIR/classes" tools/visual-test/AutoTotemAudit.java tools/visual-test/FeatureAudit.java tools/visual-test/MapArtAudit.java tools/visual-test/MaceAuraAudit.java tools/visual-test/SpearAuraAudit.java tools/visual-test/CombatAudit.java tools/visual-test/CrystalStateAudit.java tools/visual-test/CombatRegressionAudit.java tools/visual-test/ElytraTargetAutoAudit.java tools/visual-test/AuraAudit.java tools/visual-test/NoFallAudit.java tools/visual-test/StandaloneAudit.java
+ jar cf "$REVIVE_SMOKE_DIR/smoke.jar" -C "$REVIVE_SMOKE_DIR/classes" .
+ ./gradlew "${gradle_args[@]}" -I tools/visual-test/init.gradle runClient -x compileJava -x processResources
