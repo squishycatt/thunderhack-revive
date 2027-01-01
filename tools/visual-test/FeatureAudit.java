@@ -400,6 +400,8 @@ public final class FeatureAudit implements FabricClientGameTest {
             mark("SpearAura target lock, spear damage, slot restoration and Elytra flight passed");
             CombatAudit.run(test, server::runCommand);
             mark("Spear ground stab, ElytraTarget steering, crystal friend protection and explosion passed");
+            AuraAudit.run(test, server::runCommand);
+            mark("Aura wall, axe damage, slot restore and target handoff passed");
         }
         test.runOnClient(mc -> {
             var menu = MainMenuScreen.getInstance();

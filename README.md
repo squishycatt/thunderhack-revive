@@ -3,7 +3,9 @@
 
 ThunderHack Recode port for Minecraft 26.2 and Fabric. This project is based on the GPL-3.0-licensed ThunderHack Recode source by Pan4ur and contributors, including 06ED. See [LICENSE](LICENSE) for the full license and attribution.
 
-[Download beta.39 for Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.39%2Bmc26.2) · [Classic ClickGUI](dist/beta.35/ClickGUI.png) · [MaceAura settings](dist/beta.35/MaceAura.png)
+[Download beta.40 for Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.40%2Bmc26.2) · [Classic ClickGUI](dist/beta.35/ClickGUI.png) · [MaceAura settings](dist/beta.35/MaceAura.png)
+
+Beta.40 improves Aura target selection, visibility checks and weapon switching.
 
 Beta.39 improves MaceAura, SpearAura, AutoCrystal and ElytraTarget. Enable GroundStab in SpearAura’s Normal mode to attack from the ground.
 
@@ -39,7 +41,9 @@ See [PORT_STATUS.md](PORT_STATUS.md) for the current port coverage and known lim
 # ThunderHack Revive
 Порт чита thunderhack-recode на версию майнкрафта 26.2 с модлоадером фабрик. Этот проект использует лицензированный с помощью с лицензии GPL-3.0 сурс thunderhack recode от pan4ur'а и контрибьюторов и т.д. и т.п. 
 
-[Скачать beta.39 для Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.39%2Bmc26.2) · [Классический ClickGUI](dist/beta.35/ClickGUI.png) · [Настройки MaceAura](dist/beta.35/MaceAura.png)
+[Скачать beta.40 для Fabric 26.2](https://github.com/squishycatt/thunderhack-revive/releases/tag/v1.7.0-beta.40%2Bmc26.2) · [Классический ClickGUI](dist/beta.35/ClickGUI.png) · [Настройки MaceAura](dist/beta.35/MaceAura.png)
+
+В beta.40 улучшены выбор цели, проверка видимости и смена оружия в Aura.
 
 В beta.39 улучшены MaceAura, SpearAura, AutoCrystal и ElytraTarget. Для ударов копьём с земли включите GroundStab в режиме Normal.
 

@@ -10,12 +10,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
-import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
-import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -34,7 +32,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
-import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -70,10 +67,6 @@ import thunder.hack.utility.render.Render2DEngine;
 import thunder.hack.utility.render.Render3DEngine;
 import thunder.hack.utility.render.animation.CaptureMark;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Objects;
 
 import static net.minecraft.world.item.ItemUseAnimation.BLOCK;
 import static net.minecraft.util.Mth.wrapDegrees;
@@ -178,10 +171,10 @@ public class Aura extends Module {
     public float rotationPitch;
     public float pitchAcceleration = 1f;
 
-    private Vec3 rotationPoint = Vec3.ZERO;
-    private Vec3 rotationMotion = Vec3.ZERO;
+
 
     private int hitTicks;
+    private int savedSlot = -1, weaponSlot = -1, equipTick;
     private int trackticks;
     private boolean lookingAtHitbox;
 
@@ -204,40 +197,45 @@ public class Aura extends Module {
 
     public void auraLogic() {
         if (!haveWeapon()) {
+            restoreWeapon();
             target = null;
             return;
         }
 
         handleKill();
         updateTarget();
-        if (ModuleManager.elytraAuraTakesPriority(target)) return;
-
-        if (target == null) {
+        if (target == null || ModuleManager.elytraAuraTakesPriority(target)) {
+            restoreWeapon();
+            return;
+        }
+        if (weaponSlot >= 0 && (mc.player.getInventory().getSelectedSlot() != weaponSlot
+                || switchMode.is(Switch.None) || mc.player.tickCount - equipTick > 40)) {
+            restoreWeapon();
             return;
         }
 
         if (!mc.options.keyJump.isDown() && mc.player.onGround() && autoJump.getValue())
             mc.player.jumpFromGround();
 
-        boolean readyForAttack;
-
-        if (grimRayTrace.getValue()) {
-            readyForAttack = autoCrit() && (lookingAtHitbox || skipRayTraceCheck());
-            calcRotations(autoCrit());
-        } else {
-            calcRotations(autoCrit());
-            readyForAttack = autoCrit() && (lookingAtHitbox || skipRayTraceCheck());
+        boolean ready = autoCrit();
+        // Recheck the previous rotation against this tick's target, not the previous hit flag.
+        boolean aligned = !grimRayTrace.getValue() || skipRayTraceCheck()
+                || Managers.PLAYER.checkRtx(rotationYaw, rotationPitch, getRange(), getWallRange(), target);
+        calcRotations(ready);
+        if (!ready || !aligned || !lookingAtHitbox && !skipRayTraceCheck()
+                || target.getBoundingBox().distanceToSqr(mc.player.getEyePosition()) > getRange() * getRange()) return;
+        if (target instanceof Player player && player.isBlocking()) {
+            if (shieldBreaker() || !ignoreShield.getValue()) return;
         }
-
-        if (readyForAttack) {
-            if (shieldBreaker(false))
-                return;
-
-            boolean[] playerState = preAttack();
-            if (!(target instanceof Player pl) || !(pl.isUsingItem() && pl.getOffhandItem().getItem() == Items.SHIELD) || ignoreShield.getValue())
-                attack();
-
-            postAttack(playerState[0], playerState[1]);
+        // The server applies the new weapon attributes on its next equipment tick.
+        // Switching and hitting in the same tick can deal bare-hand damage.
+        if (weaponSlot < 0 && prepareWeapon()) return;
+        if (weaponSlot >= 0 && mc.player.tickCount - equipTick < 2) return;
+        boolean[] state = preAttack();
+        try {
+            attack();
+        } finally {
+            postAttack(state[0], state[1]);
         }
     }
 
@@ -261,15 +259,18 @@ public class Aura extends Module {
     }
 
     public void attack() {
-        Criticals.cancelCrit = true;
-        ModuleManager.criticals.doCrit();
-        int prevSlot = switchMethod();
-        mc.gameMode.attack(mc.player, target);
-        Criticals.cancelCrit = false;
-        swingHand();
-        hitTicks = getHitTicks();
-        if (prevSlot != -1)
-            InventoryUtility.switchTo(prevSlot);
+        boolean previousCrit = Criticals.cancelCrit;
+
+        try {
+            Criticals.cancelCrit = true;
+            ModuleManager.criticals.doCrit();
+            mc.gameMode.attack(mc.player, target);
+            swingHand();
+            hitTicks = getHitTicks();
+        } finally {
+            Criticals.cancelCrit = previousCrit;
+            restoreWeapon();
+        }
     }
 
     private boolean @NotNull [] preAttack() {
@@ -329,16 +330,22 @@ public class Aura extends Module {
             Managers.NOTIFICATION.publicity("Aura", isRu() ? "Цель успешно нейтрализована!" : "Target successfully neutralized!", 3, Notification.Type.SUCCESS);
     }
 
-    private int switchMethod() {
-        int prevSlot = -1;
-        SearchInvResult swordResult = InventoryUtility.getSwordHotBar();
-        if (swordResult.found() && switchMode.getValue() != Switch.None) {
-            if (switchMode.getValue() == Switch.Silent)
-                prevSlot = mc.player.getInventory().getSelectedSlot();
-            swordResult.switchTo();
-        }
+    private boolean prepareWeapon() {
+        if (switchMode.is(Switch.None)) return false;
+        SearchInvResult result = InventoryUtility.getSwordHotBar();
+        if (!result.found()) result = InventoryUtility.getAxeHotBar();
+        if (!result.found() || result.isHolding()) return false;
+        savedSlot = switchMode.is(Switch.Silent) ? mc.player.getInventory().getSelectedSlot() : -1;
+        weaponSlot = result.slot();
+        equipTick = mc.player.tickCount;
+        result.switchTo();
+        return true;
+    }
 
-        return prevSlot;
+    private void restoreWeapon() {
+        if (savedSlot >= 0 && mc.player != null && mc.player.getInventory().getSelectedSlot() == weaponSlot)
+            InventoryUtility.switchTo(savedSlot);
+        savedSlot = weaponSlot = -1;
     }
 
     private int getHitTicks() {
@@ -347,7 +354,10 @@ public class Aura extends Module {
 
     @EventHandler
     public void onUpdate(PlayerUpdateEvent e) {
-        if (ModuleManager.elytraAuraFlying()) {
+        if (fullNullCheck() || mc.gameMode == null || !mc.player.isAlive() || mc.player.isSpectator()
+                || pauseInInventory.getValue() && mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>
+                || ModuleManager.elytraAuraFlying()) {
+            restoreWeapon();
             target = null;
             lookingAtHitbox = false;
             return;
@@ -438,8 +448,7 @@ public class Aura extends Module {
     public void onEnable() {
         target = null;
         lookingAtHitbox = false;
-        rotationPoint = Vec3.ZERO;
-        rotationMotion = Vec3.ZERO;
+        hitTicks = trackticks = 0;
         rotationYaw = mc.player.getYRot();
         rotationPitch = mc.player.getXRot();
         delayTimer.reset();
@@ -487,30 +496,22 @@ public class Aura extends Module {
         return true;
     }
 
-    private boolean shieldBreaker(boolean instant) { //todo - Actual value of parameter 'instant' is always 'false'
-        int axeSlot = InventoryUtility.getAxe().slot();
-        if (axeSlot == -1) return false;
-        if (!shieldBreaker.getValue()) return false;
-        if (!(target instanceof Player)) return false;
-        if (!((Player) target).isUsingItem() && !instant) return false;
-        if (((Player) target).getOffhandItem().getItem() != Items.SHIELD && ((Player) target).getMainHandItem().getItem() != Items.SHIELD)
-            return false;
-
-        if (axeSlot >= 9) {
-            mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, axeSlot, mc.player.getInventory().getSelectedSlot(), ContainerInput.SWAP, mc.player);
-            sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
+    private boolean shieldBreaker() {
+        if (!shieldBreaker.getValue() || mc.player.containerMenu != mc.player.inventoryMenu
+                || !mc.player.inventoryMenu.getCarried().isEmpty()) return false;
+        int axe = InventoryUtility.getAxe().slot();
+        if (axe < 0) return false;
+        int previous = mc.player.getInventory().getSelectedSlot();
+        try {
+            MaceAura.select(axe, previous);
+            if (!(mc.player.getMainHandItem().getItem() instanceof AxeItem)) return false;
             mc.gameMode.attack(mc.player, target);
             swingHand();
-            mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, axeSlot, mc.player.getInventory().getSelectedSlot(), ContainerInput.SWAP, mc.player);
-            sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
-        } else {
-            sendPacket(new ServerboundSetCarriedItemPacket(axeSlot));
-            mc.gameMode.attack(mc.player, target);
-            swingHand();
-            sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+            hitTicks = 10;
+            return true;
+        } finally {
+            MaceAura.restoreSlot(axe, previous);
         }
-        hitTicks = 10;
-        return true;
     }
 
     private void swingHand() {
@@ -533,21 +534,24 @@ public class Aura extends Module {
     }
 
     private void updateTarget() {
-        Entity candidat = findTarget();
-
-        if (target == null) {
-            target = candidat;
-            return;
+        Entity previous = target;
+        boolean locked = lockTarget.getValue() && !sort.is(Sort.FOV) && previous != null && !skipEntity(previous)
+                && previous.getBoundingBox().distanceToSqr(mc.player.getEyePosition()) <= getRange() * getRange();
+        if (locked && Projectiles.getValue()) {
+            for (Projectile projectile : mc.level.getEntitiesOfClass(Projectile.class, mc.player.getBoundingBox().inflate(getRange()))) {
+                if (isBullet(projectile) && isInRange(projectile)) {
+                    target = projectile;
+                    break;
+                }
+            }
+        } else if (!locked) {
+            target = findTarget();
         }
-
-        if (sort.getValue() == Sort.FOV || !lockTarget.getValue())
-            target = candidat;
-
-        if (candidat instanceof Projectile)
-            target = candidat;
-
-        if (skipEntity(target))
-            target = null;
+        if (target != previous) {
+            lookingAtHitbox = false;
+            trackticks = 0;
+            pitchAcceleration = 1;
+        }
     }
 
     private void calcRotations(boolean ready) {
@@ -634,8 +638,18 @@ public class Aura extends Module {
     }
 
     @Override
-    public void onDisable() {
+    public void onLogout() {
+        savedSlot = weaponSlot = -1;
         target = null;
+        lookingAtHitbox = wasTargeted = false;
+        hitTicks = trackticks = 0;
+    }
+
+    @Override public void onDisable() {
+        restoreWeapon();
+        if (wasTargeted && ThunderHack.baritone)
+            BaritoneAPI.getProvider().getPrimaryBaritone().getCommandManager().execute("resume");
+        onLogout();
     }
 
     public float getSquaredRotateDistance() {
@@ -670,176 +684,81 @@ public class Aura extends Module {
      * Со стороны не сильно заметно что ты играешь с киллкой, в отличие от аур семейства Wexside
      */
 
-    public Vec3 getLegitLook(Entity target) {
-
-        float minMotionXZ = 0.003f;
-        float maxMotionXZ = 0.03f;
-
-        float minMotionY = 0.001f;
-        float maxMotionY = 0.03f;
-
-        double lenghtX = target.getBoundingBox().getXsize();
-        double lenghtY = target.getBoundingBox().getYsize();
-        double lenghtZ = target.getBoundingBox().getZsize();
-
-
-        // Задаем начальную скорость точки
-        if (rotationMotion.equals(Vec3.ZERO))
-            rotationMotion = new Vec3(random(-0.05f, 0.05f), random(-0.05f, 0.05f), random(-0.05f, 0.05f));
-
-        rotationPoint = rotationPoint.add(rotationMotion);
-
-        // Сталкиваемся с хитбоксом по X
-        if (rotationPoint.x >= (lenghtX - 0.05) / 2f)
-            rotationMotion = new Vec3(-random(minMotionXZ, maxMotionXZ), rotationMotion.y(), rotationMotion.z());
-
-        // Сталкиваемся с хитбоксом по Y
-        if (rotationPoint.y >= lenghtY)
-            rotationMotion = new Vec3(rotationMotion.x(), -random(minMotionY, maxMotionY), rotationMotion.z());
-
-        // Сталкиваемся с хитбоксом по Z
-        if (rotationPoint.z >= (lenghtZ - 0.05) / 2f)
-            rotationMotion = new Vec3(rotationMotion.x(), rotationMotion.y(), -random(minMotionXZ, maxMotionXZ));
-
-        // Сталкиваемся с хитбоксом по -X
-        if (rotationPoint.x <= -(lenghtX - 0.05) / 2f)
-            rotationMotion = new Vec3(random(minMotionXZ, 0.03f), rotationMotion.y(), rotationMotion.z());
-
-        // Сталкиваемся с хитбоксом по -Y
-        if (rotationPoint.y <= 0.05)
-            rotationMotion = new Vec3(rotationMotion.x(), random(minMotionY, maxMotionY), rotationMotion.z());
-
-        // Сталкиваемся с хитбоксом по -Z
-        if (rotationPoint.z <= -(lenghtZ - 0.05) / 2f)
-            rotationMotion = new Vec3(rotationMotion.x(), rotationMotion.y(), random(minMotionXZ, maxMotionXZ));
-
-        // Добавляем джиттер
-        rotationPoint.add(random(-0.03f, 0.03f), 0f, random(-0.03f, 0.03f));
-
-        if (!mc.player.hasLineOfSight(target)) {
-            // Если мы используем обход ударов через стену V1 и наша цель за стеной, то целимся в верхушку хитбокса т.к. матриксу поебать
-            if (Objects.requireNonNull(wallsBypass.getValue()) == WallsBypass.V1) {
-                return target.position().add(random(-0.15, 0.15), lenghtY, random(-0.15, 0.15));
-            }
-        }
-
-        float[] rotation;
-
-        // Если мы перестали смотреть на цель
-        if (!Managers.PLAYER.checkRtx(rotationYaw, rotationPitch, getRange(), getWallRange(), rayTrace.getValue())) {
-            float[] rotation1 = Managers.PLAYER.calcAngle(target.position().add(0, target.getEyeHeight(target.getPose()) / 2f, 0));
-
-            // Проверяем видимость центра игрока
-            if (PlayerUtility.squaredDistanceFromEyes(target.position().add(0, target.getEyeHeight(target.getPose()) / 2f, 0)) <= attackRange.getPow2Value()
-                    && Managers.PLAYER.checkRtx(rotation1[0], rotation1[1], getRange(), 0, rayTrace.getValue())) {
-                // наводим на центр
-                rotationPoint = new Vec3(random(-0.1f, 0.1f), target.getEyeHeight(target.getPose()) / (random(1.8f, 2.5f)), random(-0.1f, 0.1f));
-            } else {
-                // Сканим хитбокс на видимую точку
-                float halfBox = (float) (lenghtX / 2f);
-
-                for (float x1 = -halfBox; x1 <= halfBox; x1 += 0.05f) {
-                    for (float z1 = -halfBox; z1 <= halfBox; z1 += 0.05f) {
-                        for (float y1 = 0.05f; y1 <= target.getBoundingBox().getYsize(); y1 += 0.15f) {
-
-                            Vec3 v1 = new Vec3(target.getX() + x1, target.getY() + y1, target.getZ() + z1);
-
-                            // Скипаем, если вне досягаемости
-                            if (PlayerUtility.squaredDistanceFromEyes(v1) > attackRange.getPow2Value()) continue;
-
-                            rotation = Managers.PLAYER.calcAngle(v1);
-                            if (Managers.PLAYER.checkRtx(rotation[0], rotation[1], getRange(), 0, rayTrace.getValue())) {
-                                // Наводимся, если видим эту точку
-                                rotationPoint = new Vec3(x1, y1, z1);
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return target.position().add(rotationPoint);
+    public Vec3 getLegitLook(Entity entity) {
+        if (wallsBypass.is(WallsBypass.V1) && getWallRange() > 0 && !mc.player.hasLineOfSight(entity))
+            return entity.getEyePosition();
+        Vec3 point = aimPoint(entity, getRange());
+        return point == null ? entity.getBoundingBox().getCenter() : point;
     }
 
-    public boolean isInRange(Entity target) {
-
-        if (PlayerUtility.squaredDistanceFromEyes(target.position().add(0, target.getEyeHeight(target.getPose()), 0)) > getSquaredRotateDistance() + 4) {
-            return false;
+    // Fixed ray budget regardless of the entity size. Use this candidate's own box
+    // even while another entity is still locked.
+    private Vec3 aimPoint(Entity entity, float reach) {
+        var box = entity.getBoundingBox();
+        Vec3 eye = mc.player.getEyePosition();
+        if (box.distanceToSqr(eye) > reach * reach) return null;
+        Vec3 center = box.getCenter();
+        Vec3 near = new Vec3(Mth.clamp(eye.x, box.minX, box.maxX), Mth.clamp(eye.y, box.minY, box.maxY),
+                Mth.clamp(eye.z, box.minZ, box.maxZ)).lerp(center, 0.015);
+        if (rayTrace.is(RayTrace.OFF)) return near;
+        double x = box.getXsize() * 0.44, z = box.getZsize() * 0.44, y = box.getYsize() * 0.44;
+        for (Vec3 point : new Vec3[]{center, near, entity.getEyePosition(), center.add(0, y, 0),
+                center.add(0, -y, 0), center.add(x, 0, z), center.add(x, 0, -z),
+                center.add(-x, 0, z), center.add(-x, 0, -z)}) {
+            float[] angle = Managers.PLAYER.calcAngle(point);
+            if (rayTrace.is(RayTrace.AllEntities)) {
+                if (Managers.PLAYER.getRtxTarget(angle[0], angle[1], reach, false) == entity) return point;
+            } else if (Managers.PLAYER.checkRtx(angle[0], angle[1], reach, getWallRange(), entity)) return point;
         }
+        return null;
+    }
 
-        float[] rotation;
-        float halfBox = (float) (target.getBoundingBox().getXsize() / 2f);
+    public boolean isInRange(Entity entity) {
+        return aimPoint(entity, (float) Math.sqrt(getSquaredRotateDistance())) != null;
+    }
 
-        // уменьшил частоту выборки
-        for (float x1 = -halfBox; x1 <= halfBox; x1 += 0.15f) {
-            for (float z1 = -halfBox; z1 <= halfBox; z1 += 0.15f) {
-                for (float y1 = 0.05f; y1 <= target.getBoundingBox().getYsize(); y1 += 0.25f) {
-                    if (PlayerUtility.squaredDistanceFromEyes(new Vec3(target.getX() + x1, target.getY() + y1, target.getZ() + z1)) > getSquaredRotateDistance())
-                        continue;
-
-                    rotation = Managers.PLAYER.calcAngle(new Vec3(target.getX() + x1, target.getY() + y1, target.getZ() + z1));
-                    if (Managers.PLAYER.checkRtx(rotation[0], rotation[1], (float) Math.sqrt(getSquaredRotateDistance()), getWallRange(), rayTrace.getValue())) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
+    private float durability(LivingEntity entity) {
+        float total = 0;
+        for (ItemStack armor : InventoryUtility.armor(entity))
+            if (armor != null && armor.isDamageableItem())
+                total += 1f - (float) armor.getDamageValue() / armor.getMaxDamage();
+        return total;
     }
 
     public Entity findTarget() {
-        List<LivingEntity> first_stage = new ArrayList<>();
-        for (Entity ent : mc.level.entitiesForRendering()) {
-            if ((ent instanceof ShulkerBullet || ent instanceof LargeFireball)
-                    && ent.isAlive()
-                    && isInRange(ent)
-                    && Projectiles.getValue()) {
-                return ent;
+        double radius = Math.sqrt(getSquaredRotateDistance());
+        Entity best = null;
+        double bestScore = Double.POSITIVE_INFINITY;
+        boolean inReach = false;
+        Vec3 eyes = mc.player.getEyePosition();
+        for (Entity entity : mc.level.getEntities((Entity) null, mc.player.getBoundingBox().inflate(radius))) {
+            if (skipEntity(entity)) continue;
+            if (entity instanceof Projectile) return entity;
+            if (!(entity instanceof LivingEntity living)) continue;
+            double distance = entity.getBoundingBox().distanceToSqr(eyes);
+            boolean reachable = distance <= getRange() * getRange();
+            if (inReach && !reachable) continue;
+            double score = switch (sort.getValue()) {
+                case LowestDistance -> distance;
+                case HighestDistance -> -distance;
+                case FOV -> getFOVAngle(living);
+                case LowestHealth -> living.getHealth() + living.getAbsorptionAmount();
+                case HighestHealth -> -living.getHealth() - living.getAbsorptionAmount();
+                case LowestDurability -> durability(living);
+                case HighestDurability -> -durability(living);
+            };
+            if (reachable && !inReach || score < bestScore) {
+                best = entity;
+                bestScore = score;
+                inReach = reachable;
             }
-            if (skipEntity(ent)) continue;
-            if (!(ent instanceof LivingEntity)) continue;
-            first_stage.add((LivingEntity) ent);
         }
-
-        return switch (sort.getValue()) {
-            case LowestDistance ->
-                    first_stage.stream().min(Comparator.comparing(e -> (mc.player.distanceToSqr(e.position())))).orElse(null);
-
-            case HighestDistance ->
-                    first_stage.stream().max(Comparator.comparing(e -> (mc.player.distanceToSqr(e.position())))).orElse(null);
-
-            case FOV -> first_stage.stream().min(Comparator.comparing(this::getFOVAngle)).orElse(null);
-
-            case LowestHealth ->
-                    first_stage.stream().min(Comparator.comparing(e -> (e.getHealth() + e.getAbsorptionAmount()))).orElse(null);
-
-            case HighestHealth ->
-                    first_stage.stream().max(Comparator.comparing(e -> (e.getHealth() + e.getAbsorptionAmount()))).orElse(null);
-
-            case LowestDurability -> first_stage.stream().min(Comparator.comparing(e -> {
-                        float v = 0;
-                        for (ItemStack armor : InventoryUtility.armor(e))
-                            if (armor != null && !armor.getItem().equals(Items.AIR)) {
-                                v += ((armor.getMaxDamage() - armor.getDamageValue()) / (float) armor.getMaxDamage());
-                            }
-                        return v;
-                    }
-            )).orElse(null);
-
-            case HighestDurability -> first_stage.stream().max(Comparator.comparing(e -> {
-                        float v = 0;
-                        for (ItemStack armor : InventoryUtility.armor(e))
-                            if (armor != null && !armor.getItem().equals(Items.AIR)) {
-                                v += ((armor.getMaxDamage() - armor.getDamageValue()) / (float) armor.getMaxDamage());
-                            }
-                        return v;
-                    }
-            )).orElse(null);
-        };
+        return best;
     }
 
     private boolean skipEntity(Entity entity) {
-        if (isBullet(entity)) return false;
+        if (entity == null || entity.isRemoved() || entity.level() != mc.level || entity.isSpectator()) return true;
+        if (isBullet(entity)) return !isInRange(entity);
         if (!(entity instanceof LivingEntity ent)) return true;
         if (ent.isDeadOrDying() || !entity.isAlive()) return true;
         if (entity instanceof ArmorStand) return true;
@@ -850,7 +769,8 @@ public class Aura extends Module {
         if (entity instanceof Player player) {
             if (ModuleManager.antiBot.isEnabled() && AntiBot.bots.contains(entity))
                 return true;
-            if (player == mc.player || Managers.FRIEND.isFriend(player))
+            if (player == mc.player || Managers.FRIEND.isFriend(player) || !mc.player.canHarmPlayer(player)
+                    || ignoreTeam.getValue() && mc.player.isAlliedTo(player))
                 return true;
             if (player.isCreative() && ignoreCreative.getValue())
                 return true;
@@ -862,7 +782,7 @@ public class Aura extends Module {
                 return true;
         }
 
-        return !isInRange(entity) || (entity.hasCustomName() && ignoreNamed.getValue());
+        return entity.hasCustomName() && ignoreNamed.getValue() || !isInRange(entity);
     }
 
     private boolean isBullet(Entity entity) {
@@ -873,26 +793,20 @@ public class Aura extends Module {
     }
 
     private boolean skipNotSelected(Entity entity) {
-        if (entity instanceof Slime && !Slimes.getValue()) return true;
-        if (entity instanceof Monster he) {
-            if (!hostiles.getValue())
-                return true;
-
-            if (onlyAngry.getValue())
-                return !he.isAggressive();
-        }
-
-        if (entity instanceof Player && !Players.getValue()) return true;
-        if (entity instanceof Villager && !Villagers.getValue()) return true;
-        if (entity instanceof Mob && !Mobs.getValue()) return true;
-        return entity instanceof Animal && !Animals.getValue();
+        if (entity instanceof Player) return !Players.getValue();
+        if (entity instanceof Slime) return !Slimes.getValue();
+        if (entity instanceof Monster monster)
+            return !hostiles.getValue() || onlyAngry.getValue() && !monster.isAggressive();
+        if (entity instanceof Villager) return !Villagers.getValue();
+        if (entity instanceof Animal) return !Animals.getValue();
+        return !(entity instanceof Mob) || !Mobs.getValue();
     }
 
     private float getFOVAngle(@NotNull LivingEntity e) {
         double difX = e.getX() - mc.player.getX();
         double difZ = e.getZ() - mc.player.getZ();
         float yaw = (float) Mth.wrapDegrees(Math.toDegrees(Math.atan2(difZ, difX)) - 90.0);
-        return Math.abs(yaw - Mth.wrapDegrees(mc.player.getYRot()));
+        return Math.abs(Mth.wrapDegrees(yaw - mc.player.getYRot()));
     }
 
     public void pause() {
