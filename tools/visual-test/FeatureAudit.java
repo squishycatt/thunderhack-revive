@@ -394,14 +394,33 @@ public final class FeatureAudit implements FabricClientGameTest {
                 ModuleManager.clickGui.scrollMode.setValue(thunder.hack.features.modules.client.ClickGui.scrollModeEn.Old);
             });
             MapArtAudit.run(test, server::runCommand);
-            MaceAuraAudit.run(test, server::runCommand);
-            mark("MaceAura target lock, player and mob filters, grounded guard, ground and Elytra smash, rocket use and equipment restoration passed");
-            SpearAuraAudit.run(test, server::runCommand);
-            mark("SpearAura target lock, spear damage, slot restoration and Elytra flight passed");
-            CombatAudit.run(test, server::runCommand);
-            mark("Spear ground stab, ElytraTarget steering, crystal friend protection and explosion passed");
+            int oldNoFallMode = test.computeOnClient(mc -> java.util.Arrays.asList(ModuleManager.noFall.mode.getModes())
+                    .indexOf(ModuleManager.noFall.mode.currentEnumName()));
+            // Both modules used to suppress aerial attacks even when no movement keys were held.
+            test.runOnClient(mc -> {
+                var mode = ModuleManager.noFall.mode;
+                mode.setEnumByNumber(java.util.Arrays.asList(mode.getModes()).indexOf("Items"));
+                ModuleManager.noFall.enable();
+                ModuleManager.strafe.enable();
+            });
+            try {
+                MaceAuraAudit.run(test, server::runCommand);
+                mark("MaceAura target lock, player and mob filters, grounded guard, ground and Elytra smash, rocket use and equipment restoration passed");
+                SpearAuraAudit.run(test, server::runCommand);
+                mark("SpearAura target lock, spear damage, slot restoration and Elytra flight passed");
+                CombatAudit.run(test, server::runCommand);
+                mark("Spear ground stab, ElytraTarget steering, crystal friend protection and explosion passed");
+            } finally {
+                test.runOnClient(mc -> {
+                    ModuleManager.strafe.disable();
+                    ModuleManager.noFall.disable();
+                    ModuleManager.noFall.mode.setEnumByNumber(oldNoFallMode);
+                });
+            }
             AuraAudit.run(test, server::runCommand);
             mark("Aura wall, axe damage, slot restore and target handoff passed");
+            NoFallAudit.run(test, server);
+            mark("NoFall survival control, short jump, water recovery and cobweb passed");
         }
         test.runOnClient(mc -> {
             var menu = MainMenuScreen.getInstance();

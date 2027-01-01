@@ -90,8 +90,13 @@ public class Strafe extends Module {
         return speed;
     }
 
+    private static boolean flightControlsMovement() {
+        return ModuleManager.elytraAuraFlying()
+                || ModuleManager.elytraTarget.isEnabled() && mc.player != null && mc.player.isFallFlying();
+    }
+
     public static void disabler(int elytra) {
-        if (elytra == -1 || ModuleManager.elytraAuraFlying()) return;
+        if (elytra == -1 || flightControlsMovement()) return;
         if (System.currentTimeMillis() - disableTime > 190L) {
             if (elytra != -2) {
                 mc.gameMode.handleContainerInput(0, elytra, 1, ContainerInput.PICKUP, mc.player);
@@ -148,6 +153,13 @@ public class Strafe extends Module {
 
     @EventHandler
     public void onMove(EventMove event) {
+        // A dive still owns horizontal motion after the wings have been removed.
+        if (flightControlsMovement()) {
+            oldSpeed = 0;
+            needSwap = needSprintState = disabled = false;
+            noSlowTicks = 0;
+            return;
+        }
         int elytraSlot = InventoryUtility.getElytra();
         if (boost.getValue() == Boost.Elytra && elytraSlot != -1) {
             if (isMoving() && !mc.player.onGround() && mc.level.getBlockCollisions(mc.player, mc.player.getBoundingBox().move(0.0, event.getY(), 0.0f)).iterator().hasNext() && disabled) {
@@ -174,7 +186,8 @@ public class Strafe extends Module {
 
     @EventHandler
     public void onSync(EventSync e) {
-        oldSpeed = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * contextFriction;
+        oldSpeed = flightControlsMovement() ? 0
+                : Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * contextFriction;
     }
 
 
@@ -186,7 +199,7 @@ public class Strafe extends Module {
         ClientboundSetEntityMotionPacket velocity;
 
         if (e.getPacket() instanceof ClientboundSetEntityMotionPacket && (velocity = e.getPacket()).id() == mc.player.getId() && boost.getValue() == Boost.Damage) {
-            if (mc.player.onGround()) return;
+            if (mc.player.onGround() || flightControlsMovement()) return;
 
             double vX = velocity.movement().x;
             double vZ = velocity.movement().z;
@@ -203,6 +216,7 @@ public class Strafe extends Module {
 
     @EventHandler
     public void actionEvent(EventSprint eventAction) {
+        if (flightControlsMovement()) return;
         if (canStrafe()) {
             if (Core.serverSprint != needSprintState) {
                 eventAction.setSprintState(!Core.serverSprint);
@@ -216,6 +230,7 @@ public class Strafe extends Module {
 
     @EventHandler
     public void onUpdate(PlayerUpdateEvent event) {
+        if (flightControlsMovement()) return;
         if ((boost.getValue() == Boost.Elytra && InventoryUtility.getElytra() != -1 && !mc.player.onGround() && mc.player.fallDistance > 0 && !disabled)
                 && (!mc.level.getBlockCollisions(mc.player, mc.player.getBoundingBox().move(0.0, -1.1f, 0.0f)).iterator().hasNext() || !sunrise.getValue())) {
             disabler(InventoryUtility.getElytra());

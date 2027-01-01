@@ -1,11 +1,29 @@
 package thunder.hack.features.modules.movement;
 
 import meteordevelopment.orbit.EventHandler;
+import meteordevelopment.orbit.EventPriority;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import thunder.hack.core.manager.client.ModuleManager;
+import thunder.hack.events.impl.EventPostSync;
 import thunder.hack.events.impl.EventSync;
 import thunder.hack.events.impl.EventTick;
 import thunder.hack.events.impl.PacketEvent;
@@ -14,7 +32,6 @@ import thunder.hack.injection.accesors.IPlayerMoveC2SPacket;
 import thunder.hack.setting.Setting;
 import thunder.hack.utility.player.InteractionUtility;
 import thunder.hack.utility.player.InventoryUtility;
-import thunder.hack.utility.player.SearchInvResult;
 
 public class NoFall extends Module {
     public NoFall() {
@@ -24,6 +41,7 @@ public class NoFall extends Module {
     public final Setting<Mode> mode = new Setting<>("Mode", Mode.Rubberband);
     public final Setting<FallDistance> fallDistance = new Setting<>("FallDistance", FallDistance.Calc);
     public final Setting<Integer> fallDistanceValue = new Setting<>("FallDistanceVal", 10, 2, 100, v -> fallDistance.getValue() == FallDistance.Custom);
+    public final Setting<Boolean> inventory = new Setting<>("Inventory", false, v -> usesItems());
     private final Setting<Boolean> powderSnowBucket = new Setting<>("PowderSnowBucket", true, v -> mode.getValue() == Mode.Items);
     private final Setting<Boolean> waterBucket = new Setting<>("WaterBucket", true, v -> mode.getValue() == Mode.Items);
     private final Setting<Boolean> retrieve = new Setting<>("Retrieve", true, v -> mode.getValue() == Mode.Items && waterBucket.getValue());
@@ -33,7 +51,8 @@ public class NoFall extends Module {
 
     private final thunder.hack.utility.Timer pearlCooldown = new thunder.hack.utility.Timer();
 
-    private boolean retrieveFlag;
+    private record WaterPickup(ClientLevel level, BlockPos pos, int slot, int tick) {}
+    private WaterPickup pickup;
     private boolean cancelGround;
     private boolean spoofGroundPending;
     private boolean fallPacketSent;
@@ -45,13 +64,17 @@ public class NoFall extends Module {
         if (fullNullCheck())
             return;
 
+        if (usesItems()) {
+            cancelGround = spoofGroundPending = fallPacketSent = polarSpoof = false;
+            return;
+        }
+        clearRescue();
         if (mode.is(Mode.Polar)) {
             if (mc.player.fallDistance - mc.player.getDeltaMovement().y > 2.5f) {
                 mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, 0.0, mc.player.getDeltaMovement().z);
                 mc.player.resetFallDistance();
                 polarSpoof = true;
             }
-            if (retrieveFlag) retrieveWaterBucket();
             return;
         }
         if (!isFalling()) {
@@ -59,9 +82,7 @@ public class NoFall extends Module {
             spoofGroundPending = false;
             if (mc.player.onGround() || mc.player.fallDistance <= 0.0f || mc.player.isInWater()) {
                 fallPacketSent = false;
-                rescueUsedThisFall = false;
             }
-            if (retrieveFlag) retrieveWaterBucket();
             return;
         }
 
@@ -94,10 +115,6 @@ public class NoFall extends Module {
                     fallPacketSent = true;
                 }
             }
-            case Items -> {
-                cancelGround = false;
-                if (!rescueUsedThisFall) rescueUsedThisFall = tryRescueItem();
-            }
             case Grim2b2t -> {
                 cancelGround = false;
                 spoofGroundPending = false;
@@ -117,79 +134,160 @@ public class NoFall extends Module {
         }
     }
 
-    private boolean tryRescueItem() {
-        BlockPos playerPos = BlockPos.containing(mc.player.position());
-        BlockPos placePos = getRescuePlacePosition(playerPos);
-
-        SearchInvResult waterResult = InventoryUtility.findItemInHotBar(Items.WATER_BUCKET);
-        if (waterResult.found() && waterBucket.getValue() && placePos != null && useItem(waterResult, true)) {
-            retrieveFlag = retrieve.getValue();
-            return true;
-        }
-
-        SearchInvResult pearlResult = InventoryUtility.findItemInHotBar(Items.ENDER_PEARL);
-        if (pearlResult.found() && enderPearl.getValue() && pearlCooldown.passedMs(5000) && useItem(pearlResult, true)) {
-            pearlCooldown.reset();
-            return true;
-        }
-
-        if (placePos == null) return false;
-
-        SearchInvResult webResult = InventoryUtility.findItemInHotBar(Items.COBWEB);
-        if (webResult.found() && cobweb.getValue() && placeItem(webResult, placePos)) return true;
-
-        SearchInvResult vinesResult = InventoryUtility.findItemInHotBar(Items.TWISTING_VINES);
-        if (vinesResult.found() && twistingVines.getValue() && placeItem(vinesResult, placePos)) return true;
-
-        SearchInvResult snowResult = InventoryUtility.findItemInHotBar(Items.POWDER_SNOW_BUCKET);
-        return snowResult.found() && powderSnowBucket.getValue() && placeItem(snowResult, placePos);
+    public boolean usesItems() {
+        return mode.is(Mode.Items);
     }
 
-    private BlockPos getRescuePlacePosition(BlockPos playerPos) {
-        if (mc.level.getBlockState(playerPos.below()).isSolid()) return playerPos;
-        if (mc.level.getBlockState(playerPos.below().below()).isSolid()) return playerPos.below();
+    // The bucket ray starts at the server's last eye position. Send this tick's descent
+    // first or a fast fall can leave the floor out of reach for the entire use window.
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPostSync(EventPostSync event) {
+        if (!usesItems() || fullNullCheck() || !mc.player.isAlive()) {
+            clearRescue();
+            return;
+        }
+        var player = mc.player;
+        if (player.onGround() || player.isInLiquid() || player.fallDistance <= 0) rescueUsedThisFall = false;
+        if (event.isCancelled() || mc.gameMode == null || mc.getConnection() == null || player.isSpectator()
+                || player.getAbilities().flying || player.getAbilities().invulnerable || player.isPassenger()
+                || player.isUsingItem() || player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
+                || player.isFallFlying() || ModuleManager.maceAura.attackingInFlight()
+                || ModuleManager.spearAura.attackingInFlight()) return;
+        if (pickup != null) retrieveWaterBucket();
+        if (rescueUsedThisFall || !isFalling() || player.onClimbable() || player.hasEffect(MobEffects.SLOW_FALLING)
+                || player.isIgnoringFallDamageFromCurrentImpulse()) return;
+
+        BlockHitResult hit = landingFace();
+        if (hit == null) return;
+        // The last downward movement is included in fall damage before onGround is set.
+        double distance = player.fallDistance + Math.max(0, player.getY() - hit.getLocation().y);
+        double damage = Math.floor((distance + 1e-6 - player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE))
+                * player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER));
+        if (fallDistance.is(FallDistance.Custom) ? distance <= fallDistanceValue.getValue() : damage < 1) return;
+        rescueUsedThisFall = tryRescueItem(hit, damage);
+    }
+
+    private BlockHitResult landingFace() {
+        var player = mc.player;
+        Vec3 motion = player.getDeltaMovement();
+        Vec3 start = player.position();
+        double reach = player.blockInteractionRange() - player.getEyeHeight();
+        if (reach <= 0) return null;
+        // Trace the next few steps of the descent, including lateral drift off ledges.
+        for (int tick = 0; tick < 5 && reach > 0; tick++) {
+            double fraction = Math.min(1, reach / -motion.y);
+            Vec3 end = start.add(motion.scale(fraction));
+            if (!mc.level.hasChunkAt(BlockPos.containing(end))) return null;
+            BlockHitResult hit = mc.level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
+            if (hit.getType() == HitResult.Type.BLOCK) {
+                BlockPos floor = hit.getBlockPos();
+                if (hit.getDirection() != Direction.UP || !mc.level.getFluidState(floor).isEmpty()
+                        || !mc.level.getBlockState(floor.above()).canBeReplaced()
+                        || !mc.level.getFluidState(floor.above()).isEmpty()) return null;
+                return InteractionUtility.visibleFace(floor, Direction.UP);
+            }
+            reach += motion.y;
+            start = end;
+            motion = motion.add(0, -player.getGravity(), 0).multiply(0.91, 0.98, 0.91);
+        }
         return null;
     }
 
-    private boolean useItem(SearchInvResult item, boolean lookDown) {
-        if (!item.found() || mc.gameMode == null) return false;
-
-        int previousSlot = mc.player.getInventory().getSelectedSlot();
-        float previousPitch = mc.player.getXRot();
-        try {
-            item.switchTo();
-            if (lookDown) mc.player.setXRot(90);
-            InteractionResult result = mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-            if (result.consumesAction()) mc.player.swing(InteractionHand.MAIN_HAND);
-            return result.consumesAction();
-        } finally {
-            mc.player.setXRot(previousPitch);
-            InventoryUtility.switchTo(previousSlot);
+    private boolean tryRescueItem(BlockHitResult hit, double damage) {
+        BlockPos floor = hit.getBlockPos();
+        BlockPos placePos = floor.above();
+        var support = mc.level.getBlockState(floor);
+        // Waterlogging a support block doesn't create a source above it.
+        if (waterBucket.getValue() && !(support.getBlock() instanceof LiquidBlockContainer)
+                && !mc.level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, placePos)) {
+            int slot = findItem(Items.WATER_BUCKET);
+            if (slot != -1 && interact(slot, hit, false)) {
+                if (retrieve.getValue()) pickup = new WaterPickup(mc.level, placePos, slot, mc.player.tickCount);
+                return true;
+            }
         }
+        if (mc.player.isShiftKeyDown() || support.getMenuProvider(mc.level, floor) == null) {
+            if (cobweb.getValue() && interact(findItem(Items.COBWEB), hit, true)) return true;
+            if (twistingVines.getValue() && Blocks.TWISTING_VINES.defaultBlockState().canSurvive(mc.level, placePos)
+                    && interact(findItem(Items.TWISTING_VINES), hit, true)) return true;
+            if (powderSnowBucket.getValue() && interact(findItem(Items.POWDER_SNOW_BUCKET), hit, true)) return true;
+        }
+        // A pearl costs five health points even if the landing itself is harmless.
+        if (enderPearl.getValue() && damage > 5 && mc.player.getHealth() + mc.player.getAbsorptionAmount() > 5
+                && pearlCooldown.passedMs(5000) && interact(findItem(Items.ENDER_PEARL), hit, false)) {
+            pearlCooldown.reset();
+            return true;
+        }
+        return false;
     }
 
-    private boolean placeItem(SearchInvResult item, BlockPos placePos) {
-        if (!item.found()) return false;
+    private int findItem(Item item) {
+        if (mc.player.getOffhandItem().is(item)) return Inventory.SLOT_OFFHAND;
+        int slot = InventoryUtility.findItemInHotBar(item).slot();
+        if (slot != -1 || !inventory.getValue() || mc.gui.screen() != null) return slot;
+        for (int i = 9; i < 36; i++)
+            if (mc.player.getInventory().getItem(i).is(item)) return i;
+        return -1;
+    }
 
-        float previousPitch = mc.player.getXRot();
+    private boolean interact(int slot, BlockHitResult hit, boolean onBlock) {
+        if (slot < 0) return false;
+        var player = mc.player;
+        boolean offhand = slot == Inventory.SLOT_OFFHAND;
+        boolean swap = !offhand && slot >= 9;
+        if (swap && (!inventory.getValue() || mc.gui.screen() != null)) return false;
+        var stack = player.getInventory().getItem(slot);
+        if (player.getCooldowns().isOnCooldown(stack)) return false;
+        InteractionHand hand = offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        int previous = player.getInventory().getSelectedSlot();
+        float yaw = player.getYRot(), pitch = player.getXRot();
+        float[] angle = InteractionUtility.calculateAngle(hit.getLocation());
         try {
-            mc.player.setXRot(90);
-            boolean placed = InteractionUtility.placeBlock(placePos, InteractionUtility.Rotate.None, InteractionUtility.Interact.Vanilla,
-                    InteractionUtility.PlaceMode.Normal, item, true, true);
-            if (placed) mc.player.swing(InteractionHand.MAIN_HAND);
-            return placed;
+            // Inventory slots 9..35 are also the player's menu slots. A direct swap
+            // works with a full hotbar and keeps the offhand totem where it is.
+            if (swap) clickSlot(slot, previous, ContainerInput.SWAP);
+            else if (!offhand) InventoryUtility.switchTo(slot);
+            if (!player.getItemInHand(hand).is(stack.getItem())) return false;
+            player.setYRot(angle[0]);
+            player.setXRot(angle[1]);
+            InteractionResult result = onBlock ? mc.gameMode.useItemOn(player, hand, hit) : mc.gameMode.useItem(player, hand);
+            if (result.consumesAction()) player.swing(hand);
+            return result.consumesAction();
         } finally {
-            mc.player.setXRot(previousPitch);
+            player.setXRot(pitch);
+            player.setYRot(yaw);
+            if (swap) clickSlot(slot, previous, ContainerInput.SWAP);
+            else if (!offhand) InventoryUtility.switchTo(previous);
         }
     }
 
     private void retrieveWaterBucket() {
-        retrieveFlag = false;
-        if (mc.gameMode == null) return;
+        var player = mc.player;
+        int age = player.tickCount - pickup.tick;
+        if (!retrieve.getValue() || pickup.level != mc.level || age < 0 || age > 40
+                || !mc.level.hasChunkAt(pickup.pos)) {
+            pickup = null;
+            return;
+        }
+        // Wait for both the placed source and the empty bucket. Never scoop nearby water
+        // or remove the landing cushion while the player is still descending.
+        if (age < 2 || !player.onGround() || !player.getInventory().getItem(pickup.slot).is(Items.BUCKET)
+                || !mc.level.getFluidState(pickup.pos).isSourceOfType(Fluids.WATER)) return;
+        Vec3 eyes = player.getEyePosition();
+        Vec3 end = eyes.add(Vec3.atCenterOf(pickup.pos).subtract(eyes).normalize().scale(player.blockInteractionRange()));
+        BlockHitResult hit = mc.level.clip(new ClipContext(eyes, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
+        if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pickup.pos)
+                && interact(pickup.slot, hit, false)) pickup = null;
+    }
 
-        SearchInvResult waterResult = InventoryUtility.findItemInHotBar(Items.BUCKET);
-        if (!waterResult.found()) return;
-        useItem(waterResult, true);
+    private void clearRescue() {
+        pickup = null;
+        rescueUsedThisFall = false;
+    }
+
+    @Override
+    public void onLogout() {
+        clearRescue();
     }
 
     public boolean isFalling() {
@@ -200,6 +298,11 @@ public class NoFall extends Module {
                 || mc.player.onGround() || mc.player.fallDistance <= 0.0f || mc.player.getDeltaMovement().y >= 0.0)
             return false;
 
+        if (usesItems()) {
+            double maximum = mc.player.fallDistance + Math.max(0, mc.player.blockInteractionRange() - mc.player.getEyeHeight());
+            return fallDistance.is(FallDistance.Custom) ? maximum > fallDistanceValue.getValue()
+                    : maximum + 1e-6 > mc.player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
+        }
         if (mode.is(Mode.Grim2b2t))
             return mc.player.fallDistance > 3f;
 
@@ -221,6 +324,7 @@ public class NoFall extends Module {
 
     @EventHandler
     public void onPacketSend(PacketEvent.Send e) {
+        if (usesItems()) return;
         if (e.getPacket() instanceof ServerboundMovePlayerPacket pac) {
             if (cancelGround) {
                 ((IPlayerMoveC2SPacket) pac).setOnGround(false);
@@ -255,8 +359,7 @@ public class NoFall extends Module {
         cancelGround = false;
         spoofGroundPending = false;
         fallPacketSent = false;
-        rescueUsedThisFall = false;
-        retrieveFlag = false;
+        clearRescue();
         polarSpoof = false;
         pearlCooldown.setMs(5000);
     }
@@ -266,8 +369,7 @@ public class NoFall extends Module {
         cancelGround = false;
         spoofGroundPending = false;
         fallPacketSent = false;
-        rescueUsedThisFall = false;
-        retrieveFlag = false;
+        clearRescue();
         polarSpoof = false;
     }
 

@@ -167,6 +167,11 @@ public class MaceAura extends Module {
         return isEnabled() && flight.active();
     }
 
+    // A cancelled approach keeps its gear until landing, but no longer needs the fall for a hit.
+    public boolean attackingInFlight() {
+        return flying() && flight.target() != null;
+    }
+
     @Override public String getDisplayInfo() {
         return mode.is(Mode.Elytra) || flight.active() ? flight.status() : null;
     }

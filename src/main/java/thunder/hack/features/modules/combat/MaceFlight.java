@@ -159,8 +159,9 @@ final class MaceFlight {
         var p = mc.player;
         if (aura.busy() || !p.onGround() || p.isInLiquid() || interrupted() || ElytraSwap.swapping) return;
         reason = null;
-        if (ModuleManager.elytraPlus.isEnabled() || ModuleManager.elytraRecast.isEnabled() || ModuleManager.noFall.isEnabled()) {
-            reason = ModuleManager.noFall.isEnabled() ? "NoFall" : "Elytra+ / Recast";
+        boolean incompatibleNoFall = ModuleManager.noFall.isEnabled() && !ModuleManager.noFall.usesItems();
+        if (ModuleManager.elytraPlus.isEnabled() || ModuleManager.elytraRecast.isEnabled() || incompatibleNoFall) {
+            reason = incompatibleNoFall ? "NoFall" : "Elytra+ / Recast";
             return;
         }
         if (aura.maceSlot() < 0) {
