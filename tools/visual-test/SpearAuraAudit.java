@@ -98,6 +98,76 @@ final class SpearAuraAudit {
             });
         }
         elytra(test, command);
+        sessionRegression(test, command);
+    }
+
+    // Exercise the same sync/post-sync hooks used by the local client. Extra sync
+    // callbacks in one tick must not count as two independent ticks of aiming.
+    private static void sessionRegression(ClientGameTestContext test, Consumer<String> command) {
+        var aura = ModuleManager.spearAura;
+        command.accept("fill -5 196 -5 5 196 6 stone");
+        command.accept("tp @a 0.5 197 0.5 0 0");
+        command.accept("gamemode survival @a");
+        command.accept("clear @a");
+        command.accept("item replace entity @a hotbar.0 with minecraft:diamond_spear");
+        command.accept("summon minecraft:husk 0.5 197 3.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b}");
+        test.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
+        test.waitTicks(45);
+        var oldPlayer = test.computeOnClient(mc -> mc.player);
+        var stabs = new AtomicInteger();
+        var outgoing = new ConsumerListener<PacketEvent.SendPost>(PacketEvent.SendPost.class, event -> {
+            if (event.getPacket() instanceof ServerboundPlayerActionPacket pkt &&
+                    pkt.getAction() == ServerboundPlayerActionPacket.Action.STAB) stabs.incrementAndGet();
+        });
+        try {
+            test.runOnClient(mc -> {
+                if (aura.isEnabled()) aura.disable();
+                aura.mode.setValue(MaceAura.Mode.Normal);
+                aura.mobs.setValue(true);
+                aura.groundStab.setValue(true);
+                aura.enable();
+                ThunderHack.EVENT_BUS.subscribe(outgoing);
+                int tick = mc.player.tickCount;
+                for (int i = 0; i < 2; i++) {
+                    aura.onSync(new thunder.hack.events.impl.EventSync(mc.player.getYRot(), mc.player.getXRot()));
+                    check(aura.getTarget() != null, "duplicate-sync target fixture");
+                    aura.onPostSync(new thunder.hack.events.impl.EventPostSync());
+                }
+                check(stabs.get() == 0 && tick == mc.player.tickCount, "duplicate sync consumed an aim tick");
+            });
+            test.waitTicks(5);
+            test.runOnClient(mc -> {
+                check(stabs.get() == 1, "next distinct tick did not produce exactly one stab");
+                // Model an ordinary cooldown set after hours of uptime without
+                // advancing or modifying the running client or server clock.
+                try {
+                    var timer = aura.getClass().getDeclaredField("nextStab");
+                    timer.setAccessible(true);
+                    timer.setInt(aura, 240_020);
+                } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+            });
+            command.accept("kill @a");
+            test.waitFor(mc -> mc.player != null && (mc.player != oldPlayer || !mc.player.isAlive()));
+            test.runOnClient(mc -> { if (mc.player == oldPlayer) mc.player.respawn(); });
+            test.waitFor(mc -> mc.player != null && mc.player != oldPlayer && mc.player.isAlive() && mc.gui.screen() == null);
+            test.waitTicks(2);
+            test.runOnClient(mc -> {
+                check(aura.isEnabled(), "respawn unexpectedly disabled module");
+                try {
+                    var timer = aura.getClass().getDeclaredField("nextStab");
+                    timer.setAccessible(true);
+                    check(timer.getInt(aura) == 0, "old player cooldown survived respawn");
+                } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+                check(!aura.flying() && aura.getTarget() == null, "old flight or target survived respawn");
+            });
+            System.out.println("REVIVE_VISUAL_TEST spear duplicate sync and respawn session PASSED");
+        } finally {
+            test.runOnClient(mc -> {
+                ThunderHack.EVENT_BUS.unsubscribe(outgoing);
+                if (aura.isEnabled()) aura.disable();
+                aura.groundStab.setValue(false);
+            });
+        }
     }
 
     private static void elytra(ClientGameTestContext test, Consumer<String> command) {

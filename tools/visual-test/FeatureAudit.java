@@ -417,6 +417,7 @@ public final class FeatureAudit implements FabricClientGameTest {
                     ModuleManager.noFall.mode.setEnumByNumber(oldNoFallMode);
                 });
             }
+            CrystalStateAudit.run(test, server::runCommand);
             AuraAudit.run(test, server::runCommand);
             mark("Aura wall, axe damage, slot restore and target handoff passed");
             NoFallAudit.run(test, server);

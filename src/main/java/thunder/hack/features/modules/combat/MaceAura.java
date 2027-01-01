@@ -2,6 +2,8 @@ package thunder.hack.features.modules.combat;
 
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.EventPriority;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -51,7 +53,9 @@ public class MaceAura extends Module {
     private LivingEntity pending, lastTarget;
     private LivingEntity lockedTarget;
     private LivingEntity aimedTarget;
-    private int aimedTicks;
+    private int aimedTicks, lastAimTick;
+    private LocalPlayer combatPlayer;
+    private ClientLevel combatLevel;
     private int lockTick;
     private int lastHitTick;
     private boolean struck;
@@ -128,7 +132,7 @@ public class MaceAura extends Module {
     // Only one aura may own the wings or issue a hit for the same fall.
     boolean busy() {
         MaceAura other = other();
-        return other.flying() || other.isEnabled() && (other.pending != null
+        return other.flying() || other.isEnabled() && other.sameCombatSession() && (other.pending != null
                 || other.struck && other.lastHitTick == mc.player.tickCount);
     }
 
@@ -159,12 +163,13 @@ public class MaceAura extends Module {
     }
 
     @Override public void onUpdate() {
+        if (!bindCombatSession()) return;
         flight.tick();
         maintainLock();
     }
 
     public boolean flying() {
-        return isEnabled() && flight.active();
+        return isEnabled() && sameCombatSession() && flight.active();
     }
 
     // A cancelled approach keeps its gear until landing, but no longer needs the fall for a hit.
@@ -194,7 +199,7 @@ public class MaceAura extends Module {
     }
 
     void lock(LivingEntity target) {
-        if (!lockTarget.getValue() || !valid(target)) return;
+        if (!lockTarget.getValue() || !valid(target) || !bindCombatSession()) return;
         lockedTarget = target;
         lockTick = mc.player.tickCount;
     }
@@ -218,7 +223,7 @@ public class MaceAura extends Module {
 
     // Leave ordinary combat alone unless this fall can produce a smash on its target.
     public boolean takesPriority(Entity target) {
-        return flying() || isEnabled() && target instanceof LivingEntity living && ready() && valid(living)
+        return flying() || isEnabled() && sameCombatSession() && target instanceof LivingEntity living && ready() && valid(living)
                 && maceSlot() >= 0 && (struck || aim(living, reach()) != null);
     }
 
@@ -246,9 +251,9 @@ public class MaceAura extends Module {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onSync(EventSync event) {
+        if (!bindCombatSession()) return;
         pending = null;
         if (lastTarget != null && !recentHit()) lastTarget = null;
-        if (fullNullCheck()) return;
         if (!descending() || mc.player.fallDistance == 0) struck = false;
         if (event.isCancelled() || busy() || struck || !ready() || !flight.canAttack()) return;
         int slot = maceSlot();
@@ -292,6 +297,8 @@ public class MaceAura extends Module {
     // The server must see the movement that crossed the smash threshold before receiving the attack.
     @EventHandler(priority = EventPriority.HIGH)
     public void onPostSync(EventPostSync event) {
+        // A respawn or dimension change between the pre- and post-sync events invalidates the plan.
+        if (!bindCombatSession()) return;
         if (!event.isCancelled()) flight.afterSync();
         LivingEntity target = pending;
         pending = null;
@@ -301,11 +308,14 @@ public class MaceAura extends Module {
             aimedTicks = 0;
             return;
         }
-        if (aimedTarget != target) {
+        int tick = mc.player.tickCount;
+        if (aimedTarget != target || (tick != lastAimTick && tick - lastAimTick != 1)) {
             aimedTarget = target;
-            aimedTicks = 0;
+            aimedTicks = 1;
+        } else if (tick != lastAimTick) {
+            aimedTicks = Math.min(aimTicksRequired(), aimedTicks + 1);
         }
-        aimedTicks++;
+        lastAimTick = tick;
         if (aimedTicks < aimTicksRequired()) return;
         int slot = maceSlot();
         if (slot < 0 || !safeAttack(mc.player.getInventory().getItem(slot))) return;
@@ -335,26 +345,49 @@ public class MaceAura extends Module {
     }
 
     public LivingEntity getTarget() {
-        if (!isEnabled() || fullNullCheck()) return null;
+        if (!isEnabled() || !sameCombatSession() || fullNullCheck()) return null;
         if (flying() && flight.target() != null) return flight.target();
         if (lockTarget.getValue() && lockedTarget != null && valid(lockedTarget)) return lockedTarget;
         return recentHit() ? lastTarget : null;
     }
 
-    @Override public void onDisable() {
-        flight.reset(true);
-        pending = lastTarget = lockedTarget = null;
-        aimedTarget = null;
-        aimedTicks = 0;
+    private boolean sameCombatSession() {
+        return mc != null && combatPlayer != null && combatPlayer == mc.player && combatLevel == mc.level;
+    }
+
+    private boolean bindCombatSession() {
+        if (fullNullCheck()) {
+            if (combatPlayer != null) clearCombatSession(false);
+            return false;
+        }
+        if (!sameCombatSession()) {
+            // LocalPlayer is replaced on respawn even when the ClientLevel is reused.
+            // Never restore another player's slots, equipment or rotation.
+            clearCombatSession(false);
+            combatPlayer = mc.player;
+            combatLevel = mc.level;
+        }
+        return true;
+    }
+
+    protected void clearWeaponCooldown() { }
+
+    private void clearCombatSession(boolean restore) {
+        flight.reset(restore && sameCombatSession());
+        pending = lastTarget = lockedTarget = aimedTarget = null;
+        aimedTicks = lastAimTick = lockTick = lastHitTick = 0;
         struck = false;
+        clearWeaponCooldown();
+        combatPlayer = null;
+        combatLevel = null;
+    }
+
+    @Override public void onDisable() {
+        clearCombatSession(true);
     }
 
     @Override public void onLogout() {
-        flight.reset(false);
-        pending = lastTarget = lockedTarget = null;
-        aimedTarget = null;
-        aimedTicks = 0;
-        struck = false;
+        clearCombatSession(false);
     }
 
     @Override public void onUnload() {

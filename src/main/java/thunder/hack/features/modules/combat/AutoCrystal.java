@@ -346,6 +346,7 @@ public class AutoCrystal extends Module {
     public void onTick(EventTick e) {
         if (mc.player == null || mc.level == null) return;
 
+        expireRenderHistory(System.currentTimeMillis());
         crystalManager.update();
         updateProfile();
         if (ModuleManager.elytraAuraFlying() || target == null || !target.isAlive() || target.level() != mc.level
@@ -457,6 +458,10 @@ public class AutoCrystal extends Module {
     }
 
     public void calcRotations() {
+        if (mc.player == null || mc.level == null) {
+            rotating = rotated = false;
+            return;
+        }
         if (!rotate.is(Rotation.OFF) && !shouldPause(bestCrystal == null) && (!rotate.getValue().needSeparate() ? (bestPosition != null || bestCrystal != null) : rotationVec != null) && mc.player != null) {
             if (rotationTicks-- < 0 && rotate.getValue().needSeparate()) {
                 rotationVec = null;
@@ -518,10 +523,6 @@ public class AutoCrystal extends Module {
         }
 
         if (render.getValue()) {
-            renderPositions.forEach((pos, time) -> {
-                if (System.currentTimeMillis() - time > 500) renderPositions.remove(pos);
-            });
-
             String dmg = MathUtility.round2(renderDamage) + (rselfDamage.getValue() ? " / " + MathUtility.round2(renderSelfDamage) : "");
 
             if (renderMode.is(Render.Fade)) {
@@ -786,20 +787,29 @@ public class AutoCrystal extends Module {
         placeTimer.reset();
         rotationTicks = 10;
 
-        if (!bhr.getBlockPos().equals(renderPos)) {
-            renderMultiplier = System.currentTimeMillis();
-            prevRenderPos = renderPos;
-            renderPos = bhr.getBlockPos();
-        }
-
         crystalManager.addAwaitingPos(bhr.getBlockPos());
-
-        renderPositions.put(bhr.getBlockPos(), System.currentTimeMillis());
+        recordRenderPosition(bhr.getBlockPos(), System.currentTimeMillis());
 
         if (onSpawn) {
             placedOnSpawn = true;
             placeSyncTimer.reset();
         }
+    }
+
+    private void recordRenderPosition(BlockPos pos, long now) {
+        if (!render.getValue()) return;
+        if (!pos.equals(renderPos)) {
+            renderMultiplier = now;
+            prevRenderPos = renderPos;
+            renderPos = pos;
+        }
+        renderPositions.put(pos, now);
+    }
+
+    private void expireRenderHistory(long now) {
+        if (!render.getValue()) renderPositions.clear();
+        else renderPositions.values().removeIf(time -> now - time > 500);
+        if (renderPositions.isEmpty()) renderPos = prevRenderPos = null;
     }
 
     private void restoreSlot(int slot, Switch mode) {
@@ -1059,6 +1069,10 @@ public class AutoCrystal extends Module {
     }
 
     public boolean shouldOverrideMaxSelfDmg(float damage, float selfDamage) {
+        return shouldOverrideMaxSelfDmg(target, damage, selfDamage);
+    }
+
+    boolean shouldOverrideMaxSelfDmg(Player target, float damage, float selfDamage) {
         if (overrideSelfDamage.getValue().isEnabled() && target != null) {
             if (mc.player == null || mc.level == null) return false;
 
@@ -1086,6 +1100,10 @@ public class AutoCrystal extends Module {
     }
 
     public boolean shouldOverrideMinDmg(float damage) {
+        return shouldOverrideMinDmg(target, damage);
+    }
+
+    boolean shouldOverrideMinDmg(Player target, float damage) {
         if (target == null)
             return false;
 

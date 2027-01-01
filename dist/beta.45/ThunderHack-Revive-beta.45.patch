@@ -1,0 +1,855 @@
+diff --git a/gradle.properties b/gradle.properties
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -4,7 +4,7 @@
+ minecraft_version=26.2
+ loader_version=0.20.1
+ 
+-mod_version=1.7.0-beta.44+mc26.2
++mod_version=1.7.0-beta.45+mc26.2
+ maven_group=thunder.hack
+ archives_base_name=thunderhack
+ 
+diff --git a/src/main/java/thunder/hack/features/modules/combat/MaceAura.java b/src/main/java/thunder/hack/features/modules/combat/MaceAura.java
+--- a/src/main/java/thunder/hack/features/modules/combat/MaceAura.java
++++ b/src/main/java/thunder/hack/features/modules/combat/MaceAura.java
+@@ -2,6 +2,8 @@
+ 
+ import meteordevelopment.orbit.EventHandler;
+ import meteordevelopment.orbit.EventPriority;
++import net.minecraft.client.multiplayer.ClientLevel;
++import net.minecraft.client.player.LocalPlayer;
+ import net.minecraft.util.Mth;
+ import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.entity.Entity;
+@@ -51,7 +53,9 @@
+     private LivingEntity pending, lastTarget;
+     private LivingEntity lockedTarget;
+     private LivingEntity aimedTarget;
+-    private int aimedTicks;
++    private int aimedTicks, lastAimTick;
++    private LocalPlayer combatPlayer;
++    private ClientLevel combatLevel;
+     private int lockTick;
+     private int lastHitTick;
+     private boolean struck;
+@@ -128,7 +132,7 @@
+     // Only one aura may own the wings or issue a hit for the same fall.
+     boolean busy() {
+         MaceAura other = other();
+-        return other.flying() || other.isEnabled() && (other.pending != null
++        return other.flying() || other.isEnabled() && other.sameCombatSession() && (other.pending != null
+                 || other.struck && other.lastHitTick == mc.player.tickCount);
+     }
+ 
+@@ -159,12 +163,13 @@
+     }
+ 
+     @Override public void onUpdate() {
++        if (!bindCombatSession()) return;
+         flight.tick();
+         maintainLock();
+     }
+ 
+     public boolean flying() {
+-        return isEnabled() && flight.active();
++        return isEnabled() && sameCombatSession() && flight.active();
+     }
+ 
+     // A cancelled approach keeps its gear until landing, but no longer needs the fall for a hit.
+@@ -194,7 +199,7 @@
+     }
+ 
+     void lock(LivingEntity target) {
+-        if (!lockTarget.getValue() || !valid(target)) return;
++        if (!lockTarget.getValue() || !valid(target) || !bindCombatSession()) return;
+         lockedTarget = target;
+         lockTick = mc.player.tickCount;
+     }
+@@ -218,7 +223,7 @@
+ 
+     // Leave ordinary combat alone unless this fall can produce a smash on its target.
+     public boolean takesPriority(Entity target) {
+-        return flying() || isEnabled() && target instanceof LivingEntity living && ready() && valid(living)
++        return flying() || isEnabled() && sameCombatSession() && target instanceof LivingEntity living && ready() && valid(living)
+                 && maceSlot() >= 0 && (struck || aim(living, reach()) != null);
+     }
+ 
+@@ -246,9 +251,9 @@
+ 
+     @EventHandler(priority = EventPriority.LOW)
+     public void onSync(EventSync event) {
++        if (!bindCombatSession()) return;
+         pending = null;
+         if (lastTarget != null && !recentHit()) lastTarget = null;
+-        if (fullNullCheck()) return;
+         if (!descending() || mc.player.fallDistance == 0) struck = false;
+         if (event.isCancelled() || busy() || struck || !ready() || !flight.canAttack()) return;
+         int slot = maceSlot();
+@@ -292,6 +297,8 @@
+     // The server must see the movement that crossed the smash threshold before receiving the attack.
+     @EventHandler(priority = EventPriority.HIGH)
+     public void onPostSync(EventPostSync event) {
++        // A respawn or dimension change between the pre- and post-sync events invalidates the plan.
++        if (!bindCombatSession()) return;
+         if (!event.isCancelled()) flight.afterSync();
+         LivingEntity target = pending;
+         pending = null;
+@@ -301,11 +308,14 @@
+             aimedTicks = 0;
+             return;
+         }
+-        if (aimedTarget != target) {
++        int tick = mc.player.tickCount;
++        if (aimedTarget != target || (tick != lastAimTick && tick - lastAimTick != 1)) {
+             aimedTarget = target;
+-            aimedTicks = 0;
+-        }
+-        aimedTicks++;
++            aimedTicks = 1;
++        } else if (tick != lastAimTick) {
++            aimedTicks = Math.min(aimTicksRequired(), aimedTicks + 1);
++        }
++        lastAimTick = tick;
+         if (aimedTicks < aimTicksRequired()) return;
+         int slot = maceSlot();
+         if (slot < 0 || !safeAttack(mc.player.getInventory().getItem(slot))) return;
+@@ -335,26 +345,49 @@
+     }
+ 
+     public LivingEntity getTarget() {
+-        if (!isEnabled() || fullNullCheck()) return null;
++        if (!isEnabled() || !sameCombatSession() || fullNullCheck()) return null;
+         if (flying() && flight.target() != null) return flight.target();
+         if (lockTarget.getValue() && lockedTarget != null && valid(lockedTarget)) return lockedTarget;
+         return recentHit() ? lastTarget : null;
+     }
+ 
++    private boolean sameCombatSession() {
++        return mc != null && combatPlayer != null && combatPlayer == mc.player && combatLevel == mc.level;
++    }
++
++    private boolean bindCombatSession() {
++        if (fullNullCheck()) {
++            if (combatPlayer != null) clearCombatSession(false);
++            return false;
++        }
++        if (!sameCombatSession()) {
++            // LocalPlayer is replaced on respawn even when the ClientLevel is reused.
++            // Never restore another player's slots, equipment or rotation.
++            clearCombatSession(false);
++            combatPlayer = mc.player;
++            combatLevel = mc.level;
++        }
++        return true;
++    }
++
++    protected void clearWeaponCooldown() { }
++
++    private void clearCombatSession(boolean restore) {
++        flight.reset(restore && sameCombatSession());
++        pending = lastTarget = lockedTarget = aimedTarget = null;
++        aimedTicks = lastAimTick = lockTick = lastHitTick = 0;
++        struck = false;
++        clearWeaponCooldown();
++        combatPlayer = null;
++        combatLevel = null;
++    }
++
+     @Override public void onDisable() {
+-        flight.reset(true);
+-        pending = lastTarget = lockedTarget = null;
+-        aimedTarget = null;
+-        aimedTicks = 0;
+-        struck = false;
++        clearCombatSession(true);
+     }
+ 
+     @Override public void onLogout() {
+-        flight.reset(false);
+-        pending = lastTarget = lockedTarget = null;
+-        aimedTarget = null;
+-        aimedTicks = 0;
+-        struck = false;
++        clearCombatSession(false);
+     }
+ 
+     @Override public void onUnload() {
+diff --git a/src/main/java/thunder/hack/features/modules/combat/SpearAura.java b/src/main/java/thunder/hack/features/modules/combat/SpearAura.java
+--- a/src/main/java/thunder/hack/features/modules/combat/SpearAura.java
++++ b/src/main/java/thunder/hack/features/modules/combat/SpearAura.java
+@@ -88,13 +88,7 @@
+                 && mc.player.tickCount >= nextStab && mc.player.getAttackStrengthScale(0) >= 0.99f);
+     }
+ 
+-    @Override public void onLogout() {
++    @Override protected void clearWeaponCooldown() {
+         nextStab = 0;
+-        super.onLogout();
+-    }
+-
+-    @Override public void onDisable() {
+-        nextStab = 0;
+-        super.onDisable();
+     }
+ }
+diff --git a/src/main/java/thunder/hack/features/modules/combat/AutoCrystal.java b/src/main/java/thunder/hack/features/modules/combat/AutoCrystal.java
+--- a/src/main/java/thunder/hack/features/modules/combat/AutoCrystal.java
++++ b/src/main/java/thunder/hack/features/modules/combat/AutoCrystal.java
+@@ -346,6 +346,7 @@
+     public void onTick(EventTick e) {
+         if (mc.player == null || mc.level == null) return;
+ 
++        expireRenderHistory(System.currentTimeMillis());
+         crystalManager.update();
+         updateProfile();
+         if (ModuleManager.elytraAuraFlying() || target == null || !target.isAlive() || target.level() != mc.level
+@@ -457,6 +458,10 @@
+     }
+ 
+     public void calcRotations() {
++        if (mc.player == null || mc.level == null) {
++            rotating = rotated = false;
++            return;
++        }
+         if (!rotate.is(Rotation.OFF) && !shouldPause(bestCrystal == null) && (!rotate.getValue().needSeparate() ? (bestPosition != null || bestCrystal != null) : rotationVec != null) && mc.player != null) {
+             if (rotationTicks-- < 0 && rotate.getValue().needSeparate()) {
+                 rotationVec = null;
+@@ -518,10 +523,6 @@
+         }
+ 
+         if (render.getValue()) {
+-            renderPositions.forEach((pos, time) -> {
+-                if (System.currentTimeMillis() - time > 500) renderPositions.remove(pos);
+-            });
+-
+             String dmg = MathUtility.round2(renderDamage) + (rselfDamage.getValue() ? " / " + MathUtility.round2(renderSelfDamage) : "");
+ 
+             if (renderMode.is(Render.Fade)) {
+@@ -786,20 +787,29 @@
+         placeTimer.reset();
+         rotationTicks = 10;
+ 
+-        if (!bhr.getBlockPos().equals(renderPos)) {
+-            renderMultiplier = System.currentTimeMillis();
+-            prevRenderPos = renderPos;
+-            renderPos = bhr.getBlockPos();
+-        }
+-
+         crystalManager.addAwaitingPos(bhr.getBlockPos());
+-
+-        renderPositions.put(bhr.getBlockPos(), System.currentTimeMillis());
++        recordRenderPosition(bhr.getBlockPos(), System.currentTimeMillis());
+ 
+         if (onSpawn) {
+             placedOnSpawn = true;
+             placeSyncTimer.reset();
+         }
++    }
++
++    private void recordRenderPosition(BlockPos pos, long now) {
++        if (!render.getValue()) return;
++        if (!pos.equals(renderPos)) {
++            renderMultiplier = now;
++            prevRenderPos = renderPos;
++            renderPos = pos;
++        }
++        renderPositions.put(pos, now);
++    }
++
++    private void expireRenderHistory(long now) {
++        if (!render.getValue()) renderPositions.clear();
++        else renderPositions.values().removeIf(time -> now - time > 500);
++        if (renderPositions.isEmpty()) renderPos = prevRenderPos = null;
+     }
+ 
+     private void restoreSlot(int slot, Switch mode) {
+@@ -1059,6 +1069,10 @@
+     }
+ 
+     public boolean shouldOverrideMaxSelfDmg(float damage, float selfDamage) {
++        return shouldOverrideMaxSelfDmg(target, damage, selfDamage);
++    }
++
++    boolean shouldOverrideMaxSelfDmg(Player target, float damage, float selfDamage) {
+         if (overrideSelfDamage.getValue().isEnabled() && target != null) {
+             if (mc.player == null || mc.level == null) return false;
+ 
+@@ -1086,6 +1100,10 @@
+     }
+ 
+     public boolean shouldOverrideMinDmg(float damage) {
++        return shouldOverrideMinDmg(target, damage);
++    }
++
++    boolean shouldOverrideMinDmg(Player target, float damage) {
+         if (target == null)
+             return false;
+ 
+diff --git a/src/main/java/thunder/hack/features/modules/combat/AutoCrystalBase.java b/src/main/java/thunder/hack/features/modules/combat/AutoCrystalBase.java
+--- a/src/main/java/thunder/hack/features/modules/combat/AutoCrystalBase.java
++++ b/src/main/java/thunder/hack/features/modules/combat/AutoCrystalBase.java
+@@ -1,8 +1,9 @@
+ package thunder.hack.features.modules.combat;
+ 
+-import com.google.common.collect.Lists;
+ import meteordevelopment.orbit.EventHandler;
+ import net.minecraft.ChatFormatting;
++import net.minecraft.client.multiplayer.ClientLevel;
++import net.minecraft.client.player.LocalPlayer;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+ import net.minecraft.world.InteractionHand;
+@@ -55,6 +56,8 @@
+     private final Setting<Integer> renderLineWidth = new Setting<>("RenderLineWidth", 2, 1, 5).addToGroup(render);
+ 
+     private Player target;
++    private LocalPlayer planPlayer;
++    private ClientLevel planLevel;
+     private ObbyData bestData;
+     private final Timer placeTimer = new Timer();
+     private final Timer calcTimer = new Timer();
+@@ -63,33 +66,55 @@
+         super("AutoCrystalBase", Category.COMBAT);
+     }
+ 
++    private void clearPlan() {
++        target = null;
++        bestData = null;
++        planPlayer = null;
++        planLevel = null;
++    }
++
++    @Override public void onDisable() { clearPlan(); }
++    @Override public void onLogout() { clearPlan(); }
++
++    private boolean eligible(Player player) {
++        return mc.player != null && mc.level != null && player != null && player != mc.player
++                && player.level() == mc.level && player.isAlive() && !player.isRemoved()
++                && !player.isSpectator() && !player.isCreative() && !player.isInvulnerable()
++                && !Managers.FRIEND.isFriend(player) && mc.player.distanceToSqr(player) < 225;
++    }
++
+     @EventHandler
+     public void onTick(EventTick e) {
+-        if (mc.player == null || mc.level == null) return;
+-
+-        if (!InventoryUtility.findBlockInHotBar(Blocks.OBSIDIAN).found() && disableNoObby.getValue()) {
+-            disable(isRu() ? "Нет обсидиана!" : "No obsidian!");
++        if (fullNullCheck() || !mc.player.isAlive()) { clearPlan(); return; }
++        if (planPlayer != mc.player || planLevel != mc.level) {
++            clearPlan();
++            planPlayer = mc.player;
++            planLevel = mc.level;
++        }
++        if (!InventoryUtility.findBlockInHotBar(Blocks.OBSIDIAN).found()) {
++            clearPlan();
++            if (disableNoObby.getValue()) disable(isRu() ? "Нет обсидиана!" : "No obsidian!");
+             return;
+         }
+-
+-        switch (targetLogic.getValue()) {
+-            case HP -> target = Managers.COMBAT.getTargetByHealth(15);
+-            case Distance -> target = Managers.COMBAT.getNearestTarget(15);
+-            case FOV -> target = Managers.COMBAT.getTargetByFOV(15);
+-        }
+-
+-        if (target != null && (target.isDeadOrDying() || target.getHealth() < 0)) {
+-            target = null;
++        if (!ModuleManager.autoCrystal.isEnabled() || ModuleManager.elytraAuraFlying()) {
++            clearPlan();
+             return;
+         }
+-
+-        if (calcTimer.every(calcDelay.getValue()))
+-            mc.execute(() -> calcPosition(range.getValue(), mc.player.position()));
++        Player next = switch (targetLogic.getValue()) {
++            case HP -> Managers.COMBAT.getTargetByHealth(15, this::eligible);
++            case Distance -> Managers.COMBAT.getNearestTarget(15, this::eligible);
++            case FOV -> Managers.COMBAT.getTargetByFOV(15, this::eligible);
++        };
++        if (next != target) bestData = null;
++        target = next;
++        // EventTick is dispatched synchronously by Minecraft.tick on the client thread.
++        if (target != null && calcTimer.every(calcDelay.getValue()))
++            calcPosition(range.getValue(), mc.player.position());
+     }
+ 
+     @EventHandler
+     public void onSync(EventSync e) {
+-        if (rotate.getValue() && bestData != null && isWorth()) {
++        if (!e.isCancelled() && rotate.getValue() && isWorth()) {
+             float[] angle = InteractionUtility.calculateAngle(bestData.bhr().getLocation());
+             mc.player.setYRot(angle[0]);
+             mc.player.setXRot(angle[1]);
+@@ -98,14 +123,29 @@
+ 
+     @EventHandler
+     public void onPostSync(EventPostSync e) {
++        if (e.isCancelled() || !isWorth() || mc.gameMode == null || mc.player.containerMenu != mc.player.inventoryMenu
++                || !mc.player.inventoryMenu.getCarried().isEmpty() || !placeTimer.every(placeDelay.getValue())) return;
++        ObbyData plan = bestData;
++        bestData = null; // consume the snapshot even if a block, friend or target moved
+         SearchInvResult obbyResult = InventoryUtility.findBlockInHotBar(Blocks.OBSIDIAN);
+-        if (placeTimer.every(placeDelay.getValue()) && bestData != null && obbyResult.found() && isWorth()) {
+-            InventoryUtility.saveSlot();
++        if (!obbyResult.found() || !mc.level.isEmptyBlock(plan.position())) return;
++        BlockHitResult hit = InteractionUtility.getPlaceResult(plan.position(), interact.getValue(), false);
++        if (hit == null || !hit.getBlockPos().equals(plan.bhr().getBlockPos())
++                || hit.getDirection() != plan.bhr().getDirection()) return;
++        AutoCrystal.PlaceData live = getPlaceData(plan.position(), target);
++        if (live == null || !ModuleManager.autoCrystal.isSafe(live.damage(), live.selfDamage(), live.overrideDamage())
++                || !meetsMinimum(live.damage()) || !improves(live.damage())
++                || !mc.player.isWithinBlockInteractionRange(hit.getBlockPos(), 0)) return;
++
++        var player = mc.player;
++        int previous = player.getInventory().getSelectedSlot();
++        try {
+             obbyResult.switchTo();
+-            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, bestData.bhr());
++            if (!player.getMainHandItem().is(Blocks.OBSIDIAN.asItem())
++                    || !mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit).consumesAction()) return;
+             sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+             if (render.getValue().isEnabled())
+-                BlockAnimationUtility.renderBlock(bestData.position(),
++                BlockAnimationUtility.renderBlock(plan.position(),
+                         renderLineColor.getValue().getColorObject(),
+                         renderLineWidth.getValue(),
+                         renderFillColor.getValue().getColorObject(),
+@@ -116,26 +156,35 @@
+             if (notification.getValue()) {
+                 String content;
+                 if (isRu())
+-                    content = "Ставлю на" + ChatFormatting.GRAY + " X:" + bestData.position().getX() + " Y:" + bestData.position().getY() + " Z:" + bestData.position().getZ() + ChatFormatting.WHITE + " урон возрастет на " + ChatFormatting.RED + MathUtility.round2(bestData.damage - ModuleManager.autoCrystal.renderDamage);
++                    content = "Ставлю на" + ChatFormatting.GRAY + " X:" + plan.position().getX() + " Y:" + plan.position().getY() + " Z:" + plan.position().getZ() + ChatFormatting.WHITE + " урон возрастет на " + ChatFormatting.RED + MathUtility.round2(live.damage() - ModuleManager.autoCrystal.renderDamage);
+                 else
+-                    content = "Placing obby on" + ChatFormatting.GRAY + " X:" + bestData.position().getX() + " Y:" + bestData.position().getY() + " Z:" + bestData.position().getZ() + ChatFormatting.WHITE + " damage will increase by " + ChatFormatting.RED + MathUtility.round2(bestData.damage - ModuleManager.autoCrystal.renderDamage);
++                    content = "Placing obby on" + ChatFormatting.GRAY + " X:" + plan.position().getX() + " Y:" + plan.position().getY() + " Z:" + plan.position().getZ() + ChatFormatting.WHITE + " damage will increase by " + ChatFormatting.RED + MathUtility.round2(live.damage() - ModuleManager.autoCrystal.renderDamage);
+                 Managers.NOTIFICATION.publicity("AutoCrystalBase", content, 2, Notification.Type.INFO);
+             }
+ 
+-            InventoryUtility.returnSlot();
+-        }
++        } finally {
++            if (mc.player == player && mc.gameMode != null && player.getInventory().getSelectedSlot() == obbyResult.slot()
++                    && previous != obbyResult.slot()) InventoryUtility.switchTo(previous);
++        }
++    }
++
++    private boolean improves(float damage) {
++        return ModuleManager.autoCrystal.renderDamage + minDamageDelta.getValue() < damage;
++    }
++
++    private boolean meetsMinimum(float damage) {
++        return ModuleManager.autoCrystal.shouldOverrideMinDmg(target, damage) || damage >= ModuleManager.autoCrystal.minDamage.getValue();
+     }
+ 
+     public boolean isWorth() {
+-        return ModuleManager.autoCrystal.isEnabled()
+-                && bestData != null
+-                && (ModuleManager.autoCrystal.renderDamage + minDamageDelta.getValue()) < bestData.damage;
++        return isEnabled() && !fullNullCheck() && mc.player.isAlive()
++                && planPlayer == mc.player && planLevel == mc.level
++                && ModuleManager.autoCrystal.isEnabled() && !ModuleManager.elytraAuraFlying()
++                && bestData != null && eligible(target) && improves(bestData.damage);
+     }
+ 
+     public void calcPosition(float range, Vec3 center) {
+-        if (mc.player == null || mc.level == null) return;
+-
+-        if (target == null) {
++        if (!eligible(target)) {
+             bestData = null;
+             return;
+         }
+@@ -174,7 +223,7 @@
+         float bestVal = 0f;
+ 
+         for (ObbyData data : clearedList) {
+-            if ((ModuleManager.autoCrystal.shouldOverrideMinDmg(data.damage) || data.damage > ModuleManager.autoCrystal.minDamage.getValue())) {
++            if (meetsMinimum(data.damage)) {
+                 if (bestData != null && Math.abs(bestData.damage - data.damage) < 1f) {
+                     if (bestData.selfDamage >= data.selfDamage) {
+                         bestData = data;
+@@ -204,21 +253,18 @@
+ 
+         float damage = target == null ? 10f : ExplosionUtility.getDamageOfGhostBlock(crystalVec, target, bp);
+         float selfDamage = ExplosionUtility.getDamageOfGhostBlock(crystalVec, mc.player, bp);
+-        boolean overrideDamage = ModuleManager.autoCrystal.shouldOverrideMaxSelfDmg(damage, selfDamage);
+-
++        boolean overrideDamage = ModuleManager.autoCrystal.shouldOverrideMaxSelfDmg(target, damage, selfDamage);
++
++        if (damage < 1.5f || selfDamage > ModuleManager.autoCrystal.maxSelfDamage.getValue() && !overrideDamage) return null;
+         if (ModuleManager.autoCrystal.protectFriends.getValue()) {
+-            List<Player> players = Lists.newArrayList(mc.level.players());
+-            for (Player pl : players) {
+-                if (!Managers.FRIEND.isFriend(pl)) continue;
+-                float fdamage = ExplosionUtility.getDamageOfGhostBlock(crystalVec, target, bp);
+-                if (fdamage > selfDamage) {
+-                    selfDamage = fdamage;
+-                }
+-            }
+-        }
+-
+-        if (damage < 1.5f) return null;
+-        if (selfDamage > ModuleManager.autoCrystal.maxSelfDamage.getValue() && !overrideDamage) return null;
++            for (Player friend : mc.level.players()) {
++                if (!friend.isAlive() || friend.isSpectator() || !Managers.FRIEND.isFriend(friend)) continue;
++                float friendDamage = ExplosionUtility.getDamageOfGhostBlock(crystalVec, friend, bp);
++                // A personal override never authorizes sacrificing a friend.
++                if (friendDamage > ModuleManager.autoCrystal.maxSelfDamage.getValue()
++                        || friendDamage + 0.5f >= friend.getHealth() + friend.getAbsorptionAmount()) return null;
++            }
++        }
+ 
+         BlockHitResult interactResult = ModuleManager.autoCrystal.getInteractResult(bp, crystalVec);
+         if (interactResult == null) return null;
+diff --git a/tools/visual-test/SpearAuraAudit.java b/tools/visual-test/SpearAuraAudit.java
+--- a/tools/visual-test/SpearAuraAudit.java
++++ b/tools/visual-test/SpearAuraAudit.java
+@@ -98,6 +98,76 @@
+             });
+         }
+         elytra(test, command);
++        sessionRegression(test, command);
++    }
++
++    // Exercise the same sync/post-sync hooks used by the local client. Extra sync
++    // callbacks in one tick must not count as two independent ticks of aiming.
++    private static void sessionRegression(ClientGameTestContext test, Consumer<String> command) {
++        var aura = ModuleManager.spearAura;
++        command.accept("fill -5 196 -5 5 196 6 stone");
++        command.accept("tp @a 0.5 197 0.5 0 0");
++        command.accept("gamemode survival @a");
++        command.accept("clear @a");
++        command.accept("item replace entity @a hotbar.0 with minecraft:diamond_spear");
++        command.accept("summon minecraft:husk 0.5 197 3.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b}");
++        test.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
++        test.waitTicks(45);
++        var oldPlayer = test.computeOnClient(mc -> mc.player);
++        var stabs = new AtomicInteger();
++        var outgoing = new ConsumerListener<PacketEvent.SendPost>(PacketEvent.SendPost.class, event -> {
++            if (event.getPacket() instanceof ServerboundPlayerActionPacket pkt &&
++                    pkt.getAction() == ServerboundPlayerActionPacket.Action.STAB) stabs.incrementAndGet();
++        });
++        try {
++            test.runOnClient(mc -> {
++                if (aura.isEnabled()) aura.disable();
++                aura.mode.setValue(MaceAura.Mode.Normal);
++                aura.mobs.setValue(true);
++                aura.groundStab.setValue(true);
++                aura.enable();
++                ThunderHack.EVENT_BUS.subscribe(outgoing);
++                int tick = mc.player.tickCount;
++                for (int i = 0; i < 2; i++) {
++                    aura.onSync(new thunder.hack.events.impl.EventSync(mc.player.getYRot(), mc.player.getXRot()));
++                    check(aura.getTarget() != null, "duplicate-sync target fixture");
++                    aura.onPostSync(new thunder.hack.events.impl.EventPostSync());
++                }
++                check(stabs.get() == 0 && tick == mc.player.tickCount, "duplicate sync consumed an aim tick");
++            });
++            test.waitTicks(5);
++            test.runOnClient(mc -> {
++                check(stabs.get() == 1, "next distinct tick did not produce exactly one stab");
++                // Model an ordinary cooldown set after hours of uptime without
++                // advancing or modifying the running client or server clock.
++                try {
++                    var timer = aura.getClass().getDeclaredField("nextStab");
++                    timer.setAccessible(true);
++                    timer.setInt(aura, 240_020);
++                } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
++            });
++            command.accept("kill @a");
++            test.waitFor(mc -> mc.player != null && (mc.player != oldPlayer || !mc.player.isAlive()));
++            test.runOnClient(mc -> { if (mc.player == oldPlayer) mc.player.respawn(); });
++            test.waitFor(mc -> mc.player != null && mc.player != oldPlayer && mc.player.isAlive() && mc.gui.screen() == null);
++            test.waitTicks(2);
++            test.runOnClient(mc -> {
++                check(aura.isEnabled(), "respawn unexpectedly disabled module");
++                try {
++                    var timer = aura.getClass().getDeclaredField("nextStab");
++                    timer.setAccessible(true);
++                    check(timer.getInt(aura) == 0, "old player cooldown survived respawn");
++                } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
++                check(!aura.flying() && aura.getTarget() == null, "old flight or target survived respawn");
++            });
++            System.out.println("REVIVE_VISUAL_TEST spear duplicate sync and respawn session PASSED");
++        } finally {
++            test.runOnClient(mc -> {
++                ThunderHack.EVENT_BUS.unsubscribe(outgoing);
++                if (aura.isEnabled()) aura.disable();
++                aura.groundStab.setValue(false);
++            });
++        }
+     }
+ 
+     private static void elytra(ClientGameTestContext test, Consumer<String> command) {
+diff --git a/tools/visual-test/CrystalStateAudit.java b/tools/visual-test/CrystalStateAudit.java
+new file mode 100644
+--- /dev/null
++++ b/tools/visual-test/CrystalStateAudit.java
+@@ -0,0 +1,152 @@
++package smoke;
++
++import com.mojang.authlib.GameProfile;
++import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
++import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
++import net.minecraft.client.player.RemotePlayer;
++import net.minecraft.core.BlockPos;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.item.Items;
++import thunder.hack.core.Managers;
++import thunder.hack.events.impl.EventPostSync;
++import thunder.hack.events.impl.EventTick;
++import thunder.hack.features.modules.Module;
++import thunder.hack.features.modules.combat.AutoCrystal;
++import thunder.hack.gui.mainmenu.MainMenuScreen;
++import thunder.hack.setting.Setting;
++
++import java.lang.reflect.Method;
++import java.util.Map;
++import java.util.UUID;
++import java.util.function.Consumer;
++
++import static thunder.hack.core.manager.client.ModuleManager.autoCrystal;
++import static thunder.hack.core.manager.client.ModuleManager.autoCrystalBase;
++
++/** Run as a fabric-client-gametest entrypoint or call run in a disposable local world. */
++public final class CrystalStateAudit implements FabricClientGameTest {
++    private static void check(boolean ok, String message) {
++        if (!ok) throw new AssertionError(message);
++    }
++
++    @SuppressWarnings("unchecked")
++    private static <T> Setting<T> setting(Module module, String name) {
++        return (Setting<T>) java.util.Objects.requireNonNull(module.getSettingByName(name), name);
++    }
++
++    @Override public void runTest(ClientGameTestContext test) {
++        test.waitForScreen(MainMenuScreen.class);
++        test.runOnClient(mc -> {
++            check(mc.player == null, "expected title screen");
++            autoCrystal.calcRotations();
++        });
++        try (var world = test.worldBuilder().create()) {
++            test.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null);
++            run(test, world.getServer()::runCommand);
++        }
++    }
++
++    public static void run(ClientGameTestContext test, Consumer<String> command) {
++        command.accept("difficulty normal");
++        command.accept("gamemode survival @a");
++        command.accept("fill -6 99 -6 10 99 8 stone");
++        command.accept("fill -6 100 -6 10 109 8 air");
++        command.accept("tp @a 0.5 100 0.5 -90 25");
++        command.accept("effect give @a minecraft:resistance 60 4 true");
++        command.accept("clear @a");
++        command.accept("item replace entity @a hotbar.0 with minecraft:stick");
++        command.accept("item replace entity @a hotbar.7 with minecraft:obsidian 4");
++        test.waitTicks(25);
++        test.runOnClient(mc -> {
++            check(!autoCrystal.isEnabled() && !autoCrystalBase.isEnabled(), "fixture needs disabled modules");
++            var enemy = new RemotePlayer(mc.level, new GameProfile(UUID.randomUUID(), "CSEnemy"));
++            var ally = new RemotePlayer(mc.level, new GameProfile(UUID.randomUUID(), "CSFriend"));
++            enemy.setId(-31841);
++            ally.setId(-31842);
++            enemy.setPos(5.5, 100, 0.5);
++            ally.setPos(32.5, 100, 0.5);
++            mc.level.addEntity(enemy);
++            mc.level.addEntity(ally);
++            var delay = CrystalStateAudit.<Integer>setting(autoCrystalBase, "CalcDelay");
++            int prevDelay = delay.getValue();
++            boolean prevProtect = autoCrystal.protectFriends.getValue();
++            try {
++                mc.player.getInventory().setSelectedSlot(0);
++                Managers.FRIEND.addFriend("CSFriend");
++                autoCrystal.enable();
++                autoCrystalBase.enable();
++                delay.setValue(0);
++                BlockPos ghost = new BlockPos(3, 100, 0);
++                autoCrystal.protectFriends.setValue(false);
++                var baseline = autoCrystalBase.getPlaceData(ghost, enemy);
++                check(baseline != null && baseline.damage() > autoCrystal.maxSelfDamage.getValue(), "invalid ghost fixture");
++                autoCrystal.protectFriends.setValue(true);
++                check(autoCrystalBase.getPlaceData(ghost, enemy) != null, "far friend incorrectly inherited enemy damage");
++                ally.setPos(3.5, 100, 3.5);
++                check(autoCrystalBase.getPlaceData(ghost, enemy) == null, "near friend not protected");
++                ally.setPos(32.5, 100, 0.5);
++                autoCrystalBase.onTick(new EventTick());
++                check(autoCrystalBase.isWorth(), "expected valid base plan");
++                var cancelled = new EventPostSync();
++                cancelled.cancel();
++                autoCrystalBase.onPostSync(cancelled);
++                check(autoCrystalBase.isWorth() && mc.player.getInventory().getItem(7).getCount() == 4, "cancelled event consumed plan or inventory");
++                enemy.setPos(40.5, 100, 0.5);
++                check(!autoCrystalBase.isWorth(), "out-of-range target retained");
++                autoCrystalBase.onPostSync(new EventPostSync());
++                check(mc.player.getInventory().getItem(7).getCount() == 4 && mc.player.getMainHandItem().is(Items.STICK),
++                        "stale plan modified inventory");
++                enemy.setPos(5.5, 100, 0.5);
++                autoCrystalBase.onTick(new EventTick());
++                check(autoCrystalBase.isWorth(), "replacement plan not computed");
++                autoCrystalBase.disable();
++                autoCrystalBase.enable();
++                check(!autoCrystalBase.isWorth(), "plan survived toggle");
++                autoCrystalBase.onTick(new EventTick());
++                check(autoCrystalBase.isWorth(), "expected plan before logout");
++                autoCrystalBase.onLogout();
++                check(!autoCrystalBase.isWorth(), "plan survived logout");
++                renderHistory();
++                System.out.println("REVIVE_VISUAL_TEST CrystalStateAudit PASS: ghost friends, stale target, toggle/logout, render TTL");
++            } finally {
++                if (autoCrystalBase.isEnabled()) autoCrystalBase.disable();
++                if (autoCrystal.isEnabled()) autoCrystal.disable();
++                delay.setValue(prevDelay);
++                autoCrystal.protectFriends.setValue(prevProtect);
++                Managers.FRIEND.removeFriend("CSFriend");
++                mc.level.removeEntity(enemy.getId(), Entity.RemovalReason.DISCARDED);
++                mc.level.removeEntity(ally.getId(), Entity.RemovalReason.DISCARDED);
++            }
++        });
++    }
++
++    private static void renderHistory() {
++        var flag = CrystalStateAudit.<Boolean>setting(autoCrystal, "Render");
++        boolean before = flag.getValue();
++        try {
++            Method record = AutoCrystal.class.getDeclaredMethod("recordRenderPosition", BlockPos.class, long.class);
++            Method expire = AutoCrystal.class.getDeclaredMethod("expireRenderHistory", long.class);
++            var points = AutoCrystal.class.getDeclaredField("renderPositions");
++            record.setAccessible(true);
++            expire.setAccessible(true);
++            points.setAccessible(true);
++            Map<?, ?> map = (Map<?, ?>) points.get(autoCrystal);
++            flag.setValue(false);
++            expire.invoke(autoCrystal, 1000L);
++            for (int i = 0; i < 32; ++i) record.invoke(autoCrystal, new BlockPos(i, 100, 0), 1000L);
++            check(map.isEmpty(), "disabled renderer retained positions");
++            flag.setValue(true);
++            record.invoke(autoCrystal, BlockPos.ZERO, 1200L);
++            record.invoke(autoCrystal, BlockPos.ZERO.above(), 1400L);
++            expire.invoke(autoCrystal, 1701L);
++            check(map.size() == 1 && map.containsKey(BlockPos.ZERO.above()), "incorrect render TTL");
++            flag.setValue(false);
++            expire.invoke(autoCrystal, 1702L);
++            check(map.isEmpty(), "render trail survived hiding");
++        } catch (ReflectiveOperationException e) {
++            throw new AssertionError(e);
++        } finally {
++            flag.setValue(before);
++        }
++    }
++}
+diff --git a/tools/visual-test/CombatRegressionAudit.java b/tools/visual-test/CombatRegressionAudit.java
+new file mode 100644
+--- /dev/null
++++ b/tools/visual-test/CombatRegressionAudit.java
+@@ -0,0 +1,53 @@
++package smoke;
++
++import java.util.Arrays;
++import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
++import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
++import thunder.hack.core.manager.client.ModuleManager;
++import thunder.hack.gui.mainmenu.MainMenuScreen;
++
++public final class CombatRegressionAudit implements FabricClientGameTest {
++    @Override public void runTest(ClientGameTestContext test) {
++        test.waitForScreen(MainMenuScreen.class);
++        test.runOnClient(mc -> ModuleManager.autoCrystal.calcRotations());
++        try (var world = test.worldBuilder().create()) {
++            test.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null);
++            var server = world.getServer();
++            int oldMode = test.computeOnClient(mc -> Arrays.asList(ModuleManager.noFall.mode.getModes()).indexOf(ModuleManager.noFall.mode.currentEnumName()));
++            test.runOnClient(mc -> {
++                var mode = ModuleManager.noFall.mode;
++                mode.setEnumByNumber(Arrays.asList(mode.getModes()).indexOf("Items"));
++                ModuleManager.noFall.enable();
++                ModuleManager.strafe.enable();
++            });
++            try {
++                MaceAuraAudit.run(test, server::runCommand);
++                System.out.println("REVIVE_COMBAT_REGRESSION MaceAura PASS");
++                SpearAuraAudit.run(test, server::runCommand);
++                System.out.println("REVIVE_COMBAT_REGRESSION SpearAura PASS");
++                CombatAudit.run(test, server::runCommand);
++                System.out.println("REVIVE_COMBAT_REGRESSION AutoCrystal PASS");
++            } finally {
++                test.runOnClient(mc -> {
++                    ModuleManager.strafe.disable();
++                    ModuleManager.noFall.disable();
++                    ModuleManager.noFall.mode.setEnumByNumber(oldMode);
++                });
++            }
++            CrystalStateAudit.run(test, server::runCommand);
++        }
++        // Fabric's runner requires the vanilla TitleScreen, while the mod normally
++        // redirects it into its own main menu. Mirror FeatureAudit's cleanup.
++        test.runOnClient(mc -> {
++            var menu = MainMenuScreen.getInstance();
++            menu.confirm = true;
++            try {
++                mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
++            } finally {
++                menu.confirm = true;
++            }
++        });
++        test.waitForScreen(net.minecraft.client.gui.screens.TitleScreen.class);
++        System.out.println("REVIVE_COMBAT_REGRESSION PASS");
++    }
++}
+diff --git a/tools/visual-test/FeatureAudit.java b/tools/visual-test/FeatureAudit.java
+--- a/tools/visual-test/FeatureAudit.java
++++ b/tools/visual-test/FeatureAudit.java
+@@ -417,6 +417,7 @@
+                     ModuleManager.noFall.mode.setEnumByNumber(oldNoFallMode);
+                 });
+             }
++            CrystalStateAudit.run(test, server::runCommand);
+             AuraAudit.run(test, server::runCommand);
+             mark("Aura wall, axe damage, slot restore and target handoff passed");
+             NoFallAudit.run(test, server);
+diff --git a/tools/visual-test/run b/tools/visual-test/run
+--- a/tools/visual-test/run
++++ b/tools/visual-test/run
+@@ -5,8 +5,14 @@
+ echo "Test instance: $REVIVE_SMOKE_DIR"
+ mkdir -p "$REVIVE_SMOKE_DIR/classes" "$REVIVE_SMOKE_DIR/run/mods"
+ for mod in "$@"; do cp -- "$mod" "$REVIVE_SMOKE_DIR/run/mods/"; done
+-./gradlew --max-workers=2 classes writeCompileClasspath
+-cp tools/visual-test/fabric.mod.json "$REVIVE_SMOKE_DIR/classes/"
+-javac --release 25 -proc:none -cp "build/classes/java/main:$(cat build/compile.cp)" -d "$REVIVE_SMOKE_DIR/classes" tools/visual-test/FeatureAudit.java tools/visual-test/MapArtAudit.java tools/visual-test/MaceAuraAudit.java tools/visual-test/SpearAuraAudit.java tools/visual-test/CombatAudit.java tools/visual-test/AuraAudit.java tools/visual-test/NoFallAudit.java tools/visual-test/StandaloneAudit.java
++gradle_args=(--max-workers=2)
++if [[ ${REVIVE_OFFLINE:-0} == 1 ]]; then gradle_args+=(--offline); fi
++./gradlew "${gradle_args[@]}" classes writeCompileClasspath
++if [[ ${REVIVE_COMBAT_ONLY:-0} == 1 ]]; then
++    sed 's/smoke.FeatureAudit/smoke.CombatRegressionAudit/' tools/visual-test/fabric.mod.json > "$REVIVE_SMOKE_DIR/classes/fabric.mod.json"
++else
++    cp tools/visual-test/fabric.mod.json "$REVIVE_SMOKE_DIR/classes/"
++fi
++javac --release 25 -proc:none -cp "build/classes/java/main:$(cat build/compile.cp)" -d "$REVIVE_SMOKE_DIR/classes" tools/visual-test/FeatureAudit.java tools/visual-test/MapArtAudit.java tools/visual-test/MaceAuraAudit.java tools/visual-test/SpearAuraAudit.java tools/visual-test/CombatAudit.java tools/visual-test/CrystalStateAudit.java tools/visual-test/CombatRegressionAudit.java tools/visual-test/AuraAudit.java tools/visual-test/NoFallAudit.java tools/visual-test/StandaloneAudit.java
+ jar cf "$REVIVE_SMOKE_DIR/smoke.jar" -C "$REVIVE_SMOKE_DIR/classes" .
+-./gradlew --max-workers=2 -I tools/visual-test/init.gradle runClient -x compileJava -x processResources
++./gradlew "${gradle_args[@]}" -I tools/visual-test/init.gradle runClient -x compileJava -x processResources
+diff --git a/PORT_STATUS.md b/PORT_STATUS.md
+--- a/PORT_STATUS.md
++++ b/PORT_STATUS.md
+@@ -1,6 +1,17 @@
+ # ThunderHack-Recode для Fabric 26.2
+ 
+ 20 декабря 2026 года. Неофициальная бета на основе Pan4ur/ThunderHack-Recode, ревизия 49c76bc для Minecraft 1.21. Для запуска нужны Minecraft Java 26.2, Java 25, Fabric Loader 0.20.1 и Fabric API 0.161.1+26.2. В мире клавиша ClickGUI — P.
++
++## 1.7.0-beta.45 — устойчивость MaceAura, SpearAura и AutoCrystal
++
++- MaceAura и SpearAura сбрасывают состояние полёта, цели и задержки при смене игрока или мира. Смена игрока больше не восстанавливает экипировку из предыдущей сессии.
++- SpearAura: повторные события Sync в пределах одного игрового тика не засчитываются как разные тики наведения; задержка GroundStab сбрасывается при респавне.
++- AutoCrystal: запись точек отрисовки пропускается при выключенном Render, старые точки удаляются на тике. Расчёт поворота безопасно прекращается без игрока или мира.
++- AutoCrystalBase: защита друзей использует урон по каждому другу, без личных исключений. План очищается после смены игрока, мира, цели или отключения; перед действием повторно проверяются доступность блока, состояние цели, друзья, инвентарь и отмена события. Слот восстанавливается в finally.
++
++Сборка Gradle офлайн и проверка JAR пройдены: 235 зарегистрированных классов модулей присутствуют. Повторный локальный Fabric Client GameTest в одноразовом мире завершён успешно: MaceAura, SpearAura (включая респавн и два sync в одном тике), AutoCrystal (защита друзей и взрыв), AutoCrystalBase (неверный урон другу, устаревшие планы, отмена, отключение, выход), очистка истории отрисовки. Тест не проверял работающий 6b6t или совместимость со всеми серверными конфигурациями.
++
++Повторить целевой тест локально: `REVIVE_COMBAT_ONLY=1 REVIVE_OFFLINE=1 tools/visual-test/run`.
+ 
+ ## 1.7.0-beta.44 — четыре встроенных модуля
+ 

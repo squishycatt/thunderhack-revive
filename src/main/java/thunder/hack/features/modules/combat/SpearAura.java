@@ -88,13 +88,7 @@ public final class SpearAura extends MaceAura {
                 && mc.player.tickCount >= nextStab && mc.player.getAttackStrengthScale(0) >= 0.99f);
     }
 
-    @Override public void onLogout() {
+    @Override protected void clearWeaponCooldown() {
         nextStab = 0;
-        super.onLogout();
-    }
-
-    @Override public void onDisable() {
-        nextStab = 0;
-        super.onDisable();
     }
 }

@@ -1,0 +1,457 @@
+diff --git a/gradle.properties b/gradle.properties
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -4,7 +4,7 @@
+ minecraft_version=26.2
+ loader_version=0.20.1
+ 
+-mod_version=1.7.0-beta.45+mc26.2
++mod_version=1.7.0-beta.46+mc26.2
+ maven_group=thunder.hack
+ archives_base_name=thunderhack
+ 
+diff --git a/PORT_STATUS.md b/PORT_STATUS.md
+--- a/PORT_STATUS.md
++++ b/PORT_STATUS.md
+@@ -1,6 +1,13 @@
+ # ThunderHack-Recode для Fabric 26.2
+ 
+ 20 декабря 2026 года. Неофициальная бета на основе Pan4ur/ThunderHack-Recode, ревизия 49c76bc для Minecraft 1.21. Для запуска нужны Minecraft Java 26.2, Java 25, Fabric Loader 0.20.1 и Fabric API 0.161.1+26.2. В мире клавиша ClickGUI — P.
++
++## 1.7.0-beta.46 — ElytraTarget: самостоятельный полёт и обычная атака
++
++- `AutoTakeoff`, `AutoAttack`, `AutoWeapon`: при включении ElytraTarget выбирает ближайшую допустимую цель, фиксирует её и при необходимости выбирает меч или топор из хотбара. Для взлёта нужны надетые элитры и обычные ракеты, `AutoFirework` должен быть включён.
++- Встроенная атака использует обычное действие Minecraft, проверяет дальность, видимость и перезарядку. Не нужен отдельный Aura. `AutoAttack=false` возвращает режим сопровождения без встроенных ударов; `AutoTakeoff=false` отключает самостоятельный взлёт. При включённых MaceAura/SpearAura во время их полёта ElytraTarget уступает управление; внешний Elytra+/Recast не используется для самостоятельного взлёта.
++- Фильтры игроков, друзей и союзников сохранены. Фиксация цели не сбрасывается только из-за поворота камеры или краткого hurtTime. При смене мира/игрока, открытии интерфейса, приседании или отключении состояние очищается, исходный слот возвращается, если его не изменил сам игрок.
++- В локальном мире Fabric 26.2 подтверждены выбор ближайшего кадавра, сохранение цели после появления более близкого моба, самостоятельный взлёт с земли, расход одной ракеты, добивание кадавра с 5 HP и возврат прежнего слота. Повторный локальный прогон MaceAura, SpearAura, AutoCrystal и AutoCrystalBase тоже завершился успешно. Это не гарантия убийства противника с бронёй или работы на 6b6t. Повторить: `REVIVE_ELYTRA_ONLY=1 REVIVE_OFFLINE=1 tools/visual-test/run`.
+ 
+ ## 1.7.0-beta.45 — устойчивость MaceAura, SpearAura и AutoCrystal
+ 
+diff --git a/src/main/java/thunder/hack/features/modules/combat/ElytraTarget.java b/src/main/java/thunder/hack/features/modules/combat/ElytraTarget.java
+--- a/src/main/java/thunder/hack/features/modules/combat/ElytraTarget.java
++++ b/src/main/java/thunder/hack/features/modules/combat/ElytraTarget.java
+@@ -2,6 +2,11 @@
+ 
+ import meteordevelopment.orbit.EventHandler;
+ import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
++import net.minecraft.client.multiplayer.ClientLevel;
++import net.minecraft.client.player.LocalPlayer;
++import net.minecraft.tags.ItemTags;
++import net.minecraft.world.item.AxeItem;
++import net.minecraft.world.item.ItemStack;
+ import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+ import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+ import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+@@ -52,6 +57,9 @@
+ 
+     public final Setting<Boolean> safe = new Setting<>("Safe", true);
+     public final Setting<Boolean> alwaysGlide = new Setting<>("AlwaysGlide", false);
++    public final Setting<Boolean> autoTakeoff = new Setting<>("AutoTakeoff", true);
++    public final Setting<Boolean> autoAttack = new Setting<>("AutoAttack", true);
++    public final Setting<Boolean> autoWeapon = new Setting<>("AutoWeapon", true, v -> autoAttack.getValue());
+ 
+     public final Setting<Boolean> autoFirework = new Setting<>("AutoFirework", true);
+     public final Setting<FireworkMode> fireworkMode = new Setting<>("FireworkMode", FireworkMode.Normal, v -> autoFirework.getValue());
+@@ -71,6 +79,12 @@
+     private int rocketSlot = -1;
+     private int restoreSlot = -1;
+     private int restoreTicks;
++    private LocalPlayer combatPlayer;
++    private ClientLevel combatLevel;
++    private int takeoffTicks, takeoffCooldown, lastAttackTick = -1;
++    private boolean launchBoost;
++    private int weaponSlot = -1, weaponRestoreSlot = -1;
++    private boolean manualWeaponOverride;
+ 
+     @Override
+     public void onEnable() {
+@@ -79,6 +93,12 @@
+         restoreSlot = -1;
+         restoreTicks = 0;
+         fireworkTicks = fireworkDelay(false);
++        combatPlayer = null;
++        combatLevel = null;
++        takeoffTicks = takeoffCooldown = 0;
++        lastAttackTick = -1;
++        launchBoost = manualWeaponOverride = false;
++        weaponSlot = weaponRestoreSlot = -1;
+     }
+ 
+     private void restoreHand() {
+@@ -88,21 +108,38 @@
+         restoreSlot = rocketSlot = -1;
+     }
+ 
++    private void restoreWeapon() {
++        if (weaponRestoreSlot >= 0 && combatPlayer == mc.player && mc.player != null
++                && mc.player.getInventory().getSelectedSlot() == weaponSlot)
++            InventoryUtility.switchTo(weaponRestoreSlot);
++        weaponSlot = weaponRestoreSlot = -1;
++    }
++
+     private void release() {
+         target = null;
+         rotationInitialized = false;
++        takeoffTicks = 0;
++        launchBoost = false;
++        manualWeaponOverride = false;
+         restoreHand();
++        restoreWeapon();
+     }
+ 
+     @Override public void onDisable() {
++        if (combatPlayer != mc.player || combatLevel != mc.level) { onLogout(); return; }
+         restoreView();
+         release();
+     }
+ 
+     @Override public void onLogout() {
+         steering = rotationInitialized = false;
+-        restoreSlot = rocketSlot = -1;
++        restoreSlot = rocketSlot = weaponSlot = weaponRestoreSlot = -1;
+         target = null;
++        combatPlayer = null;
++        combatLevel = null;
++        takeoffTicks = takeoffCooldown = 0;
++        launchBoost = manualWeaponOverride = false;
++        lastAttackTick = -1;
+     }
+ 
+     @Override public void onUnload() {
+@@ -115,35 +152,65 @@
+             onLogout();
+             return;
+         }
++        if (combatPlayer != mc.player || combatLevel != mc.level) {
++            onLogout(); // never restore slots or angles from a previous player/world
++            combatPlayer = mc.player;
++            combatLevel = mc.level;
++        }
+         restoreView();
++        if (!autoFirework.getValue()) launchBoost = false;
++        if (takeoffCooldown > 0) takeoffCooldown--;
++        if (takeoffTicks > 0) takeoffTicks--;
+         if (fireworkTicks > 0) fireworkTicks--;
+         if (restoreSlot >= 0 && --restoreTicks <= 0) restoreHand();
+         var player = mc.player;
+         if (ModuleManager.elytraAuraFlying() || mc.gui.screen() != null || !player.isAlive()
+                 || player.isPassenger() || player.isSpectator() || player.isInLiquid() || player.isShiftKeyDown()
+-                || !player.isFallFlying() && (!alwaysGlide.getValue() || player.onGround())) {
++                || mc.gameMode == null || mc.getConnection() == null) {
+             release();
+             return;
+         }
+         Entity next = findTarget();
+-        if (next != target) rotationInitialized = false;
++        if (next != target) {
++            rotationInitialized = false;
++            manualWeaponOverride = false;
++        }
+         target = next;
+         if (target == null) {
+-            restoreHand();
++            release();
+             return;
+         }
++        boolean combat = prepareWeapon();
++        boolean independentFlight = !ModuleManager.elytraPlus.isEnabled() && !ModuleManager.elytraRecast.isEnabled();
+         if (!player.isFallFlying()) {
+-            if (!player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA) || !player.tryToStartFallFlying()) {
++            if (player.onGround()) {
++                if (takeoffTicks == 0 && autoTakeoff.getValue() && autoFirework.getValue() && combat && independentFlight && takeoffCooldown == 0
++                        && player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA) && hasRocket()
++                        && !player.isUsingItem() && !mc.gameMode.isDestroying() && mc.level.noCollision(player,
++                        player.getBoundingBox().expandTowards(0, 1.5, 0))) {
++                    takeoffTicks = 24;
++                    takeoffCooldown = 30;
++                    player.jumpFromGround();
++                } else if (takeoffTicks == 0 && !alwaysGlide.getValue() && !combat) release();
++                return;
++            }
++            if (!independentFlight || !player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)
++                    || !(alwaysGlide.getValue() || takeoffTicks > 0)) {
+                 release();
+                 return;
+             }
++            if (takeoffTicks > 0 && player.getDeltaMovement().y > 0) return;
++            if (!player.tryToStartFallFlying()) return;
+             player.connection.send(new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
++            launchBoost = takeoffTicks > 0;
++            takeoffTicks = 0;
+         }
+ 
+         boolean blocked = safe.getValue() && !mc.level.noCollision(player,
+                 player.getBoundingBox().expandTowards(player.getDeltaMovement().scale(3)));
+         if (rotate.getValue()) {
+-            updateRotation();
++            updateRotation(combat);
++            if (launchBoost) rotationPitch = Math.min(rotationPitch, -20);
+             if (blocked) rotationPitch = Math.min(rotationPitch, -35);
+             // LocalPlayer.tick posts PlayerUpdate before travel, then EventPostTick
+             // after the rocket also reads our look vector. The old travel event is not emitted.
+@@ -154,7 +221,55 @@
+             player.setXRot(rotationPitch);
+         } else rotationInitialized = false;
+         if (autoFirework.getValue() && !blocked && !player.isUsingItem() && mc.gameMode != null)
+-            updateFirework();
++            updateFirework(combat);
++        if (combat && !blocked && !launchBoost) attackIfReady();
++    }
++
++    private boolean hasRocket() {
++        if (MaceFlight.rocket(mc.player.getOffhandItem())) return true;
++        for (int i = 0; i < 9; i++) if (MaceFlight.rocket(mc.player.getInventory().getItem(i))) return true;
++        return false;
++    }
++
++    private boolean usableWeapon(ItemStack stack) {
++        return stack.is(ItemTags.SWORDS) || stack.getItem() instanceof AxeItem;
++    }
++
++    private boolean prepareWeapon() {
++        if (!autoAttack.getValue() || ModuleManager.aura.isEnabled() || ModuleManager.liquidAura.isEnabled()
++                || ModuleManager.triggerBot.isEnabled() || mc.player.isUsingItem() || mc.gameMode.isDestroying()
++                || mc.player.containerMenu != mc.player.inventoryMenu || !mc.player.inventoryMenu.getCarried().isEmpty()) return false;
++        if (restoreSlot >= 0) return false; // rocket slot is still borrowed
++        int selected = mc.player.getInventory().getSelectedSlot();
++        if (weaponSlot >= 0 && selected != weaponSlot) {
++            weaponSlot = weaponRestoreSlot = -1;
++            manualWeaponOverride = true;
++        }
++        if (usableWeapon(mc.player.getMainHandItem())) return true;
++        if (!autoWeapon.getValue() || manualWeaponOverride) return false;
++        for (int i = 0; i < 9; i++) {
++            if (usableWeapon(mc.player.getInventory().getItem(i))) {
++                weaponRestoreSlot = selected;
++                weaponSlot = i;
++                InventoryUtility.switchTo(i);
++                return usableWeapon(mc.player.getMainHandItem());
++            }
++        }
++        return false;
++    }
++
++    private void attackIfReady() {
++        if (!(target instanceof LivingEntity living) || !validTarget(living, true) || !mc.player.hasLineOfSight(living)
++                || !mc.player.isFallFlying() || mc.player.isUsingItem() || mc.gameMode.isDestroying()
++                || lastAttackTick == mc.player.tickCount || living.hurtTime > hurtTime.getValue()) return;
++        ItemStack weapon = mc.player.getMainHandItem();
++        if (!usableWeapon(weapon) || mc.player.getAttackStrengthScale(0) < .99f
++                || mc.player.cannotAttackWithItem(weapon, 0) || !mc.player.isWithinAttackRange(weapon, living.getBoundingBox(), 0)) return;
++        float reach = (float) mc.player.entityInteractionRange();
++        if (Managers.PLAYER.getRtxTarget(mc.player.getYRot(), mc.player.getXRot(), reach, false) != living) return;
++        lastAttackTick = mc.player.tickCount;
++        mc.gameMode.attack(mc.player, living);
++        mc.player.swing(InteractionHand.MAIN_HAND);
+     }
+ 
+     @EventHandler
+@@ -172,11 +287,13 @@
+ 
+     private Entity findTarget() {
+         Entity candidate = null;
+-        if (ModuleManager.aura.isEnabled() && Aura.target != null) candidate = Aura.target;
+-        else if (ModuleManager.liquidAura.isEnabled() && LiquidAura.target != null) candidate = LiquidAura.target;
+-
+-        if (lockTarget.getValue() && target != null && validTarget(target)) return target;
+-        if (candidate != null && validTarget(candidate)) return candidate;
++        if (!autoAttack.getValue()) {
++            if (ModuleManager.aura.isEnabled() && Aura.target != null) candidate = Aura.target;
++            else if (ModuleManager.liquidAura.isEnabled() && LiquidAura.target != null) candidate = LiquidAura.target;
++        }
++
++        if (lockTarget.getValue() && target != null && validTarget(target, true)) return target;
++        if (candidate != null && validTarget(candidate, false)) return candidate;
+ 
+         Entity best = null;
+         double bestDistance = Double.MAX_VALUE;
+@@ -185,7 +302,7 @@
+                 : mc.level.players();
+         for (LivingEntity living : nearby) {
+             double distance = mc.player.distanceToSqr(living);
+-            if (distance < bestDistance && validTarget(living)) {
++            if (distance < bestDistance && validTarget(living, false)) {
+                 bestDistance = distance;
+                 best = living;
+             }
+@@ -193,7 +310,7 @@
+         return best;
+     }
+ 
+-    private boolean validTarget(Entity entity) {
++    private boolean validTarget(Entity entity, boolean locked) {
+         if (!(entity instanceof LivingEntity living) || entity == mc.player
+                 || entity.level() != mc.level || entity.isRemoved() || entity.isSpectator() || !entity.isAttackable()
+                 || living.isDeadOrDying() || living.getHealth() <= 0)
+@@ -208,9 +325,9 @@
+             return false;
+         }
+         if (ignoreInvisible.getValue() && living.isInvisible()) return false;
+-        if (living.hurtTime > hurtTime.getValue()) return false;
++        if (!locked && living.hurtTime > hurtTime.getValue()) return false;
+         if (mc.player.distanceToSqr(living) > range.getValue() * range.getValue()) return false;
+-        if (getFovAngle(living) > fov.getValue()) return false;
++        if (!locked && getFovAngle(living) > fov.getValue()) return false;
+         return !onlyVisible.getValue() || mc.player.hasLineOfSight(living);
+     }
+ 
+@@ -219,7 +336,7 @@
+         return Math.abs(Mth.wrapDegrees(yaw - mc.player.getYRot()));
+     }
+ 
+-    private void updateRotation() {
++    private void updateRotation(boolean combat) {
+         if (!(target instanceof LivingEntity living)) return;
+ 
+         Vec3 point = rotateAt.getValue() == RotateAt.Eyes ? living.getEyePosition()
+@@ -234,7 +351,7 @@
+                 point = point.add(0.0, -0.5 * 0.05 * multiplier * multiplier, 0.0);
+         }
+ 
+-        if (autoDistance.getValue()) {
++        if (autoDistance.getValue() && !combat) {
+             // Aim along a tangent inside the follow radius instead of overshooting the target.
+             Vec3 delta = point.subtract(mc.player.getEyePosition());
+             double distance = delta.horizontalDistance();
+@@ -273,18 +390,19 @@
+         rotationPitch = Mth.clamp(rotationPitch + movePitch, -90.0f, 90.0f);
+     }
+ 
+-    private void updateFirework() {
+-        if (restoreSlot >= 0 || fireworkTicks > 0) return;
++    private void updateFirework(boolean combat) {
++        if (restoreSlot >= 0 || (fireworkTicks > 0 && !launchBoost)) return;
+         double distance = mc.player.distanceTo(target);
+-        if (autoDistance.getValue() && distance <= idealDistance.getValue() + 1) return;
++        if (!launchBoost && (combat ? distance <= 8 : autoDistance.getValue() && distance <= idealDistance.getValue() + 1)) return;
+         Vec3 direction = target.position().subtract(mc.player.position()).normalize();
+-        if (mc.player.getLookAngle().dot(direction) < 0.65) return;
++        if (!launchBoost && mc.player.getLookAngle().dot(direction) < 0.65) return;
+         // A boost lasts longer than the default cooldown. Do not stack rockets.
+         if (!mc.level.getEntitiesOfClass(FireworkRocketEntity.class, mc.player.getBoundingBox().inflate(2),
+                 rocket -> rocket.getOwner() == mc.player).isEmpty()) return;
+         if (useFirework()) {
+             fireworkTicks = fireworkDelay(distance > extraDistance.getValue());
+-        }
++            launchBoost = false;
++        } else launchBoost = false;
+     }
+ 
+     private boolean useFirework() {
+diff --git a/tools/visual-test/run b/tools/visual-test/run
+--- a/tools/visual-test/run
++++ b/tools/visual-test/run
+@@ -8,11 +8,13 @@
+ gradle_args=(--max-workers=2)
+ if [[ ${REVIVE_OFFLINE:-0} == 1 ]]; then gradle_args+=(--offline); fi
+ ./gradlew "${gradle_args[@]}" classes writeCompileClasspath
+-if [[ ${REVIVE_COMBAT_ONLY:-0} == 1 ]]; then
++if [[ ${REVIVE_ELYTRA_ONLY:-0} == 1 ]]; then
++    sed 's/smoke.FeatureAudit/smoke.ElytraTargetAutoAudit/' tools/visual-test/fabric.mod.json > "$REVIVE_SMOKE_DIR/classes/fabric.mod.json"
++elif [[ ${REVIVE_COMBAT_ONLY:-0} == 1 ]]; then
+     sed 's/smoke.FeatureAudit/smoke.CombatRegressionAudit/' tools/visual-test/fabric.mod.json > "$REVIVE_SMOKE_DIR/classes/fabric.mod.json"
+ else
+     cp tools/visual-test/fabric.mod.json "$REVIVE_SMOKE_DIR/classes/"
+ fi
+-javac --release 25 -proc:none -cp "build/classes/java/main:$(cat build/compile.cp)" -d "$REVIVE_SMOKE_DIR/classes" tools/visual-test/FeatureAudit.java tools/visual-test/MapArtAudit.java tools/visual-test/MaceAuraAudit.java tools/visual-test/SpearAuraAudit.java tools/visual-test/CombatAudit.java tools/visual-test/CrystalStateAudit.java tools/visual-test/CombatRegressionAudit.java tools/visual-test/AuraAudit.java tools/visual-test/NoFallAudit.java tools/visual-test/StandaloneAudit.java
++javac --release 25 -proc:none -cp "build/classes/java/main:$(cat build/compile.cp)" -d "$REVIVE_SMOKE_DIR/classes" tools/visual-test/FeatureAudit.java tools/visual-test/MapArtAudit.java tools/visual-test/MaceAuraAudit.java tools/visual-test/SpearAuraAudit.java tools/visual-test/CombatAudit.java tools/visual-test/CrystalStateAudit.java tools/visual-test/CombatRegressionAudit.java tools/visual-test/ElytraTargetAutoAudit.java tools/visual-test/AuraAudit.java tools/visual-test/NoFallAudit.java tools/visual-test/StandaloneAudit.java
+ jar cf "$REVIVE_SMOKE_DIR/smoke.jar" -C "$REVIVE_SMOKE_DIR/classes" .
+ ./gradlew "${gradle_args[@]}" -I tools/visual-test/init.gradle runClient -x compileJava -x processResources
+diff --git a/tools/visual-test/ElytraTargetAutoAudit.java b/tools/visual-test/ElytraTargetAutoAudit.java
+new file mode 100644
+--- /dev/null
++++ b/tools/visual-test/ElytraTargetAutoAudit.java
+@@ -0,0 +1,93 @@
++package smoke;
++
++import java.util.concurrent.atomic.AtomicInteger;
++import java.util.concurrent.atomic.AtomicReference;
++import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
++import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
++import net.minecraft.client.gui.screens.TitleScreen;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.entity.monster.zombie.Husk;
++import net.minecraft.world.item.Items;
++import thunder.hack.features.modules.combat.ElytraTarget;
++import thunder.hack.gui.mainmenu.MainMenuScreen;
++import static thunder.hack.core.manager.client.ModuleManager.*;
++
++/** Local, disposable Minecraft world: no public servers, no account input. */
++public final class ElytraTargetAutoAudit implements FabricClientGameTest {
++    private static void check(boolean ok, String message) { if (!ok) throw new AssertionError(message); }
++    private static Entity target() {
++        try {
++            var f = ElytraTarget.class.getDeclaredField("target");
++            f.setAccessible(true);
++            return (Entity) f.get(elytraTarget);
++        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
++    }
++    @Override public void runTest(ClientGameTestContext test) {
++        test.waitForScreen(MainMenuScreen.class);
++        try (var world = test.worldBuilder().create()) {
++            test.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null);
++            var server = world.getServer();
++            server.runCommand("gamemode survival @a");
++            server.runCommand("difficulty normal");
++            server.runCommand("clear @a");
++            server.runCommand("fill -6 201 -6 6 218 40 air");
++            server.runCommand("fill -8 200 -8 8 200 44 stone");
++            server.runCommand("tp @a 0.5 201 0.5 0 0");
++            server.runCommand("item replace entity @a armor.chest with minecraft:elytra");
++            server.runCommand("item replace entity @a hotbar.0 with minecraft:stick");
++            server.runCommand("item replace entity @a hotbar.5 with minecraft:diamond_sword");
++            server.runCommand("item replace entity @a hotbar.7 with minecraft:firework_rocket[minecraft:fireworks={flight_duration:1,explosions:[]}] 4");
++            server.runCommand("summon minecraft:husk 0.5 204 15.5 {NoAI:1b,NoGravity:1b,PersistenceRequired:1b,Silent:1b,Health:5f}");
++            server.runCommand("summon minecraft:husk 0.5 204 28.5 {NoAI:1b,NoGravity:1b,PersistenceRequired:1b,Silent:1b}");
++            test.waitTicks(20);
++            int near = test.computeOnClient(mc -> mc.level.getEntitiesOfClass(Husk.class, mc.player.getBoundingBox().inflate(40)).stream()
++                    .min(java.util.Comparator.comparingDouble(e -> mc.player.distanceToSqr(e))).orElseThrow().getId());
++            var glide = new AtomicInteger(); var rockets = new AtomicInteger(4);
++            var health = new AtomicReference<Float>(5f);
++            var travel = new AtomicReference<Double>(0d);
++            try {
++                test.runOnClient(mc -> {
++                    mc.player.getInventory().setSelectedSlot(0);
++                    check(mc.player.onGround(), "launch fixture not grounded");
++                    check(!aura.isEnabled() && !spearAura.isEnabled() && !maceAura.isEnabled(), "other aura active");
++                    elytraTarget.targetMobs.setValue(true);
++                    elytraTarget.autoTakeoff.setValue(true);
++                    elytraTarget.autoAttack.setValue(true);
++                    elytraTarget.autoWeapon.setValue(true);
++                    elytraTarget.lockTarget.setValue(true);
++                    elytraTarget.enable();
++                });
++                test.waitTicks(3);
++                test.runOnClient(mc -> {
++                    check(target() != null && target().getId() == near, "nearest target not selected");
++                    check(mc.player.getMainHandItem().is(Items.DIAMOND_SWORD), "automatic weapon selection");
++                });
++                server.runCommand("summon minecraft:husk -3.5 205 6.5 {NoAI:1b,NoGravity:1b,PersistenceRequired:1b,Silent:1b}");
++                test.waitTicks(2);
++                test.runOnClient(mc -> check(target() != null && target().getId() == near, "target lock stolen by new nearby mob"));
++                for (int i=0; i<100 && health.get()>0; ++i) {
++                    test.waitTicks(1);
++                    server.runOnServer(s -> {
++                        var p = s.getPlayerList().getPlayers().getFirst();
++                        if (p.isFallFlying()) glide.incrementAndGet();
++                        travel.accumulateAndGet(p.getZ(), Math::max);
++                        rockets.accumulateAndGet(p.getInventory().countItem(Items.FIREWORK_ROCKET), Math::min);
++                        Entity e = p.level().getEntity(near);
++                        if (e instanceof Husk h) health.accumulateAndGet(h.getHealth(), Math::min);
++                    });
++                }
++                System.out.println("ELYTRA_AUTO_RESULT glidingSamples="+glide.get()+" rockets="+rockets.get()+" z="+travel.get()+" HP="+health.get());
++                check(glide.get()>0 && rockets.get()<4 && travel.get()>4, "automatic flight or rocket failed");
++                check(health.get()<=0, "internal attack did not kill local test mob");
++            } finally {
++                test.runOnClient(mc -> {
++                    if (elytraTarget.isEnabled()) elytraTarget.disable();
++                    check(mc.player.getMainHandItem().is(Items.STICK), "original hotbar item not restored");
++                });
++            }
++        }
++        test.runOnClient(mc -> {var menu = MainMenuScreen.getInstance(); menu.confirm=true; try { mc.gui.setScreen(new TitleScreen()); } finally { menu.confirm=true; }});
++        test.waitForScreen(TitleScreen.class);
++        System.out.println("ELYTRA_AUTO_TEST_PASS");
++    }
++}
