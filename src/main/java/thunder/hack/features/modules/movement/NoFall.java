@@ -1,3 +1,4 @@
+// Packet, Place and AirPlace adapted from Meteor Client, copyright (c) Meteor Development, GPL-3.0.
 package thunder.hack.features.modules.movement;
 
 import meteordevelopment.orbit.EventHandler;
@@ -27,20 +28,33 @@ import thunder.hack.events.impl.EventPostSync;
 import thunder.hack.events.impl.EventSync;
 import thunder.hack.events.impl.EventTick;
 import thunder.hack.events.impl.PacketEvent;
-import thunder.hack.features.modules.MeteorModule;
+import thunder.hack.features.modules.Module;
 import thunder.hack.injection.accesors.IPlayerMoveC2SPacket;
 import thunder.hack.setting.Setting;
 import thunder.hack.utility.player.InteractionUtility;
 import thunder.hack.utility.player.InventoryUtility;
 
-public class NoFall extends MeteorModule {
+public class NoFall extends Module {
     public NoFall() {
-        super("NoFall", Category.MOVEMENT, "no-fall");
+        super("NoFall", Category.MOVEMENT);
     }
 
-    public final Setting<Mode> mode = new Setting<>("Mode", Mode.Rubberband);
-    public final Setting<FallDistance> fallDistance = new Setting<>("FallDistance", FallDistance.Calc);
-    public final Setting<Integer> fallDistanceValue = new Setting<>("FallDistanceVal", 10, 2, 100, v -> fallDistance.getValue() == FallDistance.Custom);
+    public final Setting<Mode> mode = new Setting<>("Mode", Mode.Packet);
+    public enum PlaceMode { BeforeDamage, BeforeDeath }
+    public enum PlacedItem {
+        Bucket(Items.WATER_BUCKET), PowderSnow(Items.POWDER_SNOW_BUCKET), HayBale(Items.HAY_BLOCK),
+        Cobweb(Items.COBWEB), SlimeBlock(Items.SLIME_BLOCK);
+        final Item item;
+        PlacedItem(Item item) { this.item = item; }
+    }
+
+    public final Setting<PlacedItem> placedItem = new Setting<>("PlacedItem", PlacedItem.Bucket, v -> mode.is(Mode.Place));
+    public final Setting<PlaceMode> airPlaceMode = new Setting<>("AirPlaceMode", PlaceMode.BeforeDeath, v -> mode.is(Mode.AirPlace));
+    public final Setting<Boolean> anchor = new Setting<>("Anchor", true, v -> mode.is(Mode.Place) || mode.is(Mode.AirPlace));
+    public final Setting<Boolean> antiBounce = new Setting<>("AntiBounce", true);
+    public final Setting<Boolean> pauseOnMace = new Setting<>("PauseOnMace", true);
+    public final Setting<FallDistance> fallDistance = new Setting<>("FallDistance", FallDistance.Calc, v -> !mode.is(Mode.Packet) && !mode.is(Mode.AirPlace));
+    public final Setting<Integer> fallDistanceValue = new Setting<>("FallDistanceVal", 10, 2, 100, v -> fallDistance.isVisible() && fallDistance.getValue() == FallDistance.Custom);
     public final Setting<Boolean> inventory = new Setting<>("Inventory", false, v -> usesItems());
     private final Setting<Boolean> powderSnowBucket = new Setting<>("PowderSnowBucket", true, v -> mode.getValue() == Mode.Items);
     private final Setting<Boolean> waterBucket = new Setting<>("WaterBucket", true, v -> mode.getValue() == Mode.Items);
@@ -61,11 +75,10 @@ public class NoFall extends MeteorModule {
 
     @EventHandler
     public void onSync(EventSync e) {
-        if (usesMeteor()) return;
         if (fullNullCheck())
             return;
 
-        if (usesItems()) {
+        if (usesItems() || mode.is(Mode.Packet) || mode.is(Mode.AirPlace)) {
             cancelGround = spoofGroundPending = fallPacketSent = polarSpoof = false;
             return;
         }
@@ -129,26 +142,25 @@ public class NoFall extends MeteorModule {
 
     @EventHandler
     public void onTick(EventTick e) {
-        if (usesMeteor()) return;
         if (mode.is(Mode.Grim2b2t) && isFalling()) {
             sendPacket(new ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY() + 0.000000001, mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), false, mc.player.horizontalCollision));
             mc.player.resetFallDistance();
         }
     }
 
-    @Override protected boolean pauseMeteor() {
-        return ModuleManager.elytraAuraFlying() || mc.player.isFallFlying();
-    }
-
     public boolean usesItems() {
-        return !usesMeteor() && mode.is(Mode.Items);
+        return mode.is(Mode.Items) || mode.is(Mode.Place);
     }
 
     // The bucket ray starts at the server's last eye position. Send this tick's descent
     // first or a fast fall can leave the floor out of reach for the entire use window.
     @EventHandler(priority = EventPriority.LOW)
     public void onPostSync(EventPostSync event) {
-        if (usesMeteor()) return;
+        if (!fullNullCheck() && pauseOnMace.getValue() && mc.player.getMainHandItem().is(Items.MACE)) return;
+        if (mode.is(Mode.AirPlace) && !fullNullCheck() && !event.isCancelled()) {
+            airPlace();
+            return;
+        }
         if (!usesItems() || fullNullCheck() || !mc.player.isAlive()) {
             clearRescue();
             return;
@@ -172,6 +184,27 @@ public class NoFall extends MeteorModule {
                 * player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER));
         if (fallDistance.is(FallDistance.Custom) ? distance <= fallDistanceValue.getValue() : damage < 1) return;
         rescueUsedThisFall = tryRescueItem(hit, damage);
+    }
+
+    private void center() {
+        if (!anchor.getValue()) return;
+        var p = mc.player;
+        p.setPos(p.getBlockX() + 0.5, p.getY(), p.getBlockZ() + 0.5);
+        p.setDeltaMovement(0, p.getDeltaMovement().y, 0);
+    }
+
+    private void airPlace() {
+        var p = mc.player;
+        if (p.onGround() || p.fallDistance <= 0) rescueUsedThisFall = false;
+        if (rescueUsedThisFall || p.getAbilities().instabuild || !p.isAlive() || p.isUsingItem() || p.isFallFlying()
+                || p.isPassenger() || p.isInLiquid() || ModuleManager.elytraAuraFlying() || mc.gameMode == null
+                || p.fallDistance <= (airPlaceMode.is(PlaceMode.BeforeDamage) ? 2 : Math.max(2, p.getHealth() + p.getAbsorptionAmount()))) return;
+        var block = InventoryUtility.findInHotBar(stack -> stack.getItem() instanceof net.minecraft.world.item.BlockItem);
+        BlockPos target = p.blockPosition().below();
+        if (!block.found() || !mc.level.hasChunkAt(target) || !mc.level.getBlockState(target).canBeReplaced()) return;
+        center();
+        var hit = new BlockHitResult(Vec3.atCenterOf(target).add(0, 0.5, 0), Direction.UP, target, false);
+        rescueUsedThisFall = interact(block.slot(), hit, true);
     }
 
     private BlockHitResult landingFace() {
@@ -204,6 +237,18 @@ public class NoFall extends MeteorModule {
         BlockPos floor = hit.getBlockPos();
         BlockPos placePos = floor.above();
         var support = mc.level.getBlockState(floor);
+        if (mode.is(Mode.Place)) {
+            var choice = placedItem.getValue();
+            if (choice == PlacedItem.Bucket && mc.level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, placePos))
+                choice = PlacedItem.PowderSnow;
+            int slot = findItem(choice.item);
+            if (slot < 0) return false;
+            center();
+            if (!interact(slot, hit, choice != PlacedItem.Bucket)) return false;
+            if (choice == PlacedItem.Bucket || choice == PlacedItem.PowderSnow)
+                pickup = new WaterPickup(mc.level, placePos, slot, mc.player.tickCount);
+            return true;
+        }
         // Waterlogging a support block doesn't create a source above it.
         if (waterBucket.getValue() && !(support.getBlock() instanceof LiquidBlockContainer)
                 && !mc.level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, placePos)) {
@@ -271,15 +316,17 @@ public class NoFall extends MeteorModule {
     private void retrieveWaterBucket() {
         var player = mc.player;
         int age = player.tickCount - pickup.tick;
-        if (!retrieve.getValue() || pickup.level != mc.level || age < 0 || age > 40
+        if (mode.is(Mode.Items) && !retrieve.getValue() || pickup.level != mc.level || age < 0 || age > 40
                 || !mc.level.hasChunkAt(pickup.pos)) {
             pickup = null;
             return;
         }
         // Wait for both the placed source and the empty bucket. Never scoop nearby water
         // or remove the landing cushion while the player is still descending.
-        if (age < 2 || !player.onGround() || !player.getInventory().getItem(pickup.slot).is(Items.BUCKET)
-                || !mc.level.getFluidState(pickup.pos).isSourceOfType(Fluids.WATER)) return;
+        boolean snow = mc.level.getBlockState(pickup.pos).is(Blocks.POWDER_SNOW);
+        if (age < 2 || !(player.onGround() || snow && player.fallDistance == 0)
+                || !player.getInventory().getItem(pickup.slot).is(Items.BUCKET)
+                || !snow && !mc.level.getFluidState(pickup.pos).isSourceOfType(Fluids.WATER)) return;
         Vec3 eyes = player.getEyePosition();
         Vec3 end = eyes.add(Vec3.atCenterOf(pickup.pos).subtract(eyes).normalize().scale(player.blockInteractionRange()));
         BlockHitResult hit = mc.level.clip(new ClipContext(eyes, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
@@ -294,7 +341,6 @@ public class NoFall extends MeteorModule {
 
     @Override
     public void onLogout() {
-        super.onLogout();
         clearRescue();
     }
 
@@ -327,14 +373,20 @@ public class NoFall extends MeteorModule {
 
     @Override
     public String getDisplayInfo() {
-        if (usesMeteor()) return "Meteor";
         return mode.getValue().toString() + " " + (isFalling() ? "Ready" : "");
     }
 
     @EventHandler
     public void onPacketSend(PacketEvent.Send e) {
-        if (usesMeteor()) return;
-        if (usesItems()) return;
+        if (mode.is(Mode.Packet)) {
+            if (fullNullCheck() || mc.player.getAbilities().instabuild || ModuleManager.elytraAuraFlying()
+                    || pauseOnMace.getValue() && mc.player.getMainHandItem().is(Items.MACE)) return;
+            if (e.getPacket() instanceof ServerboundMovePlayerPacket movement && (ModuleManager.flight.isEnabled()
+                    || !mc.player.isFallFlying() && mc.player.getDeltaMovement().y <= -0.5))
+                ((IPlayerMoveC2SPacket) movement).setOnGround(true);
+            return;
+        }
+        if (usesItems() || mode.is(Mode.AirPlace)) return;
         if (e.getPacket() instanceof ServerboundMovePlayerPacket pac) {
             if (cancelGround) {
                 ((IPlayerMoveC2SPacket) pac).setOnGround(false);
@@ -365,7 +417,7 @@ public class NoFall extends MeteorModule {
     }
 
     @Override
-    protected void startNative() {
+    public void onEnable() {
         cancelGround = false;
         spoofGroundPending = false;
         fallPacketSent = false;
@@ -375,7 +427,7 @@ public class NoFall extends MeteorModule {
     }
 
     @Override
-    protected void stopNative() {
+    public void onDisable() {
         cancelGround = false;
         spoofGroundPending = false;
         fallPacketSent = false;
@@ -383,7 +435,8 @@ public class NoFall extends MeteorModule {
         polarSpoof = false;
     }
 
-    private enum Mode {
+    public enum Mode {
+        Packet, Place, AirPlace,
         Rubberband, SpoofGround, MLGAssist, Items, MatrixOffGround, Vanilla, Grim2b2t, Vulcan, Verus, Polar, FunTime
     }
 

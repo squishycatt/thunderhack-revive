@@ -1,3 +1,4 @@
+// Adapted from Meteor Client, copyright (c) Meteor Development, GPL-3.0.
 package thunder.hack.features.modules.movement;
 
 import thunder.hack.utility.player.MovementUtility;
@@ -10,41 +11,70 @@ import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemUseAnimation;
 import thunder.hack.events.impl.EventKeyboardInput;
-import thunder.hack.features.modules.MeteorModule;
+import thunder.hack.features.modules.Module;
 import thunder.hack.setting.Setting;
 import thunder.hack.setting.impl.SettingGroup;
 
-public class NoSlow extends MeteorModule {
+public class NoSlow extends Module {
     public NoSlow() {
-        super("NoSlow", Category.MOVEMENT, "no-slow");
+        super("NoSlow", Category.MOVEMENT);
     }
 
-    public final Setting<Mode> mode = new Setting<>("Mode", Mode.NCP);
-    private final Setting<Boolean> mainHand = new Setting<>("MainHand", true);
+    public final Setting<Mode> mode = new Setting<>("Mode", Mode.Meteor);
+    private final Setting<Boolean> mainHand = new Setting<>("MainHand", true, value -> !mode.is(Mode.Meteor));
     private final Setting<SettingGroup> selection = new Setting<>("Selection", new SettingGroup(false, 0));
-    private final Setting<Boolean> food = new Setting<>("Food", true).addToGroup(selection);
-    private final Setting<Boolean> projectiles = new Setting<>("Projectiles", true).addToGroup(selection);
-    private final Setting<Boolean> shield = new Setting<>("Shield", true).addToGroup(selection);
-    private final Setting<Boolean> utilities = new Setting<>("Utilities", false).addToGroup(selection);
+    private final Setting<Boolean> food = new Setting<>("Food", true, value -> !mode.is(Mode.Meteor)).addToGroup(selection);
+    private final Setting<Boolean> projectiles = new Setting<>("Projectiles", true, value -> !mode.is(Mode.Meteor)).addToGroup(selection);
+    private final Setting<Boolean> shield = new Setting<>("Shield", true, value -> !mode.is(Mode.Meteor)).addToGroup(selection);
+    private final Setting<Boolean> utilities = new Setting<>("Utilities", false, value -> !mode.is(Mode.Meteor)).addToGroup(selection);
     public final Setting<Boolean> soulSand = new Setting<>("SoulSand", true).addToGroup(selection);
     public final Setting<Boolean> honey = new Setting<>("Honey", true).addToGroup(selection);
     public final Setting<Boolean> slime = new Setting<>("Slime", true).addToGroup(selection);
     public final Setting<Boolean> ice = new Setting<>("Ice", true).addToGroup(selection);
-    public final Setting<Boolean> cobweb = new Setting<>("Cobweb", false).addToGroup(selection);
+    public final Setting<Boolean> cobweb = new Setting<>("Cobweb", false, value -> !mode.is(Mode.Meteor)).addToGroup(selection);
     public final Setting<Boolean> powderSnow = new Setting<>("PowderSnow", false).addToGroup(selection);
     public final Setting<Boolean> sweetBerryBush = new Setting<>("SweetBerryBush", true).addToGroup(selection);
     public final Setting<Boolean> sneak = new Setting<>("Sneak", false).addToGroup(selection);
     public final Setting<Boolean> crawl = new Setting<>("Crawl", false).addToGroup(selection);
+
+    public enum WebMode { Vanilla, Timer, None }
+    public final Setting<Boolean> items = new Setting<>("Items", true);
+    public final Setting<Boolean> airStrict = new Setting<>("AirStrict", false);
+    public final Setting<Boolean> fluidDrag = new Setting<>("FluidDrag", false);
+    public final Setting<Boolean> hunger = new Setting<>("Hunger", false);
+    public final Setting<Boolean> slowness = new Setting<>("Slowness", false);
+    public final Setting<WebMode> web = new Setting<>("Web", WebMode.Vanilla, v -> mode.is(Mode.Meteor));
+    public final Setting<Float> webTimer = new Setting<>("WebTimer", 10f, 0.1f, 20f, v -> mode.is(Mode.Meteor) && web.is(WebMode.Timer));
+    private float override, previousTimer;
+
+    public boolean ignoreWeb() {
+        return mode.is(Mode.Meteor) ? web.is(WebMode.Vanilla) : cobweb.getValue();
+    }
+
+    private void resetTimer() {
+        if (override != 0 && thunder.hack.ThunderHack.TICK_TIMER == override)
+            thunder.hack.ThunderHack.TICK_TIMER = previousTimer;
+        override = 0;
+    }
+
+    @Override public void onLogout() { resetTimer(); }
+    @Override public void onUnload() { resetTimer(); }
 
     private boolean returnSneak;
     private boolean previousSneak;
     private boolean previousSprint;
 
     @Override
-    protected void tickNative() {
+    public void onUpdate() {
         if (mc.player == null || mc.level == null) return;
 
         restoreMusteryInput();
+        if (mode.is(Mode.Meteor) && web.is(WebMode.Timer) && !mc.player.onGround()
+                && mc.player.getInBlockState().is(net.minecraft.world.level.block.Blocks.COBWEB)) {
+            if (override == 0) previousTimer = thunder.hack.ThunderHack.TICK_TIMER;
+            thunder.hack.ThunderHack.TICK_TIMER = override = webTimer.getValue();
+        } else resetTimer();
+        if (mode.is(Mode.Meteor) || !items.getValue()) return;
 
         if (mc.player.isUsingItem() && !mc.player.isHandsBusy() && !mc.player.isFallFlying()) {
             switch (mode.getValue()) {
@@ -115,7 +145,6 @@ public class NoSlow extends MeteorModule {
 
     @EventHandler
     public void onKeyboardInput(EventKeyboardInput e) {
-        if (usesMeteor()) return;
         if (mc.player == null || mc.player.input == null) return;
         if (mode.getValue() == Mode.Matrix3 && mc.player.isUsingItem() && !mc.player.isFallFlying()) {
             float forward = mc.player.input.getMoveVector().y;
@@ -143,6 +172,8 @@ public class NoSlow extends MeteorModule {
     }
 
     public boolean canNoSlow() {
+        if (!items.getValue()) return false;
+        if (mode.is(Mode.Meteor)) return true;
         if (mc.player == null || mc.level == null) return false;
 
         if (mode.getValue() == Mode.Matrix3)
@@ -178,11 +209,13 @@ public class NoSlow extends MeteorModule {
     }
 
     @Override
-    protected void stopNative() {
+    public void onDisable() {
+        resetTimer();
         if (mc.player != null) restoreMusteryInput();
     }
 
     public enum Mode {
+        Meteor,
         NCP, StrictNCP, Matrix, Grim, MusteryGrief, GrimNew, Matrix2, LFCraft, Matrix3, Intave, FunTime
     }
 }

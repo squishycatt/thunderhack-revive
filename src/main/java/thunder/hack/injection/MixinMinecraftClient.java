@@ -108,4 +108,29 @@ public abstract class MixinMinecraftClient {
         var camera = mc.getCameraEntity();
         return camera == null ? original : camera.pick(mc.player.blockInteractionRange(), tickDelta, false);
     }
+
+    // Adapted from Meteor Client, copyright (c) Meteor Development, GPL-3.0.
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;isDestroying()Z"))
+    private boolean startUseItemModifyIsBreakingBlock(boolean original) {
+        return !ModuleManager.multitask.mining() && original;
+    }
+
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "continueAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z"))
+    private boolean continueAttackModifyIsUsingItem(boolean original) {
+        return !ModuleManager.multitask.mining() && original;
+    }
+
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z", ordinal = 0))
+    private boolean handleKeybindsModifyIsUsingItem(boolean original) {
+        return !ModuleManager.multitask.attackingEntities() && original;
+    }
+
+    @Inject(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z", ordinal = 0, shift = At.Shift.BEFORE))
+    private void handleKeybindsInjectStopUsingItem(CallbackInfo ci) {
+        if (ModuleManager.multitask.attackingEntities() && mc.player.isUsingItem()) {
+            if (!mc.options.keyUse.isDown()) mc.gameMode.releaseUsingItem(mc.player);
+            //noinspection StatementWithEmptyBody
+            while (mc.options.keyUse.consumeClick()) { /* drain repeated use clicks */ }
+        }
+    }
 }

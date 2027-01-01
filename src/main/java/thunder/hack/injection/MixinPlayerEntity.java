@@ -47,4 +47,12 @@ abstract class MixinPlayerEntity {
         if (ModuleManager.media.isEnabled() && thunder.hack.features.modules.client.Media.nickProtect.getValue())
             result.setReturnValue(net.minecraft.network.chat.Component.literal("Protected"));
     }
+
+    // Adapted from Meteor Client, copyright (c) Meteor Development, GPL-3.0.
+    @com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "getSpeed", at = @At("RETURN"))
+    private float thunderhack$slowness(float original) {
+        if ((Object) this != Module.mc.player || !ModuleManager.noSlow.isEnabled() || !ModuleManager.noSlow.slowness.getValue()) return original;
+        float speed = Module.mc.player.getAbilities().getWalkingSpeed();
+        return original < speed ? speed * (Module.mc.player.isSprinting() ? 1.3f : 1f) : original;
+    }
 }

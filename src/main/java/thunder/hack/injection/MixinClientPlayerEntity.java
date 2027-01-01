@@ -48,16 +48,14 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayer {
         ThunderHack.EVENT_BUS.post(new PlayerUpdateEvent());
     }
 
-    @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z"), require = 0)
-    private boolean tickMovementHook(LocalPlayer player) {
-        if (ModuleManager.noSlow.nativeEnabled() && ModuleManager.noSlow.canNoSlow())
-            return false;
-        return player.isUsingItem();
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "modifyInput", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z"))
+    private boolean thunderhack$slowInput(boolean original) {
+        return original && !(ModuleManager.noSlow.isEnabled() && ModuleManager.noSlow.canNoSlow());
     }
 
     @Inject(method = "isMovingSlowly", at = @At("HEAD"), cancellable = true)
     public void shouldSlowDownHook(CallbackInfoReturnable<Boolean> cir) {
-        if(ModuleManager.noSlow.nativeEnabled()) {
+        if(ModuleManager.noSlow.isEnabled()) {
             if (isVisuallyCrawling()) {
                 if (ModuleManager.noSlow.crawl.getValue())
                     cir.setReturnValue(false);
@@ -150,5 +148,13 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayer {
             at=@At(value="INVOKE", target="Lnet/minecraft/client/gui/screens/Screen;isAllowedInPortal()Z"))
     private boolean allowPortalScreen(boolean original) {
         return original || ModuleManager.portalInventory.isEnabled();
+    }
+
+    // Adapted from Meteor Client, copyright (c) Meteor Development, GPL-3.0.
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "tick", at = @At(value = "FIELD", target = "Lnet/minecraft/client/player/ClientInput;keyPresses:Lnet/minecraft/world/entity/player/Input;", opcode = org.objectweb.asm.Opcodes.GETFIELD))
+    private net.minecraft.world.entity.player.Input thunderhack$strictInput(net.minecraft.world.entity.player.Input original) {
+        if (!ModuleManager.noSlow.isEnabled() || !ModuleManager.noSlow.airStrict.getValue() || !isUsingItem()) return original;
+        return new net.minecraft.world.entity.player.Input(original.forward(), original.backward(), original.left(),
+                original.right(), original.jump(), true, original.sprint());
     }
 }

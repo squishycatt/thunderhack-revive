@@ -2,6 +2,19 @@
 
 20 декабря 2026 года. Неофициальная бета на основе Pan4ur/ThunderHack-Recode, ревизия 49c76bc для Minecraft 1.21. Для запуска нужны Minecraft Java 26.2, Java 25, Fabric Loader 0.20.1 и Fabric API 0.161.1+26.2. В мире клавиша ClickGUI — P.
 
+## 1.7.0-beta.44 — четыре встроенных модуля
+
+ElytraFly, NoSlow, MultiTask и NoFall работают без установленного Meteor Client. Настройки доступны в ClickGUI ThunderHack. Переключатель подключения Meteor из beta.43 удалён.
+
+- Elytra+ → FlightMode — Vanilla, Packet, Pitch40 и Bounce. При смене режима сбрасывается автоматическое управление.
+- NoSlow → Mode → Meteor выбирает встроенную реализацию.
+- MultiTask позволяет отдельно настроить добычу и атаку при использовании предмета.
+- NoFall → Packet работает без ведра и паутины.
+
+В одиночном мире без Meteor проверены настройки ClickGUI, движение и добыча со щитом, падение и полёт. При контрольном падении осталось 11,5 HP, с NoFall Packet — 20 HP. Отдельно проверен запуск с Meteor. На 6b6t поведение не проверялось.
+
+Адаптировано из [Meteor Client 26.2-35](https://github.com/MeteorDevelopment/meteor-client/tree/2385f7b4bb9de1a698b4503254bd32f30fd7a87d). Copyright (c) Meteor Development, GPL-3.0.
+
 ## 1.7.0-beta.43 — интеграция с Meteor Client
 
 При установленном Meteor Client в Elytra+, NoSlow, MultiTask и NoFall доступна настройка `Meteor`. Она подключает модуль из уже запущенного Meteor и приостанавливает встроенную реализацию. Для Elytra+ используется ElytraFly. Режимы и параметры меняются в меню Meteor. Его JAR в сборку Revive не входит.

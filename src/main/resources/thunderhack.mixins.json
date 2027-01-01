@@ -13,6 +13,7 @@
     "MixinBoatVisual",
     "MixinMediaSkin",
     "MixinSlimeSlow",
+    "FoodDataMixin",
     "MixinHorseControl",
     "MixinClientBrand",
     "MixinXrayFluid",

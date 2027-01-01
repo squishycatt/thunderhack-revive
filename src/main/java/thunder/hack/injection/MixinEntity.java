@@ -73,7 +73,32 @@ public abstract class MixinEntity implements IEntity {
         var mod = thunder.hack.core.manager.client.ModuleManager.noSlow;
         if ((Object)this != mc.player || mc.player == null || !mod.isEnabled()) return;
         if (mod.sweetBerryBush.getValue() && state.is(net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH)
-                || mod.cobweb.getValue() && state.is(net.minecraft.world.level.block.Blocks.COBWEB)
+                || mod.ignoreWeb() && state.is(net.minecraft.world.level.block.Blocks.COBWEB)
                 || mod.powderSnow.getValue() && state.is(net.minecraft.world.level.block.Blocks.POWDER_SNOW)) result.cancel();
+    }
+
+    // Adapted from Meteor Client, copyright (c) Meteor Development, GPL-3.0.
+    @com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "isSuppressingBounce", at = @org.spongepowered.asm.mixin.injection.At("RETURN"))
+    private boolean thunderhack$antiBounce(boolean original) {
+        var fall = thunder.hack.core.manager.client.ModuleManager.noFall;
+        return original || (Object) this == net.minecraft.client.Minecraft.getInstance().player && fall.isEnabled() && fall.antiBounce.getValue();
+    }
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = {"isInWater", "isInLava"}, at = @org.spongepowered.asm.mixin.injection.At("HEAD"), cancellable = true)
+    private void thunderhack$fluid(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        var mod = thunder.hack.core.manager.client.ModuleManager.noSlow;
+        if ((Object) this == net.minecraft.client.Minecraft.getInstance().player && mod.isEnabled() && mod.fluidDrag.getValue()) cir.setReturnValue(false);
+    }
+
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "updateSwimming", at = @org.spongepowered.asm.mixin.injection.At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isUnderWater()Z"))
+    private boolean thunderhack$swim(boolean original) {
+        var mod = thunder.hack.core.manager.client.ModuleManager.noSlow;
+        return original && !((Object) this == net.minecraft.client.Minecraft.getInstance().player && mod.isEnabled() && mod.fluidDrag.getValue());
+    }
+
+    @com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "getPose", at = @org.spongepowered.asm.mixin.injection.At("RETURN"))
+    private net.minecraft.world.entity.Pose thunderhack$flightPose(net.minecraft.world.entity.Pose original) {
+        return (Object) this == net.minecraft.client.Minecraft.getInstance().player && thunder.hack.core.manager.client.ModuleManager.elytraPlus.canPacketEfly()
+                ? net.minecraft.world.entity.Pose.FALL_FLYING : original;
     }
 }
