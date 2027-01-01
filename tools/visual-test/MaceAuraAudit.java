@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 import static thunder.hack.core.manager.client.ModuleManager.maceAura;
+import static thunder.hack.core.manager.client.ModuleManager.spearAura;
 
 final class MaceAuraAudit {
     private static void check(boolean value, String message) {
@@ -176,6 +177,7 @@ final class MaceAuraAudit {
         command.accept("item replace entity @a hotbar.0 with minecraft:stick");
         command.accept("item replace entity @a hotbar.6 with minecraft:mace");
         command.accept("item replace entity @a hotbar.7 with minecraft:firework_rocket[minecraft:fireworks={flight_duration:1,explosions:[]}] 3");
+        command.accept("item replace entity @a hotbar.5 with minecraft:diamond_spear");
         command.accept("summon minecraft:husk 0.5 205 5.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b}");
         test.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
         test.waitTicks(25);
@@ -322,6 +324,11 @@ final class MaceAuraAudit {
                 maceAura.mobs.setValue(true);
                 maceAura.mode.setValue(MaceAura.Mode.Elytra);
                 if (!maceAura.isEnabled()) maceAura.enable();
+                if (!worn) {
+                    spearAura.mode.setValue(MaceAura.Mode.Elytra);
+                    spearAura.mobs.setValue(true);
+                    spearAura.enable();
+                }
             });
             var trace = new StringBuilder();
             double maxY = ground;
@@ -330,6 +337,7 @@ final class MaceAuraAudit {
                 int elapsed = tick;
                 double y = test.computeOnClient(mc -> {
                     var p = mc.player;
+                    check(!spearAura.flying() || !maceAura.flying(), "two simultaneous flight controllers");
                     trace.append(String.format(Locale.ROOT, "%n%d %s xyz=%.2f,%.2f,%.2f vy=%.2f fall=%.2f gliding=%s chest=%s rockets=%d slot=%d",
                             elapsed, maceAura.getDisplayInfo(), p.getX(), p.getY(), p.getZ(), p.getDeltaMovement().y,
                             p.fallDistance, p.isFallFlying(), p.getItemBySlot(EquipmentSlot.CHEST).getItem(),
@@ -354,7 +362,10 @@ final class MaceAuraAudit {
                                 + ", health=" + p.getHealth() + ", pos=" + p.position() + ", state=" + maceAura.getDisplayInfo() + trace);
             });
         } finally {
-            test.runOnClient(mc -> ThunderHack.EVENT_BUS.unsubscribe(incoming));
+            test.runOnClient(mc -> {
+                if (spearAura.isEnabled()) spearAura.disable();
+                ThunderHack.EVENT_BUS.unsubscribe(incoming);
+            });
         }
     }
 }

@@ -2,7 +2,6 @@ package thunder.hack.features.modules.combat;
 
 import net.minecraft.tags.ItemTags;
 
-import com.google.common.collect.Lists;
 import com.mojang.blaze3d.vertex.PoseStack;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.EventPriority;
@@ -10,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
-import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
@@ -224,15 +222,27 @@ public class AutoCrystal extends Module {
         resetVars();
     }
 
+    @Override public void onLogout() {
+        resetVars();
+    }
+
+    private void clearSelection() {
+        bestCrystal = secondaryCrystal = null;
+        currentData = null;
+        bestPosition = null;
+        rotationVec = null;
+        facePlacing = rotating = rotated = placedOnSpawn = false;
+        renderDamage = renderSelfDamage = 0;
+    }
+
     private void resetVars() {
-        facePlacing = false;
-        rotated = false;
-        renderDamage = 0;
-        renderSelfDamage = 0;
+        clearSelection();
+        calcTime = 0;
+        crystalSpeed = prevCrystalsAmount = invTimer = 0;
         renderMultiplier = 0;
         confirmTime = 0;
         currentId = 0;
-        if (mc.level != null) {
+        if (isEnabled() && mc.level != null) {
             for (Entity entity : mc.level.entitiesForRendering())
                 currentId = Math.max(currentId, entity.getId());
         }
@@ -241,14 +251,10 @@ public class AutoCrystal extends Module {
         breakTimer.reset();
         placeTimer.reset();
         calcTimer.reset();
-        bestCrystal = null;
-        bestPosition = null;
-        currentData = null;
         renderPos = null;
         prevRenderPos = null;
         currentState = State.NoTarget;
         target = null;
-        rotationVec = null;
     }
 
     @EventHandler
@@ -260,10 +266,17 @@ public class AutoCrystal extends Module {
     public void onSync(EventSync e) {
         if (mc.player == null || mc.level == null) return;
 
-        target = Managers.COMBAT.getTarget(targetRange.getValue(), targetLogic.getValue());
-
-        if (target != null && (target.isDeadOrDying() || target.getHealth() < 0)) {
+        if (ModuleManager.elytraAuraFlying()) {
+            clearSelection();
             target = null;
+            currentState = State.ExternalPause;
+            return;
+        }
+        Player next = Managers.COMBAT.getTarget(targetRange.getValue(), targetLogic.getValue(),
+                player -> !player.isSpectator() && !player.isCreative() && !player.isRemoved() && !player.isInvulnerable());
+        if (next != target) clearSelection();
+        target = next;
+        if (target == null) {
             currentState = State.NoTarget;
             return;
         }
@@ -295,7 +308,14 @@ public class AutoCrystal extends Module {
     public void onTick(EventTick e) {
         if (mc.player == null || mc.level == null) return;
 
-        if (mc.player != null && (!await.getValue() || placeTimer.passedTicks(20) || calcTimer.passedTicks((long) ((float) Managers.SERVER.getPing() / 25f))))
+        crystalManager.update();
+        if (ModuleManager.elytraAuraFlying() || target == null || !target.isAlive() || target.level() != mc.level
+                || Managers.FRIEND.isFriend(target) || mc.player.distanceToSqr(target) > targetRange.getPow2Value()) {
+            clearSelection();
+            target = null;
+            return;
+        }
+        if (!await.getValue() || placeTimer.passedTicks(20) || calcTimer.passedTicks(Managers.SERVER.getPing() / 25L))
             calcPosition(placeRange.getValue(), mc.player.position());
 
         getCrystalToExplode();
@@ -309,6 +329,7 @@ public class AutoCrystal extends Module {
     }
 
     private void doAction() {
+        if (target == null || !target.isAlive() || Managers.FRIEND.isFriend(target) || ModuleManager.elytraAuraFlying()) return;
         if (sequential.is(Sequential.Off) || rotate.is(Rotation.MATRIX)) {
             if (bestCrystal != null && breakTimer.passedTicks(facePlacing ? lowBreakDelay.getValue() : breakDelay.getValue()))
                 attackCrystal(bestCrystal);
@@ -340,23 +361,16 @@ public class AutoCrystal extends Module {
 
     @EventHandler
     public void onCrystalSpawn(@NotNull EventEntitySpawnPost e) {
-        if (e.getEntity() instanceof EndCrystal cr && crystalAge.is(0)) {
-            long now = System.currentTimeMillis();
-
-            for (Map.Entry<BlockPos, CrystalManager.Attempt> entry : crystalManager.getAwaitingPositions().entrySet()) {
-                BlockPos bp = entry.getKey();
-                CrystalManager.Attempt attempt = entry.getValue();
-
-                if (cr.distanceToSqr(Vec3.atCenterOf(bp)) < 0.3) {
-                    confirmTime = now - attempt.getTime();
-                    ModuleManager.autoCrystalInfo.onSpawn();
-                    crystalManager.confirmSpawn(bp);
-
-                    if (breakTimer.passedTicks(facePlacing ? lowBreakDelay.getValue() : breakDelay.getValue()))
-                        handleSpawn(cr);
-                }
-            }
-        }
+        if (!(e.getEntity() instanceof EndCrystal cr) || mc.level == null || mc.player == null) return;
+        // The entity's feet are one block above the clicked base. Age gates breaking,
+        // never the acknowledgement of a successful placement.
+        var attempt = crystalManager.confirmSpawn(cr.blockPosition().below());
+        if (attempt == null) return;
+        confirmTime = System.currentTimeMillis() - attempt.getTime();
+        ModuleManager.autoCrystalInfo.onSpawn();
+        if (crystalAge.is(0) && target != null && !ModuleManager.elytraAuraFlying()
+                && breakTimer.passedTicks(facePlacing ? lowBreakDelay.getValue() : breakDelay.getValue()))
+            handleSpawn(cr);
     }
 
     @EventHandler
@@ -367,34 +381,37 @@ public class AutoCrystal extends Module {
             currentId = spawn.getId();
 
         if (e.getPacket() instanceof ClientboundExplodePacket explosion) {
-            for (Entity ent : Lists.newArrayList(mc.level.entitiesForRendering()))
-                if (ent instanceof EndCrystal crystal && crystal.distanceToSqr(explosion.center()) <= 144 && !crystalManager.isDead(crystal.getId()))
-                    crystalManager.setDead(crystal.getId(), System.currentTimeMillis());
+            var world = mc.level;
+            mc.execute(() -> {
+                if (isEnabled() && mc.level == world) markNearbyCrystals(explosion.center());
+            });
+        }
+    }
+
+    private void markNearbyCrystals(Vec3 center) {
+        long now = System.currentTimeMillis();
+        for (EndCrystal crystal : mc.level.getEntitiesOfClass(EndCrystal.class, new AABB(center, center).inflate(12))) {
+            if (crystal.distanceToSqr(center) <= 144) crystalManager.setDead(crystal.getId(), now);
         }
     }
 
     @EventHandler
     public void onBlockBreakClient(EventBreakBlock e) {
-        if (target != null && target.distanceToSqr(Vec3.atCenterOf(e.getPos())) <= 4)
+        if (!ModuleManager.elytraAuraFlying() && target != null && target.distanceToSqr(Vec3.atCenterOf(e.getPos())) <= 4)
             calcPosition(2f, Vec3.atCenterOf(e.getPos()));
     }
 
     private void handleSpawn(EndCrystal crystal) {
         if (mc.player == null || mc.level == null) return;
-        if (canAttackCrystal(crystal)) {
-            attackCrystal(crystal);
-
-            if (sequential.is(Sequential.Strong) && placeTimer.passedTicks(facePlacing ? lowPlaceDelay.getValue() : placeDelay.getValue())) {
-                mc.execute(() -> {
-                    calcPosition(placeRange.getValue(), mc.player.position());
-                    if (bestPosition != null) placeCrystal(bestPosition, false, true);
-                });
-            }
+        if (tryAttackCrystal(crystal) && sequential.is(Sequential.Strong)
+                && placeTimer.passedTicks(facePlacing ? lowPlaceDelay.getValue() : placeDelay.getValue())) {
+            calcPosition(placeRange.getValue(), mc.player.position());
+            if (bestPosition != null) placeCrystal(bestPosition, false, true);
         }
     }
 
     public void calcRotations() {
-        if (!rotate.is(Rotation.OFF) && !shouldPause() && (!rotate.getValue().needSeparate() ? (bestPosition != null || bestCrystal != null) : rotationVec != null) && mc.player != null) {
+        if (!rotate.is(Rotation.OFF) && !shouldPause(bestCrystal == null) && (!rotate.getValue().needSeparate() ? (bestPosition != null || bestCrystal != null) : rotationVec != null) && mc.player != null) {
             if (rotationTicks-- < 0 && rotate.getValue().needSeparate()) {
                 rotationVec = null;
                 return;
@@ -446,8 +463,6 @@ public class AutoCrystal extends Module {
 
     @Override
     public void onRender3D(PoseStack stack) {
-        crystalManager.update();
-
         if (target != null) switch (targetEsp.getValue()) {
             case CelkaPasta -> Render3DEngine.drawOldTargetEsp(stack, target);
             case NurikZapen -> CaptureMark.render(target);
@@ -509,12 +524,16 @@ public class AutoCrystal extends Module {
     }
 
     public boolean shouldPause() {
+        return shouldPause(true);
+    }
+
+    private boolean shouldPause(boolean placing) {
         if (mc.player == null || mc.level == null || mc.gameMode == null) return true;
 
         boolean offhand = mc.player.getOffhandItem().getItem() instanceof EndCrystalItem;
         boolean mainHand = mc.player.getMainHandItem().getItem() instanceof EndCrystalItem;
 
-        if (!pauseTimer.passedMs(1000)) {
+        if (ModuleManager.elytraAuraFlying() || !pauseTimer.passedMs(1000)) {
             currentState = State.ExternalPause;
             return true;
         }
@@ -524,19 +543,19 @@ public class AutoCrystal extends Module {
             return true;
         }
 
-        if (autoSwitch.is(Switch.NONE) && !offhand && !mainHand) {
-            currentState = State.NoCrystalls;
-            return true;
-        }
-
-        if ((autoSwitch.is(Switch.SILENT) || autoSwitch.is(Switch.NORMAL)) && !InventoryUtility.findItemInHotBar(Items.END_CRYSTAL).found() && !offhand) {
-            currentState = State.NoCrystalls;
-            return true;
-        }
-
-        if (autoSwitch.is(Switch.INVENTORY) && !InventoryUtility.findItemInInventory(Items.END_CRYSTAL).found() && !offhand) {
-            currentState = State.NoCrystalls;
-            return true;
+        // A successful placement can consume the last crystal before its spawn arrives.
+        if (placing && !offhand && !mainHand) {
+            boolean available = switch (autoSwitch.getValue()) {
+                case NONE -> false;
+                case INVENTORY -> mc.player.containerMenu == mc.player.inventoryMenu
+                        && mc.player.inventoryMenu.getCarried().isEmpty()
+                        && InventoryUtility.findItemInInventory(Items.END_CRYSTAL).found();
+                case SILENT, NORMAL -> InventoryUtility.findItemInHotBar(Items.END_CRYSTAL).found();
+            };
+            if (!available) {
+                currentState = State.NoCrystalls;
+                return true;
+            }
         }
 
         if (mc.player.isUsingItem() && eating.getValue()) {
@@ -590,24 +609,28 @@ public class AutoCrystal extends Module {
     }
 
     public void attackCrystal(EndCrystal crystal) {
-        if (mc.player == null || mc.level == null || mc.gameMode == null || crystal == null || (crystalManager.isDead(crystal.getId()) && inhibit.getValue()))
-            return;
+        tryAttackCrystal(crystal);
+    }
 
-        if (shouldPause() || target == null) return;
+    private boolean tryAttackCrystal(EndCrystal crystal) {
+        if (crystal == null || shouldPause(false) || !canAttackCrystal(crystal)) return false;
 
         MobEffectInstance weaknessEffect = mc.player.getEffect(MobEffects.WEAKNESS);
         MobEffectInstance strengthEffect = mc.player.getEffect(MobEffects.STRENGTH);
-
         int prevSlot = -1;
-        SearchInvResult antiWeaknessResult = InventoryUtility.getAntiWeaknessItem();
-        SearchInvResult antiWeaknessResultInv = InventoryUtility.findInInventory(itemStack -> itemStack.is(ItemTags.SWORDS) || itemStack.is(ItemTags.PICKAXES) || itemStack.getItem() instanceof AxeItem || itemStack.getItem() instanceof ShovelItem);
-
-        if (antiWeakness.getValue() != Switch.NONE)
-            if (weaknessEffect != null && (strengthEffect == null || strengthEffect.getAmplifier() < weaknessEffect.getAmplifier()))
-                prevSlot = switchTo(antiWeaknessResult, antiWeaknessResultInv, antiWeakness);
-
-        sendPacket(new ServerboundAttackPacket(crystal.getId()));
-        swingHand(false, true);
+        if (!antiWeakness.is(Switch.NONE) && weaknessEffect != null
+                && (strengthEffect == null || strengthEffect.getAmplifier() < weaknessEffect.getAmplifier())) {
+            var tool = InventoryUtility.findInInventory(stack -> stack.is(ItemTags.SWORDS) || stack.is(ItemTags.PICKAXES)
+                    || stack.getItem() instanceof AxeItem || stack.getItem() instanceof ShovelItem);
+            prevSlot = switchTo(InventoryUtility.getAntiWeaknessItem(), tool, antiWeakness);
+            if (prevSlot == -1) return false;
+        }
+        try {
+            sendPacket(new ServerboundAttackPacket(crystal.getId()));
+            swingHand(false, true);
+        } finally {
+            restoreSlot(prevSlot, antiWeakness.getValue());
+        }
 
         if (rotate.getValue().needSeparate() && !Managers.PLAYER.checkRtx(rotationYaw, rotationPitch, explodeRange.getValue(), explodeWallRange.getValue(), crystal))
             rotationVec = new RotationVec(crystal.getBoundingBox().getCenter(), null, false);
@@ -618,53 +641,41 @@ public class AutoCrystal extends Module {
 
         rotationTicks = 10;
 
-        for (Entity ent : Lists.newArrayList(mc.level.entitiesForRendering())) {
-            if (ent instanceof EndCrystal exCrystal && exCrystal.distanceToSqr(crystal.getX(), crystal.getY(), crystal.getZ()) <= 144 && !crystalManager.isDead(exCrystal.getId())) {
-                crystalManager.setDead(exCrystal.getId(), System.currentTimeMillis());
-            }
+        markNearbyCrystals(crystal.position());
 
-            //  if (ent instanceof ItemEntity && ent.squaredDistanceTo(crystal.getX(), crystal.getY(), crystal.getZ()) <= 144) {
-            //       sendMessage("item detected");
-            //    }
-        }
-
-        if (prevSlot != -1) {
-            if (antiWeakness.getValue() == Switch.SILENT) {
-                mc.player.getInventory().setSelectedSlot(prevSlot);
-                sendPacket(new ServerboundSetCarriedItemPacket(prevSlot));
-            }
-            if (antiWeakness.getValue() == Switch.INVENTORY) {
-                mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, prevSlot, mc.player.getInventory().getSelectedSlot(), ContainerInput.SWAP, mc.player);
-                sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
-            }
-        }
+        return true;
     }
 
-    private boolean canAttackCrystal(EndCrystal cr) {
-        if (crystalAge.getValue() != 0 && cr.tickCount < crystalAge.getValue()) return false;
+    private boolean canAttackCrystal(EndCrystal crystal) {
+        CrystalData data = evaluateCrystal(crystal);
+        return data != null && (data.damage >= minDamage.getValue() || shouldOverrideMinDmg(data.damage));
+    }
 
-        if (PlayerUtility.squaredDistanceFromEyes(cr.getBoundingBox().getCenter()) > (InteractionUtility.canSee(cr) ? explodeRange.getPow2Value() : explodeWallRange.getPow2Value()))
-            return false;
+    private @Nullable CrystalData evaluateCrystal(EndCrystal crystal) {
+        if (target == null || target.level() != mc.level || !target.isAlive() || Managers.FRIEND.isFriend(target)
+                || crystal.level() != mc.level || !crystal.isAlive() || crystal.tickCount < crystalAge.getValue()
+                || crystalManager.isBlocked(crystal.getId()) || inhibit.getValue() && crystalManager.isDead(crystal.getId())) return null;
+        double distance = PlayerUtility.squaredDistanceFromEyes(crystal.getBoundingBox().getCenter());
+        if (distance > Math.max(explodeRange.getPow2Value(), explodeWallRange.getPow2Value())
+                || distance > (InteractionUtility.canSee(crystal) ? explodeRange.getPow2Value() : explodeWallRange.getPow2Value())) return null;
+        float damage = ExplosionUtility.getAutoCrystalDamage(crystal.position(), target, getPredictTicks(), false);
+        if (damage < 1.5f) return null;
+        float self = ExplosionUtility.getSelfExplosionDamage(crystal.position(), getSelfPredictTicks(), false);
+        boolean override = shouldOverrideMaxSelfDmg(damage, self);
+        if ((!override && self > maxSelfDamage.getValue()) || !isSafe(damage, self, override)
+                || unsafeForFriends(crystal.position())) return null;
+        return new CrystalData(crystal, damage, self, override);
+    }
 
-        if (!cr.isAlive()) return false;
-
-        float damage = ExplosionUtility.getAutoCrystalDamage(cr.position(), target, getPredictTicks(), false);
-        float selfDamage = ExplosionUtility.getSelfExplosionDamage(cr.position(), getSelfPredictTicks(), false);
-
-        boolean overrideDamage = shouldOverrideMaxSelfDmg(damage, selfDamage);
-
-        if (protectFriends.getValue()) {
-            List<Player> players = Lists.newArrayList(mc.level.players());
-            for (Player pl : players) {
-                if (!Managers.FRIEND.isFriend(pl)) continue;
-                float fdamage = ExplosionUtility.getAutoCrystalDamage(cr.position(), pl, getPredictTicks(), false);
-                if (fdamage > selfDamage) {
-                    selfDamage = fdamage;
-                }
-            }
+    // A personal totem sacrifice never grants permission to sacrifice a friend.
+    private boolean unsafeForFriends(Vec3 center) {
+        if (!protectFriends.getValue()) return false;
+        for (Player friend : mc.level.players()) {
+            if (!friend.isAlive() || friend.isSpectator() || !Managers.FRIEND.isFriend(friend)) continue;
+            float damage = ExplosionUtility.getAutoCrystalDamage(center, friend, getPredictTicks(), false);
+            if (damage > maxSelfDamage.getValue() || damage + 0.5f >= friend.getHealth() + friend.getAbsorptionAmount()) return true;
         }
-
-        return !(selfDamage > maxSelfDamage.getValue()) || overrideDamage;
+        return false;
     }
 
     private int switchTo(SearchInvResult result, SearchInvResult resultInv, @NotNull Setting<Switch> switchMode) {
@@ -672,28 +683,23 @@ public class AutoCrystal extends Module {
 
         int prevSlot = mc.player.getInventory().getSelectedSlot();
 
-        switch (switchMode.getValue()) {
-            case INVENTORY -> {
-                if (resultInv.found()) {
-                    prevSlot = resultInv.slot();
-                    mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, prevSlot, mc.player.getInventory().getSelectedSlot(), ContainerInput.SWAP, mc.player);
-                    sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
-                }
-            }
-            case NORMAL -> result.switchTo();
-            case SILENT -> result.switchToSilent();
-            case NONE -> {
-            }
+        if (switchMode.is(Switch.INVENTORY)) {
+            if (!resultInv.found() || mc.player.containerMenu != mc.player.inventoryMenu
+                    || !mc.player.inventoryMenu.getCarried().isEmpty()) return -1;
+            clickSlot(resultInv.slot(), prevSlot, ContainerInput.SWAP);
+            return resultInv.slot();
         }
+        if (!result.found() || !result.isInHotBar()) return -1;
+        if (switchMode.is(Switch.NORMAL)) result.switchTo();
+        else if (switchMode.is(Switch.SILENT)) result.switchToSilent();
         return prevSlot;
     }
 
     public void placeCrystal(BlockHitResult bhr, boolean packetRotate, boolean onSpawn) {
         if (shouldPause() || mc.player == null || bhr == null) return;
+        BlockPos base = bhr.getBlockPos();
+        if (!validBase(base) || unsafeForFriends(Vec3.atBottomCenterOf(base.above()))) return;
         int prevSlot = -1;
-
-        SearchInvResult crystalResult = InventoryUtility.findItemInHotBar(Items.END_CRYSTAL);
-        SearchInvResult crystalResultInv = InventoryUtility.findItemInInventory(Items.END_CRYSTAL);
 
         boolean offhand = mc.player.getOffhandItem().getItem() instanceof EndCrystalItem;
         boolean holdingCrystal = mc.player.getMainHandItem().getItem() instanceof EndCrystalItem || offhand;
@@ -712,14 +718,19 @@ public class AutoCrystal extends Module {
 
         if (isPositionBlockedByEntity(bhr.getBlockPos(), false)) return;
 
-        if (autoSwitch.getValue() != Switch.NONE && !holdingCrystal)
-            prevSlot = switchTo(crystalResult, crystalResultInv, autoSwitch);
-
-        if (!(mc.player.getMainHandItem().getItem() instanceof EndCrystalItem || offhand || autoSwitch.getValue() == Switch.SILENT))
-            return;
-
-        sendSequencedPacket(id -> new ServerboundUseItemOnPacket(offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, bhr, id));
-        swingHand(offhand, false);
+        if (!holdingCrystal) {
+            if (autoSwitch.is(Switch.NONE)) return;
+            prevSlot = switchTo(InventoryUtility.findItemInHotBar(Items.END_CRYSTAL),
+                    InventoryUtility.findItemInInventory(Items.END_CRYSTAL), autoSwitch);
+            if (prevSlot < 0) return;
+        }
+        try {
+            if (!offhand && !autoSwitch.is(Switch.SILENT) && !mc.player.getMainHandItem().is(Items.END_CRYSTAL)) return;
+            sendSequencedPacket(id -> new ServerboundUseItemOnPacket(offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, bhr, id));
+            swingHand(offhand, false);
+        } finally {
+            restoreSlot(prevSlot, autoSwitch.getValue());
+        }
 
         if (breakTimer.passedTicks(breakDelay.getValue()) && idPredict.getValue()
                 && (!idPredictOnlyDuels.getValue() || mc.level.getWorldBorder().getSize() == 100))
@@ -738,7 +749,6 @@ public class AutoCrystal extends Module {
         crystalManager.addAwaitingPos(bhr.getBlockPos());
 
         renderPositions.put(bhr.getBlockPos(), System.currentTimeMillis());
-        postPlaceSwitch(prevSlot);
 
         if (onSpawn) {
             placedOnSpawn = true;
@@ -746,18 +756,11 @@ public class AutoCrystal extends Module {
         }
     }
 
-    private void postPlaceSwitch(int slot) {
-        if (mc.player == null || mc.level == null || mc.gameMode == null) return;
-
-        if (autoSwitch.getValue() == Switch.SILENT && slot != -1) {
-            mc.player.getInventory().setSelectedSlot(slot);
-            sendPacket(new ServerboundSetCarriedItemPacket(slot));
-        }
-
-        if (autoSwitch.getValue() == Switch.INVENTORY && slot != -1) {
-            mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, slot, mc.player.getInventory().getSelectedSlot(), ContainerInput.SWAP, mc.player);
-            sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
-        }
+    private void restoreSlot(int slot, Switch mode) {
+        if (slot < 0 || mc.player == null || mc.gameMode == null) return;
+        if (mode == Switch.SILENT) sendPacket(new ServerboundSetCarriedItemPacket(slot));
+        if (mode == Switch.INVENTORY && mc.player.containerMenu == mc.player.inventoryMenu)
+            clickSlot(slot, mc.player.getInventory().getSelectedSlot(), ContainerInput.SWAP);
     }
 
     public void calcPosition(float range, Vec3 center) {
@@ -775,6 +778,11 @@ public class AutoCrystal extends Module {
 
         List<PlaceData> list = getPossibleBlocks(target, center, range).stream().filter(data -> isSafe(data.damage, data.selfDamage, data.overrideDamage)).toList();
         bestPosition = list.isEmpty() ? null : filterPositions(list);
+        if (bestPosition == null) {
+            renderDamage = renderSelfDamage = 0;
+            currentData = null;
+            facePlacing = false;
+        }
         calcTime = System.currentTimeMillis() - currentTime;
     }
 
@@ -796,45 +804,12 @@ public class AutoCrystal extends Module {
         return blocks;
     }
 
-    private @NotNull List<CrystalData> getPossibleCrystals(Player target) {
+    private @NotNull List<CrystalData> getPossibleCrystals() {
         List<CrystalData> crystals = new ArrayList<>();
-
-        if (mc.player == null || mc.level == null) return crystals;
-
-        Iterable<Entity> entities = Lists.newArrayList(mc.level.entitiesForRendering());
-        for (Entity ent : entities) {
-            if (!(ent instanceof EndCrystal cr)) continue;
-
-            if (crystalManager.isBlocked(cr.getId())) continue;
-
-            if (crystalAge.getValue() != 0 && cr.tickCount < crystalAge.getValue()) continue;
-
-            if (crystalManager.isDead(cr.getId()) && inhibit.getValue()) continue;
-
-            if (PlayerUtility.squaredDistanceFromEyes(ent.getBoundingBox().getCenter()) > (InteractionUtility.canSee(cr) ? explodeRange.getPow2Value() : explodeWallRange.getPow2Value()))
-                continue;
-
-            if (!ent.isAlive()) continue;
-
-            float damage = ExplosionUtility.getAutoCrystalDamage(ent.position(), target, getPredictTicks(), false);
-            float selfDamage = ExplosionUtility.getSelfExplosionDamage(ent.position(), getSelfPredictTicks(), false);
-
-            boolean overrideDamage = shouldOverrideMaxSelfDmg(damage, selfDamage);
-
-            if (protectFriends.getValue()) {
-                List<Player> players = Lists.newArrayList(mc.level.players());
-                for (Player pl : players) {
-                    if (!Managers.FRIEND.isFriend(pl)) continue;
-                    float fdamage = ExplosionUtility.getAutoCrystalDamage(ent.position(), pl, getPredictTicks(), false);
-                    if (fdamage > selfDamage) {
-                        selfDamage = fdamage;
-                    }
-                }
-            }
-
-            if (damage < 1.5f) continue;
-            if (selfDamage > maxSelfDamage.getValue() && !overrideDamage) continue;
-            crystals.add(new CrystalData((EndCrystal) ent, damage, selfDamage, overrideDamage));
+        double radius = Math.max(explodeRange.getValue(), explodeWallRange.getValue());
+        for (EndCrystal crystal : mc.level.getEntitiesOfClass(EndCrystal.class, mc.player.getBoundingBox().inflate(radius))) {
+            CrystalData data = evaluateCrystal(crystal);
+            if (data != null) crystals.add(data);
         }
         return crystals;
     }
@@ -846,15 +821,15 @@ public class AutoCrystal extends Module {
         }
 
         if (secondaryCrystal != null) {
-            if (canAttackCrystal(secondaryCrystal)) {
-                bestCrystal = secondaryCrystal;
-                debug("secondary crystal accepted");
-            } else debug("secondary crystal declined");
+            EndCrystal candidate = secondaryCrystal;
             secondaryCrystal = null;
-            return;
+            if (canAttackCrystal(candidate)) {
+                bestCrystal = candidate;
+                return;
+            }
         }
 
-        List<CrystalData> list = getPossibleCrystals(target).stream().filter(data -> isSafe(data.damage, data.selfDamage, data.overrideDamage)).toList();
+        List<CrystalData> list = getPossibleCrystals();
         bestCrystal = list.isEmpty() ? null : filterCrystals(list);
     }
 
@@ -877,7 +852,7 @@ public class AutoCrystal extends Module {
         float bestVal = 0f;
 
         for (PlaceData data : clearedList) {
-            if ((shouldOverrideMinDmg(data.damage) || data.damage > minDamage.getValue())) {
+            if ((shouldOverrideMinDmg(data.damage) || data.damage >= minDamage.getValue())) {
 
                 if (bestData != null && data.overrideDamage && target.getAbsorptionAmount() + target.getHealth() < bestData.damage && bestData.selfDamage < data.selfDamage)
                     continue;
@@ -912,7 +887,7 @@ public class AutoCrystal extends Module {
         CrystalData bestData = null;
         float bestVal = 0f;
         for (CrystalData data : clearedList) {
-            if ((shouldOverrideMinDmg(data.damage) || data.damage > minDamage.getValue())) {
+            if ((shouldOverrideMinDmg(data.damage) || data.damage >= minDamage.getValue())) {
                 if (bestData != null && data.overrideDamage && target.getAbsorptionAmount() + target.getHealth() < bestData.damage && bestData.selfDamage < data.selfDamage)
                     continue;
 
@@ -940,23 +915,16 @@ public class AutoCrystal extends Module {
         return bestData.crystal;
     }
 
-    public @Nullable PlaceData getPlaceData(BlockPos bp, Player target, Vec3 predictedPlayerPos) {
-        if (mc.player == null || mc.level == null) return null;
-
-        if (crystalManager.isPositionBlocked(bp)) return null;
-
-        if (!predictCrystalSpawn(bp, predictedPlayerPos)) return null;
-
-        if (target != null && target.position().distanceToSqr(Vec3.atCenterOf(bp).add(0, 0.5, 0)) > 144) return null;
-
+    private boolean validBase(BlockPos bp) {
         Block base = mc.level.getBlockState(bp).getBlock();
+        return (base == Blocks.OBSIDIAN || base == Blocks.BEDROCK) && mc.level.isEmptyBlock(bp.above())
+                && (!oldVer.getValue() || mc.level.isEmptyBlock(bp.above(2)));
+    }
 
-        if (base != Blocks.OBSIDIAN && base != Blocks.BEDROCK) return null;
-
-        boolean freeSpace = mc.level.isEmptyBlock(bp.above());
-
-        if (!(freeSpace && (!oldVer.getValue() || mc.level.isEmptyBlock(bp.above().above())))) return null;
-
+    public @Nullable PlaceData getPlaceData(BlockPos bp, Player target, Vec3 predictedPlayerPos) {
+        if (mc.player == null || mc.level == null || !validBase(bp) || crystalManager.isPositionBlocked(bp)) return null;
+        if (target != null && target.distanceToSqr(Vec3.atBottomCenterOf(bp.above())) > 144) return null;
+        if (!predictCrystalSpawn(bp, predictedPlayerPos)) return null;
         if (isPositionBlockedByEntity(bp, true)) return null;
 
         Vec3 crystalVec = new Vec3(0.5f + bp.getX(), 1f + bp.getY(), 0.5f + bp.getZ());
@@ -966,18 +934,7 @@ public class AutoCrystal extends Module {
         float selfDamage = ExplosionUtility.getSelfExplosionDamage(crystalVec, getSelfPredictTicks(), false);
         boolean overrideDamage = shouldOverrideMaxSelfDmg(damage, selfDamage);
 
-        if (protectFriends.getValue()) {
-            List<Player> players = Lists.newArrayList(mc.level.players());
-            for (Player pl : players) {
-                if (!Managers.FRIEND.isFriend(pl)) continue;
-                float fdamage = ExplosionUtility.getAutoCrystalDamage(crystalVec, pl, getPredictTicks(), false);
-                if (fdamage > selfDamage) {
-                    selfDamage = fdamage;
-                }
-            }
-        }
-
-        if (selfDamage > maxSelfDamage.getValue() && !overrideDamage) return null;
+        if (selfDamage > maxSelfDamage.getValue() && !overrideDamage || unsafeForFriends(crystalVec)) return null;
 
         BlockHitResult interactResult = getInteractResult(bp, crystalVec);
         if (interactResult == null) return null;
@@ -990,6 +947,7 @@ public class AutoCrystal extends Module {
 
         float distance = (float) predictedPlayerPos.add(0, mc.player.getEyeHeight(mc.player.getPose()), 0).distanceToSqr(predictedPos);
 
+        if (distance > Math.max(explodeRange.getPow2Value(), explodeWallRange.getPow2Value())) return false;
         if (InteractionUtility.canSee(predictedPos)) return distance <= explodeRange.getPow2Value();
         else return distance <= explodeWallRange.getPow2Value();
     }
@@ -1013,7 +971,7 @@ public class AutoCrystal extends Module {
                 && mc.getConnection().getServerData().ip.contains("crystalpvp.cc")))
             box = box.inflate(0, 1f, 0);
 
-        for (Entity ent : Lists.newArrayList(mc.level.entitiesForRendering())) {
+        for (Entity ent : mc.level.getEntities((Entity) null, box)) {
             if (ent == null) continue;
 
             if (ent.getBoundingBox().intersects(box)) {
@@ -1046,7 +1004,7 @@ public class AutoCrystal extends Module {
 
     public boolean isPositionBlockedByCrystal(@NotNull BlockPos base) {
         AABB box = new AABB(base.above());
-        return Lists.newArrayList(mc.level.entitiesForRendering()).stream().anyMatch(ent -> ent != null && ent.getBoundingBox().intersects(box) && ent instanceof EndCrystal);
+        return !mc.level.getEntitiesOfClass(EndCrystal.class, box).isEmpty();
     }
 
     public boolean shouldOverrideMaxSelfDmg(float damage, float selfDamage) {
@@ -1065,9 +1023,9 @@ public class AutoCrystal extends Module {
 
             boolean canKill = damage > targetHp && !targetSafe;
 
-            boolean canPopSelf = selfDamage > playerHp && playerSafe;
+            boolean canPopSelf = selfDamage >= playerHp && playerSafe;
 
-            boolean canKillSelf = selfDamage > playerHp && !playerSafe;
+            boolean canKillSelf = selfDamage >= playerHp && !playerSafe;
 
             if (canPopSelf && canKill && sacrificeTotem.getValue()) return true;
 
@@ -1101,7 +1059,7 @@ public class AutoCrystal extends Module {
 
         BlockHitResult wallCheck = mc.level.clip(new ClipContext(InteractionUtility.getEyesPos(mc.player), crystalVector, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
 
-        if (wallCheck != null && wallCheck.getType() == HitResult.Type.BLOCK && wallCheck.getBlockPos() != bp)
+        if (wallCheck != null && wallCheck.getType() == HitResult.Type.BLOCK && !wallCheck.getBlockPos().equals(bp))
             if (PlayerUtility.squaredDistanceFromEyes(crystalVector) > placeWallRange.getPow2Value()) return null;
 
         return new BlockHitResult(crystalVector, mc.level.isInWorldBounds(bp.above()) ? Direction.UP : Direction.DOWN, bp, false);
@@ -1183,17 +1141,14 @@ public class AutoCrystal extends Module {
     }
 
     private int getPredictTicks() {
-        // TODO smart
         return extrapolation.getValue();
     }
 
     private int getSelfPredictTicks() {
-        // TESSSSSSSSSST
-
         // * 1.5 because after the calculation we will receive a response from the server in the form of a crystal appearing via ping,
         // and then our attack will reach the server via ping / 2
 
-        return (int) Math.ceil(((float) Managers.SERVER.getPing() * 1.5f) / 50f);
+        return Mth.clamp((int) Math.ceil(Managers.SERVER.getPing() * 1.5 / 50), 0, 20);
     }
 
     public String getPauseState() {

@@ -2,6 +2,8 @@ package thunder.hack.features.modules.combat;
 
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -13,12 +15,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import thunder.hack.core.Managers;
 import thunder.hack.core.manager.client.ModuleManager;
-import thunder.hack.events.impl.EventPlayerTravel;
+import thunder.hack.events.impl.EventPostTick;
 import thunder.hack.features.modules.Module;
 import thunder.hack.setting.Setting;
-import thunder.hack.utility.Timer;
 import thunder.hack.utility.player.InventoryUtility;
-import thunder.hack.utility.player.SearchInvResult;
+
 
 public final class ElytraTarget extends Module {
     public ElytraTarget() {
@@ -59,16 +60,17 @@ public final class ElytraTarget extends Module {
     public final Setting<Integer> fireworkMaxCooldown = new Setting<>("CooldownMax", 10, 1, 50, v -> autoFirework.getValue());
     public final Setting<Integer> slotResetDelay = new Setting<>("SlotResetDelay", 0, 0, 20, v -> autoFirework.getValue() && fireworkMode.getValue() == FireworkMode.Normal);
 
-    private final Timer fireworkTimer = new Timer();
+    private int fireworkTicks;
     private Entity target;
     private float rotationYaw;
     private float rotationPitch;
     private float prevYaw;
     private float prevPitch;
     private boolean rotationInitialized;
+    private boolean steering;
+    private int rocketSlot = -1;
     private int restoreSlot = -1;
     private int restoreTicks;
-    private long nextFireworkDelay;
 
     @Override
     public void onEnable() {
@@ -76,56 +78,96 @@ public final class ElytraTarget extends Module {
         rotationInitialized = false;
         restoreSlot = -1;
         restoreTicks = 0;
-        nextFireworkDelay = fireworkDelay(false);
-        fireworkTimer.reset();
+        fireworkTicks = fireworkDelay(false);
     }
 
-    @Override
-    public void onDisable() {
-        target = null;
-        if (restoreSlot != -1 && mc.player != null) {
+    private void restoreHand() {
+        // Do not undo a manual scroll while the configurable switch delay is running.
+        if (restoreSlot >= 0 && mc.player != null && mc.player.getInventory().getSelectedSlot() == rocketSlot)
             InventoryUtility.switchTo(restoreSlot);
-            restoreSlot = -1;
-        }
+        restoreSlot = rocketSlot = -1;
+    }
+
+    private void release() {
+        target = null;
+        rotationInitialized = false;
+        restoreHand();
+    }
+
+    @Override public void onDisable() {
+        restoreView();
+        release();
+    }
+
+    @Override public void onLogout() {
+        steering = rotationInitialized = false;
+        restoreSlot = rocketSlot = -1;
+        target = null;
+    }
+
+    @Override public void onUnload() {
+        onDisable();
     }
 
     @Override
     public void onUpdate() {
-        if (fullNullCheck()) return;
-        if (ModuleManager.elytraAuraFlying()) {
-            target = null;
-            rotationInitialized = false;
+        if (fullNullCheck()) {
+            onLogout();
             return;
         }
-
-        if (restoreSlot != -1) {
-            if (restoreTicks-- <= 0) {
-                InventoryUtility.switchTo(restoreSlot);
-                restoreSlot = -1;
+        restoreView();
+        if (fireworkTicks > 0) fireworkTicks--;
+        if (restoreSlot >= 0 && --restoreTicks <= 0) restoreHand();
+        var player = mc.player;
+        if (ModuleManager.elytraAuraFlying() || mc.gui.screen() != null || !player.isAlive()
+                || player.isPassenger() || player.isSpectator() || player.isInLiquid() || player.isShiftKeyDown()
+                || !player.isFallFlying() && (!alwaysGlide.getValue() || player.onGround())) {
+            release();
+            return;
+        }
+        Entity next = findTarget();
+        if (next != target) rotationInitialized = false;
+        target = next;
+        if (target == null) {
+            restoreHand();
+            return;
+        }
+        if (!player.isFallFlying()) {
+            if (!player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA) || !player.tryToStartFallFlying()) {
+                release();
+                return;
             }
+            player.connection.send(new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
         }
 
-        if (!mc.player.isFallFlying() && !alwaysGlide.getValue()) {
-            target = null;
-            return;
-        }
-
-        target = findTarget();
-        if (target == null) return;
-
-        if (alwaysGlide.getValue() && !mc.player.isFallFlying()
-                && !mc.player.onGround()
-                && mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem() == Items.ELYTRA)
-            mc.player.startFallFlying();
-
-        if (safe.getValue() && !mc.level.noCollision(mc.player, mc.player.getBoundingBox().move(mc.player.getDeltaMovement())))
-            mc.player.setDeltaMovement(mc.player.getDeltaMovement().add(0.0, 0.1, 0.0));
-
-        if (rotate.getValue() && mc.player.isFallFlying())
+        boolean blocked = safe.getValue() && !mc.level.noCollision(player,
+                player.getBoundingBox().expandTowards(player.getDeltaMovement().scale(3)));
+        if (rotate.getValue()) {
             updateRotation();
-
-        if (autoFirework.getValue() && mc.player.isFallFlying())
+            if (blocked) rotationPitch = Math.min(rotationPitch, -35);
+            // LocalPlayer.tick posts PlayerUpdate before travel, then EventPostTick
+            // after the rocket also reads our look vector. The old travel event is not emitted.
+            prevYaw = player.getYRot();
+            prevPitch = player.getXRot();
+            steering = !look.getValue();
+            player.setYRot(rotationYaw);
+            player.setXRot(rotationPitch);
+        } else rotationInitialized = false;
+        if (autoFirework.getValue() && !blocked && !player.isUsingItem() && mc.gameMode != null)
             updateFirework();
+    }
+
+    @EventHandler
+    public void afterTravel(EventPostTick event) {
+        restoreView();
+    }
+
+    private void restoreView() {
+        if (steering && mc.player != null) {
+            mc.player.setYRot(prevYaw);
+            mc.player.setXRot(prevPitch);
+        }
+        steering = false;
     }
 
     private Entity findTarget() {
@@ -133,15 +175,17 @@ public final class ElytraTarget extends Module {
         if (ModuleManager.aura.isEnabled() && Aura.target != null) candidate = Aura.target;
         else if (ModuleManager.liquidAura.isEnabled() && LiquidAura.target != null) candidate = LiquidAura.target;
 
-        if (candidate != null && validTarget(candidate)) return candidate;
         if (lockTarget.getValue() && target != null && validTarget(target)) return target;
+        if (candidate != null && validTarget(candidate)) return candidate;
 
         Entity best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (Entity entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof LivingEntity living) || !validTarget(living)) continue;
+        Iterable<? extends LivingEntity> nearby = targetMobs.getValue()
+                ? mc.level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(range.getValue()))
+                : mc.level.players();
+        for (LivingEntity living : nearby) {
             double distance = mc.player.distanceToSqr(living);
-            if (distance < bestDistance) {
+            if (distance < bestDistance && validTarget(living)) {
                 bestDistance = distance;
                 best = living;
             }
@@ -151,12 +195,14 @@ public final class ElytraTarget extends Module {
 
     private boolean validTarget(Entity entity) {
         if (!(entity instanceof LivingEntity living) || entity == mc.player
+                || entity.level() != mc.level || entity.isRemoved() || entity.isSpectator() || !entity.isAttackable()
                 || living.isDeadOrDying() || living.getHealth() <= 0)
             return false;
         if (entity instanceof Player player) {
             if (!targetPlayers.getValue()
                     || Managers.FRIEND.isFriend(player.getName().getString())
-                    || AntiBot.bots.contains(player))
+                    || player.isCreative() || !mc.player.canHarmPlayer(player) || mc.player.isAlliedTo(player)
+                    || ModuleManager.antiBot.isEnabled() && AntiBot.bots.contains(player))
                 return false;
         } else if (!targetMobs.getValue()) {
             return false;
@@ -170,7 +216,7 @@ public final class ElytraTarget extends Module {
 
     private float getFovAngle(LivingEntity entity) {
         float yaw = (float) Mth.wrapDegrees(Math.toDegrees(Math.atan2(entity.getZ() - mc.player.getZ(), entity.getX() - mc.player.getX())) - 90.0);
-        return Math.abs(yaw - Mth.wrapDegrees(mc.player.getYRot()));
+        return Math.abs(Mth.wrapDegrees(yaw - mc.player.getYRot()));
     }
 
     private void updateRotation() {
@@ -181,16 +227,21 @@ public final class ElytraTarget extends Module {
 
         if (prediction.getValue() && (!glidingOnly.getValue() || living.isFallFlying())) {
             double multiplier = predictionMultiplier.getValue();
-            point = point.add(living.getDeltaMovement().scale(multiplier));
+            Vec3 velocity = living.position().subtract(living.xo, living.yo, living.zo);
+            // A teleport or a newly tracked entity is not a velocity sample.
+            if (velocity.lengthSqr() < 36) point = point.add(velocity.scale(multiplier));
             if (predictionMode.getValue() == PredictionMode.WithGravity)
                 point = point.add(0.0, -0.5 * 0.05 * multiplier * multiplier, 0.0);
         }
 
         if (autoDistance.getValue()) {
-            double distance = mc.player.position().distanceTo(point);
-            if (distance < idealDistance.getValue() && distance > 0.01) {
-                Vec3 direction = point.subtract(mc.player.position()).normalize();
-                point = mc.player.position().add(direction.scale(idealDistance.getValue()));
+            // Aim along a tangent inside the follow radius instead of overshooting the target.
+            Vec3 delta = point.subtract(mc.player.getEyePosition());
+            double distance = delta.horizontalDistance();
+            if (distance > 0.01 && distance < idealDistance.getValue()) {
+                double offset = Math.acos(distance / idealDistance.getValue());
+                Vec3 tangent = delta.yRot((float) offset);
+                point = mc.player.getEyePosition().add(tangent);
             }
         }
 
@@ -222,67 +273,62 @@ public final class ElytraTarget extends Module {
         rotationPitch = Mth.clamp(rotationPitch + movePitch, -90.0f, 90.0f);
     }
 
-    @EventHandler
-    public void onPlayerTravel(EventPlayerTravel event) {
-        if (!isEnabled() || target == null || ModuleManager.elytraAuraFlying()
-                || !rotate.getValue() || !mc.player.isFallFlying()) return;
-
-        if (event.isPre()) {
-            prevYaw = mc.player.getYRot();
-            prevPitch = mc.player.getXRot();
-            mc.player.setYRot(rotationYaw);
-            mc.player.setXRot(rotationPitch);
-        } else if (!look.getValue()) {
-            mc.player.setYRot(prevYaw);
-            mc.player.setXRot(prevPitch);
-        }
-    }
-
     private void updateFirework() {
-        if (target == null || !fireworkTimer.passedMs(nextFireworkDelay)) return;
-        if (mc.player.isInWater() || mc.player.isInLava() || mc.player.isPassenger()) return;
-
+        if (restoreSlot >= 0 || fireworkTicks > 0) return;
+        double distance = mc.player.distanceTo(target);
+        if (autoDistance.getValue() && distance <= idealDistance.getValue() + 1) return;
+        Vec3 direction = target.position().subtract(mc.player.position()).normalize();
+        if (mc.player.getLookAngle().dot(direction) < 0.65) return;
+        // A boost lasts longer than the default cooldown. Do not stack rockets.
+        if (!mc.level.getEntitiesOfClass(FireworkRocketEntity.class, mc.player.getBoundingBox().inflate(2),
+                rocket -> rocket.getOwner() == mc.player).isEmpty()) return;
         if (useFirework()) {
-            fireworkTimer.reset();
-            nextFireworkDelay = fireworkDelay(mc.player.distanceTo(target) > extraDistance.getValue());
+            fireworkTicks = fireworkDelay(distance > extraDistance.getValue());
         }
     }
 
     private boolean useFirework() {
-        if (mc.player.getOffhandItem().getItem() == Items.FIREWORK_ROCKET) {
-            useItem(InteractionHand.OFF_HAND);
-            return true;
+        if (MaceFlight.rocket(mc.player.getOffhandItem())) return mc.gameMode.useItem(mc.player, InteractionHand.OFF_HAND).consumesAction();
+        int slot = -1;
+        for (int i = 0; i < 9; i++) {
+            if (MaceFlight.rocket(mc.player.getInventory().getItem(i))) {
+                slot = i;
+                break;
+            }
         }
+        if (slot < 0) return false;
 
-        SearchInvResult result = InventoryUtility.findItemInHotBar(Items.FIREWORK_ROCKET);
-        if (!result.found()) return false;
-
-        if (fireworkMode.getValue() == FireworkMode.Packet) {
-            int previous = mc.player.getInventory().getSelectedSlot();
-            sendPacket(new ServerboundSetCarriedItemPacket(result.slot()));
-            useItem(InteractionHand.MAIN_HAND);
-            sendPacket(new ServerboundSetCarriedItemPacket(previous));
-            return true;
+        int previous = mc.player.getInventory().getSelectedSlot();
+        if (fireworkMode.is(FireworkMode.Packet)) {
+            try {
+                sendPacket(new ServerboundSetCarriedItemPacket(slot));
+                useItem(InteractionHand.MAIN_HAND);
+                return true;
+            } finally {
+                sendPacket(new ServerboundSetCarriedItemPacket(previous));
+            }
         }
-
-        if (!result.isHolding()) {
-            restoreSlot = mc.player.getInventory().getSelectedSlot();
+        if (slot != previous) {
+            restoreSlot = previous;
+            rocketSlot = slot;
             restoreTicks = slotResetDelay.getValue();
-            InventoryUtility.switchTo(result.slot());
+            InventoryUtility.switchTo(slot);
         }
-        useItem(InteractionHand.MAIN_HAND);
-        return true;
+        try {
+            return mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND).consumesAction();
+        } finally {
+            if (restoreTicks == 0) restoreHand();
+        }
     }
 
     private void useItem(InteractionHand hand) {
         sendSequencedPacket(id -> new ServerboundUseItemPacket(hand, id, mc.player.getYRot(), mc.player.getXRot()));
     }
 
-    private long fireworkDelay(boolean far) {
+    private int fireworkDelay(boolean far) {
         int min = Math.min(fireworkMinCooldown.getValue(), fireworkMaxCooldown.getValue());
         int max = Math.max(fireworkMinCooldown.getValue(), fireworkMaxCooldown.getValue());
-        int ticks = far ? max : min;
-        return Math.max(50L, ticks * 50L);
+        return far ? min : max;
     }
 
     public boolean hasTarget() {

@@ -2,7 +2,6 @@ package thunder.hack.features.modules.combat;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -14,6 +13,8 @@ import net.minecraft.world.phys.Vec3;
 import thunder.hack.core.manager.client.ModuleManager;
 import thunder.hack.features.modules.player.ElytraSwap;
 import thunder.hack.utility.player.InteractionUtility;
+
+import java.util.Comparator;
 
 import static thunder.hack.features.modules.Module.mc;
 import static thunder.hack.features.modules.client.ClientSettings.isRu;
@@ -156,14 +157,14 @@ final class MaceFlight {
 
     private void launch() {
         var p = mc.player;
-        if (!p.onGround() || p.isInLiquid() || interrupted() || ElytraSwap.swapping) return;
+        if (aura.busy() || !p.onGround() || p.isInLiquid() || interrupted() || ElytraSwap.swapping) return;
         reason = null;
         if (ModuleManager.elytraPlus.isEnabled() || ModuleManager.elytraRecast.isEnabled() || ModuleManager.noFall.isEnabled()) {
             reason = ModuleManager.noFall.isEnabled() ? "NoFall" : "Elytra+ / Recast";
             return;
         }
         if (aura.maceSlot() < 0) {
-            reason = isRu() ? "Нет булавы" : "No mace";
+            reason = aura instanceof SpearAura ? (isRu() ? "Нет копья" : "No spear") : (isRu() ? "Нет булавы" : "No mace");
             return;
         }
         if (rocketSlot() == -1) {
@@ -172,43 +173,34 @@ final class MaceFlight {
         }
 
         double range = aura.flightRange.getValue();
-        double nearest = range * range;
-        LivingEntity best = null;
         LivingEntity preferred = aura.lockTarget.getValue() ? aura.preferredTarget() : null;
-        if (preferred != null) {
-            double d = p.distanceToSqr(preferred);
-            if (d <= nearest && InteractionUtility.isVecInFOV(preferred.position(), aura.fov.getValue())
-                    && p.hasLineOfSight(preferred)) {
-                best = preferred;
-                nearest = d;
+        var candidates = mc.level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range, 4, range),
+                entity -> p.distanceToSqr(entity) <= range * range && aura.valid(entity)
+                        && InteractionUtility.isVecInFOV(entity.position(), aura.fov.getValue()));
+        candidates.sort(Comparator.comparingDouble(entity -> entity == preferred ? -1 : aura.score(entity, p.distanceToSqr(entity))));
+        LivingEntity best = null;
+        for (int i = 0; i < Math.min(candidates.size(), 8); i++) {
+            LivingEntity candidate = candidates.get(i);
+            if (!p.hasLineOfSight(candidate)) continue;
+            apex = Math.max(p.getY(), candidate.getY()) + aura.height.getValue();
+            if (aura.minFall.getValue() + 3 > apex - candidate.getY()) {
+                reason = "MinFallDistance";
+                continue;
             }
-        }
-        if (best == null) {
-            for (LivingEntity candidate : mc.level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range, 4, range))) {
-                double d = p.distanceToSqr(candidate);
-                if (d > nearest || !aura.valid(candidate) || !InteractionUtility.isVecInFOV(candidate.position(), aura.fov.getValue())
-                        || !p.hasLineOfSight(candidate)) continue;
-                best = candidate;
-                nearest = d;
+            if (!clearPath(candidate)) {
+                reason = isRu() ? "Препятствие" : "Obstructed";
+                continue;
             }
+            best = candidate;
+            break;
         }
         if (best == null) return;
-        aura.lock(best);
-        apex = Math.max(p.getY(), best.getY()) + aura.height.getValue();
-        if (aura.minFall.getValue() + 3 > apex - best.getY()) {
-            reason = "MinFallDistance";
-            return;
-        }
-        // Leave space for the rocket's upward momentum after pitching down.
-        AABB path = p.getBoundingBox().minmax(best.getBoundingBox());
-        if (!clear(new AABB(path.minX, path.minY + 0.1, path.minZ, path.maxX, apex + 4, path.maxZ))) {
-            reason = isRu() ? "Препятствие" : "Obstructed";
-            return;
-        }
         if (!gear.equip()) {
             reason = isRu() ? "Проверь элитры и слот" : "Check wings / slot";
             return;
         }
+        reason = null;
+        aura.lock(best);
         target = best;
         yaw = p.getYRot();
         pitch = p.getXRot();
@@ -217,11 +209,26 @@ final class MaceFlight {
         p.jumpFromGround();
     }
 
+    private boolean clearPath(LivingEntity candidate) {
+        // Check the two vertical corridors plus the actual diagonal climb. A single
+        // enclosing box also catches unrelated walls and the ground on uphill shots.
+        var start = mc.player.getBoundingBox().move(0, 0.05, 0);
+        var end = candidate.getBoundingBox().move(0, 0.05, 0);
+        if (!clear(start.expandTowards(0, 3, 0)) || !clear(end.expandTowards(0, apex + 3 - end.minY, 0))) return false;
+        Vec3 delta = new Vec3(candidate.getX() - mc.player.getX(), apex - mc.player.getY(), candidate.getZ() - mc.player.getZ());
+        Vec3 step = delta.scale(1.0 / 6);
+        for (int i = 0; i < 6; i++) {
+            AABB section = start.move(step.scale(i)).expandTowards(step).expandTowards(0, 3, 0);
+            if (!clear(section)) return false;
+        }
+        return true;
+    }
+
     private boolean clear(AABB box) {
         return !mc.level.getBlockCollisions(mc.player, box).iterator().hasNext();
     }
 
-    private boolean rocket(ItemStack stack) {
+    static boolean rocket(ItemStack stack) {
         if (!stack.is(Items.FIREWORK_ROCKET) || mc.player.getCooldowns().isOnCooldown(stack)) return false;
         var fireworks = stack.get(DataComponents.FIREWORKS);
         return fireworks == null || fireworks.explosions().isEmpty();
@@ -235,7 +242,7 @@ final class MaceFlight {
 
     // Use the rocket only after the client has sent the takeoff rotation.
     void afterSync() {
-        if (phase != Phase.Boost) return;
+        if (phase != Phase.Boost || mc.player == null || mc.gameMode == null || mc.level == null) return;
         int slot = rocketSlot();
         if (slot == -1 || !mc.player.isFallFlying() || interrupted()) {
             cancel();

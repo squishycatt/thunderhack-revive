@@ -24,6 +24,8 @@ import thunder.hack.utility.player.InteractionUtility;
 import thunder.hack.utility.player.InventoryUtility;
 
 public class MaceAura extends Module {
+    public enum Priority { Distance, Health, Crosshair }
+    public final Setting<Priority> priority = new Setting<>("Priority", Priority.Distance);
     public enum Mode { Normal, Elytra }
     public final Setting<Mode> mode = new Setting<>("Mode", Mode.Elytra);
     public final Setting<Float> flightRange = new Setting<>("FlightRange", 10f, 3f, 16f, v -> mode.is(Mode.Elytra));
@@ -33,8 +35,7 @@ public class MaceAura extends Module {
     public final Setting<Boolean> repeat = new Setting<>("Repeat", true, v -> mode.is(Mode.Elytra));
     public final Setting<Integer> delay = new Setting<>("DelayTicks", 100, 25, 300, v -> mode.is(Mode.Elytra) && repeat.getValue());
     public final Setting<Float> range = new Setting<>("Range", defaultRange(), 1f, 4.5f);
-    public final Setting<Float> minFall = new Setting<>("MinFallDistance", MaceItem.SMASH_ATTACK_FALL_THRESHOLD,
-            MaceItem.SMASH_ATTACK_FALL_THRESHOLD, 20f);
+    public final Setting<Float> minFall = new Setting<>("MinFallDistance", minimumFall(), minimumFall(), 20f);
     public final Setting<Integer> fov = new Setting<>("FOV", 180, 1, 180);
     public final Setting<Boolean> rotate = new Setting<>("Rotate", true, v -> mode.is(Mode.Normal));
     public final Setting<Boolean> autoSwitch = new Setting<>("AutoSwitch", true);
@@ -61,6 +62,10 @@ public class MaceAura extends Module {
 
     protected MaceAura(String name) {
         super(name, Category.COMBAT);
+    }
+
+    protected float minimumFall() {
+        return MaceItem.SMASH_ATTACK_FALL_THRESHOLD;
     }
 
     protected boolean descending() {
@@ -112,6 +117,30 @@ public class MaceAura extends Module {
         return 1;
     }
 
+    protected boolean safeAttack(ItemStack weapon) {
+        return true;
+    }
+
+    private MaceAura other() {
+        return this == ModuleManager.maceAura ? ModuleManager.spearAura : ModuleManager.maceAura;
+    }
+
+    // Only one aura may own the wings or issue a hit for the same fall.
+    boolean busy() {
+        MaceAura other = other();
+        return other.flying() || other.isEnabled() && (other.pending != null
+                || other.struck && other.lastHitTick == mc.player.tickCount);
+    }
+
+    double score(LivingEntity entity, double distanceSquared) {
+        return switch (priority.getValue()) {
+            case Distance -> distanceSquared;
+            case Health -> entity.getHealth() + entity.getAbsorptionAmount() + distanceSquared * 0.0001;
+            case Crosshair -> 1 - mc.player.getLookAngle().dot(entity.getBoundingBox().getCenter()
+                    .subtract(mc.player.getEyePosition()).normalize());
+        };
+    }
+
     private boolean canSwap() {
         return mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty();
     }
@@ -143,7 +172,7 @@ public class MaceAura extends Module {
     }
 
     boolean valid(LivingEntity entity) {
-        if (entity == mc.player || !entity.isAlive() || entity.isRemoved() || entity.isSpectator()
+        if (entity == null || fullNullCheck() || entity.level() != mc.level || entity == mc.player || !entity.isAlive() || entity.isRemoved() || entity.isSpectator()
                 || !entity.isAttackable() || !entity.isPickable() || entity.isInvulnerable()
                 || ignoreInvisible.getValue() && entity.isInvisible()
                 || ignoreTeam.getValue() && mc.player.isAlliedTo(entity)) return false;
@@ -160,13 +189,13 @@ public class MaceAura extends Module {
     }
 
     void lock(LivingEntity target) {
-        if (target == null || !valid(target)) return;
+        if (!lockTarget.getValue() || !valid(target)) return;
         lockedTarget = target;
         lockTick = mc.player.tickCount;
     }
 
     private void maintainLock() {
-        if (!lockTarget.getValue()) {
+        if (!lockTarget.getValue() || fullNullCheck()) {
             lockedTarget = null;
             return;
         }
@@ -176,7 +205,7 @@ public class MaceAura extends Module {
             return;
         }
         double max = mode.is(Mode.Elytra) ? flightRange.getValue() + 2.0 : range.getValue() + 1.0;
-        if (flight.active() || mc.player.distanceToSqr(lockedTarget) <= max * max)
+        if (flight.active() || mc.player.distanceToSqr(lockedTarget) <= max * max && mc.player.hasLineOfSight(lockedTarget))
             lockTick = mc.player.tickCount;
         else if (mc.player.tickCount - lockTick > lockTimeout.getValue())
             lockedTarget = null;
@@ -216,54 +245,38 @@ public class MaceAura extends Module {
         if (lastTarget != null && !recentHit()) lastTarget = null;
         if (fullNullCheck()) return;
         if (!descending() || mc.player.fallDistance == 0) struck = false;
-        if (event.isCancelled() || struck || !ready() || !flight.canAttack()) return;
+        if (event.isCancelled() || busy() || struck || !ready() || !flight.canAttack()) return;
         int slot = maceSlot();
         if (slot < 0) return;
         ItemStack mace = mc.player.getInventory().getItem(slot);
 
         float distance = reach();
-        double best = distance * distance;
+        double best = Double.POSITIVE_INFINITY;
         float[] rotation = null;
         Vec3 eyes = mc.player.getEyePosition();
-        if (lockTarget.getValue() && lockedTarget != null) {
-            if (mc.player.tickCount - lockTick > lockTimeout.getValue() || !valid(lockedTarget)) {
-                lockedTarget = null;
-            } else {
-                if (mc.player.distanceToSqr(lockedTarget) <= (distance + 1.0f) * (distance + 1.0f)
-                        && mc.player.isWithinAttackRange(mace, lockedTarget.getBoundingBox(), 0)) {
-                    float[] angles = aim(lockedTarget, distance);
-                    if (angles != null) {
-                        pending = lockedTarget;
-                        rotation = angles;
-                        lockTick = mc.player.tickCount;
-                    }
-                }
-                if (pending == null) return;
-            }
-        }
-        if (pending != null) {
-            if (rotation != null && (rotate.getValue() || flight.active())) {
-                mc.player.setYRot(rotation[0]);
-                mc.player.setXRot(rotation[1]);
-            }
-            return;
-        }
-
+        LivingEntity preferred = lockTarget.getValue() ? preferredTarget() : null;
+        // Keep the lock if the descent will enter its reach, even when another head is closer this tick.
+        boolean approaching = preferred != null && descending() && mc.player.hasLineOfSight(preferred)
+                && preferred.getBoundingBox().distanceToSqr(new Vec3(eyes.x, preferred.getY(), eyes.z)) < distance * distance
+                && preferred.getBoundingBox().distanceToSqr(eyes) > distance * distance
+                && mc.player.getY() > preferred.getY() && InteractionUtility.isVecInFOV(preferred.position(), fov.getValue());
+        if (approaching) return;
+        // A lock wins only if the hit is actually possible. A dive never retargets mid-air.
         for (LivingEntity entity : mc.level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(distance))) {
             if (flight.active() && entity != flight.target()) continue;
             double squared = entity.getBoundingBox().distanceToSqr(eyes);
-            if (squared >= best || !valid(entity) || !mc.player.isWithinAttackRange(mace, entity.getBoundingBox(), 0)) continue;
+            if (squared > distance * distance || !valid(entity)
+                    || !mc.player.isWithinAttackRange(mace, entity.getBoundingBox(), 0)) continue;
+            double score = entity == preferred ? -1 : score(entity, squared);
+            if (score >= best) continue;
             float[] angles = aim(entity, distance);
             if (angles == null) continue;
             pending = entity;
             rotation = angles;
-            best = squared;
+            best = score;
+            if (entity == preferred) break;
         }
-
-        if (pending != null) {
-            lockedTarget = pending;
-            lockTick = mc.player.tickCount;
-        }
+        if (pending != null) lock(pending);
 
         if (rotation != null && (rotate.getValue() || flight.active())) {
             mc.player.setYRot(rotation[0]);
@@ -277,13 +290,12 @@ public class MaceAura extends Module {
         if (!event.isCancelled()) flight.afterSync();
         LivingEntity target = pending;
         pending = null;
-        if (target == null) {
+        if (target == null || event.isCancelled() || busy() || !ready() || !valid(target)
+                || Managers.PLAYER.getRtxTarget(mc.player.getYRot(), mc.player.getXRot(), reach(), false) != target) {
             aimedTarget = null;
             aimedTicks = 0;
             return;
         }
-        if (event.isCancelled() || !ready() || !valid(target)
-                || Managers.PLAYER.getRtxTarget(mc.player.getYRot(), mc.player.getXRot(), reach(), false) != target) return;
         if (aimedTarget != target) {
             aimedTarget = target;
             aimedTicks = 0;
@@ -291,7 +303,7 @@ public class MaceAura extends Module {
         aimedTicks++;
         if (aimedTicks < aimTicksRequired()) return;
         int slot = maceSlot();
-        if (slot < 0) return;
+        if (slot < 0 || !safeAttack(mc.player.getInventory().getItem(slot))) return;
         int previous = mc.player.getInventory().getSelectedSlot();
         boolean cancelCrit = Criticals.cancelCrit;
         try {
@@ -302,8 +314,7 @@ public class MaceAura extends Module {
             struck = true;
             flight.onHit();
             lastTarget = target;
-            lockedTarget = target;
-            lockTick = mc.player.tickCount;
+            lock(target);
             lastHitTick = mc.player.tickCount;
             aimedTarget = null;
             aimedTicks = 0;
@@ -319,6 +330,7 @@ public class MaceAura extends Module {
     }
 
     public LivingEntity getTarget() {
+        if (!isEnabled() || fullNullCheck()) return null;
         if (flying() && flight.target() != null) return flight.target();
         if (lockTarget.getValue() && lockedTarget != null && valid(lockedTarget)) return lockedTarget;
         return recentHit() ? lastTarget : null;

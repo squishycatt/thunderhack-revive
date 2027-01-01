@@ -28,7 +28,7 @@ public class CrystalManager implements IManager {
 
     public void update() {
         long time = System.currentTimeMillis();
-        deadCrystals.entrySet().removeIf(entry -> time - entry.getValue() > Managers.SERVER.getPing() * 2L);
+        deadCrystals.entrySet().removeIf(entry -> time - entry.getValue() > Math.max(100L, Managers.SERVER.getPing() * 2L));
         attackedCrystals.entrySet().removeIf(entry -> entry.getValue().shouldRemove());
         awaitingPositions.entrySet().removeIf(entry -> entry.getValue().shouldRemove());
     }
@@ -42,7 +42,8 @@ public class CrystalManager implements IManager {
     }
 
     public boolean isBlocked(Integer id) {
-        return attackedCrystals.containsKey(id) && attackedCrystals.get(id).canSetPosBlocked();
+        Attempt attempt = attackedCrystals.get(id);
+        return ModuleManager.autoCrystal.breakFailsafe.getValue() && attempt != null && attempt.canSetPosBlocked();
     }
 
     public void addAttack(EndCrystal entity) {
@@ -61,12 +62,12 @@ public class CrystalManager implements IManager {
         return awaitingPositions;
     }
 
-    public void confirmSpawn(BlockPos bp) {
-        awaitingPositions.remove(bp);
+    public Attempt confirmSpawn(BlockPos bp) {
+        return awaitingPositions.remove(bp);
     }
 
     public void addAwaitingPos(BlockPos blockPos) {
-        boolean blocked = ModuleManager.autoCrystal.isPositionBlockedByCrystal(blockPos.above());
+        boolean blocked = ModuleManager.autoCrystal.isPositionBlockedByCrystal(blockPos);
 
         awaitingPositions.compute(blockPos, (pos, attempt) -> {
             if (attempt == null) {
@@ -80,7 +81,8 @@ public class CrystalManager implements IManager {
     }
 
     public boolean isPositionBlocked(BlockPos bp) {
-        return awaitingPositions.containsKey(bp) && awaitingPositions.get(bp).canSetPosBlocked();
+        Attempt attempt = awaitingPositions.get(bp);
+        return ModuleManager.autoCrystal.placeFailsafe.getValue() && attempt != null && attempt.canSetPosBlocked();
     }
 
     public class Attempt {
@@ -109,7 +111,9 @@ public class CrystalManager implements IManager {
         }
 
         public boolean shouldRemove() {
-            return Math.abs(distance - mc.player.distanceToSqr(pos)) >= 1f;
+            // Failed placements must become eligible again even when standing still.
+            return mc.player == null || Math.abs(distance - mc.player.distanceToSqr(pos)) >= 1f
+                    || System.currentTimeMillis() - time >= Math.max(1500L, Managers.SERVER.getPing() * 4L);
         }
 
         public void addAttempt() {
